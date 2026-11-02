@@ -96,8 +96,8 @@ export function ConfirmDialog({ onConfirm, confirmLabel = "Odstranit projekt", d
     {error && <AppDialogBody><p role="alert" className="text-sm text-destructive">{error}</p></AppDialogBody>}
     <AppDialogFooter>
       <Button ref={cancelRef} type="button" variant="outline" disabled={busy} onClick={() => props.onOpenChange(false)}>Zrušit</Button>
-      <Button type="button" disabled={busy} className={destructive ? "dialog-destructive" : undefined} onClick={confirm}>
-        {busy ? "Probíhá…" : confirmLabel}
+      <Button type="button" loading={busy} className={destructive ? "dialog-destructive" : undefined} onClick={confirm}>
+        {confirmLabel}
       </Button>
     </AppDialogFooter>
   </AppDialog>;

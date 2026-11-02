@@ -39,7 +39,7 @@ function DialogOverlay({
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "dialog-backdrop fixed inset-0 isolate z-50 bg-black/45 backdrop-blur-[4px]",
+        "dialog-backdrop fixed inset-0 isolate z-50 bg-black/35 dark:bg-black/60 backdrop-blur-[2px]",
         className
       )}
       {...props}

@@ -96,7 +96,7 @@ export function OfferFileFields({
           addFiles(Array.from(event.dataTransfer.files));
         }}
         className={cn(
-          "flex cursor-pointer flex-col items-center rounded-xl border border-dashed border-input px-4 py-7 text-center transition-colors duration-150 hover:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+          "flex cursor-pointer flex-col items-center rounded-xl border border-dashed border-input bg-control px-4 py-7 text-center transition-colors duration-150 hover:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
           dragging && "bg-primary-subtle",
         )}
       >

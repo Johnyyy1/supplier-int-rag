@@ -41,7 +41,7 @@ export function CreateProjectDialog({ open, onOpenChange, trigger }: { open: boo
       setName(""); setCurrency("CZK"); setDeadline(""); setDescription("");
       router.push(`/projects/${projectId}`);
     }}
-    actions={<><Button type="button" variant="outline" disabled={loading} onClick={() => onOpenChange(false)}>Zrušit</Button><Button type="submit" disabled={loading}>{loading ? "Vytváření…" : "Vytvořit projekt"}</Button></>}>
+    actions={<><Button type="button" variant="outline" disabled={loading} onClick={() => onOpenChange(false)}>Zrušit</Button><Button type="submit" loading={loading}>Vytvořit projekt</Button></>}>
     <div className="space-y-5">
       <div className="space-y-2">
         <Label htmlFor={`${id}-name`}>Název projektu</Label>

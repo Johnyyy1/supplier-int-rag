@@ -106,7 +106,7 @@ function SidebarNavigation() {
 
 function Sidebar() {
   return (
-    <aside className="hidden w-14 shrink-0 flex-col border-e bg-card md:flex xl:w-48">
+    <aside className="hidden w-14 shrink-0 flex-col border-e bg-sidebar md:flex xl:w-48">
       <Link
         href="/"
         aria-label="Supplier Intelligence, zpět na úvodní stránku"
