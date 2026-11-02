@@ -20,6 +20,7 @@ export interface DraftProject {
   name: string;
   baseCurrency: Currency;
   requestedItems: string;
+  description?: string;
   deliveryDeadline: string | null;
   createdAt: string;
 }

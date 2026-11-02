@@ -276,13 +276,13 @@ await t("add offers: rejects bad files, requires a supplier, never claims parsin
 
 await t("new comparison: validates, creates a draft that says it has no results", async () => {
   await page.goto(`${B}/dashboard`);
-  await page.getByRole("link", { name: "Nové porovnání" }).click();
-  await page.waitForURL("**/projects/new");
-  await page.getByRole("button", { name: "Založit projekt" }).click();
+  await page.getByRole("button", { name: "Nové porovnání" }).click();
+  await page.getByRole("dialog", { name: "Nové porovnání" }).waitFor();
+  await page.getByRole("button", { name: "Vytvořit projekt" }).click();
   await page.getByText("Zadejte název projektu.").waitFor();
   await page.getByLabel("Název projektu").fill("Test prosinec");
-  await page.getByLabel("Požadované produkty").fill("Kabel A\nKabel B");
-  await page.getByRole("button", { name: "Založit projekt" }).click();
+  await page.getByLabel("Popis").fill("Kabel A\nKabel B");
+  await page.getByRole("button", { name: "Vytvořit projekt" }).click();
   await page.waitForURL(/projects\/draft-/);
   await page.getByText("Porovnání zatím nevzniklo.").waitFor();
   await page.goto(`${B}/dashboard`);

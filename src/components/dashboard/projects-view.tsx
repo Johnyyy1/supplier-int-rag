@@ -1,6 +1,7 @@
 "use client";
 
-import { Plus, SearchX } from "lucide-react";
+import { SearchX } from "lucide-react";
+import { NewComparisonButton } from "@/components/app/create-project-dialog";
 import Link from "next/link";
 import { StateMessage } from "@/components/state-message";
 import { Button } from "@/components/ui/button";
@@ -23,12 +24,7 @@ export function ProjectsView({ workspaces, query }: { workspaces: ProjectWorkspa
             {needle ? `Výsledky pro „${query}“` : "Každý projekt spojuje nabídky jednoho nákupu."}
           </p>
         </div>
-        <Button asChild size="lg" className="px-3">
-          <Link href="/projects/new">
-            <Plus aria-hidden="true" />
-            Nové porovnání
-          </Link>
-        </Button>
+        <NewComparisonButton />
       </div>
       <section aria-label="Seznam projektů" className="overflow-hidden rounded-xl border bg-card">
         {visible.length > 0 ? (

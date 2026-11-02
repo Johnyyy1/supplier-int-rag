@@ -90,6 +90,8 @@ export function DraftProjectView({ id }: { id: string }) {
         )}
       </section>
 
+      {draft.description && <section className="rounded-xl border bg-card p-4"><h2 className="text-sm font-medium">Popis projektu</h2><p className="mt-2 whitespace-pre-wrap text-sm wrap-anywhere">{draft.description}</p></section>}
+
       <section aria-labelledby="draft-items" className="overflow-hidden rounded-xl border bg-card">
         <h2 id="draft-items" className="border-b px-4 py-3 text-sm font-medium">Požadované produkty</h2>
         {items.length === 0 ? (

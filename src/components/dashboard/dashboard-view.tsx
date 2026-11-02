@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronRight, CloudOff, FileUp, GitCompareArrows, ListChecks, Plus, RotateCcw } from "lucide-react";
+import { ChevronRight, CloudOff, FileUp, GitCompareArrows, ListChecks, RotateCcw } from "lucide-react";
+import { NewComparisonButton } from "@/components/app/create-project-dialog";
 import Link from "next/link";
 import { useMemo } from "react";
 import { StateMessage } from "@/components/state-message";
@@ -11,17 +12,6 @@ import { buildComparison, type Comparison } from "@/lib/domain/comparison";
 import type { ProjectWorkspace } from "@/lib/domain/types";
 import { ITEMS, countOf, plural } from "@/lib/format";
 import { ProjectList, toProjectListItems } from "./project-list";
-
-function NewComparisonButton() {
-  return (
-    <Button asChild size="lg" className="px-3">
-      <Link href="/projects/new">
-        <Plus aria-hidden="true" />
-        Nové porovnání
-      </Link>
-    </Button>
-  );
-}
 
 function Summary({ items }: { items: { label: string; value: number; context: string }[] }) {
   return (

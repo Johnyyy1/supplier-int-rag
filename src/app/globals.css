@@ -162,3 +162,39 @@
     --tw-exit-translate-y: 0 !important;
   }
 }
+
+/* Dialog elevation is shared with the existing upload dialog. */
+.dialog-panel {
+  box-shadow: 0 0 0 1px oklch(0 0 0 / .09), 0 2px 6px oklch(0 0 0 / .12), 0 16px 40px oklch(0 0 0 / .18), 0 40px 100px oklch(0 0 0 / .16);
+  overflow-wrap: anywhere;
+  animation: dialog-enter 200ms var(--ease-out-strong);
+}
+.dialog-panel[data-state="closed"] { animation: dialog-exit 130ms ease-out; }
+.dialog-backdrop { animation: dialog-fade-in 200ms ease-out; }
+.dialog-backdrop[data-state="closed"] { animation: dialog-fade-out 130ms ease-out; }
+.dialog-destructive { background: oklch(.51 .19 27); color: white; box-shadow: inset 0 1px 0 #ffffff24, 0 1px 2px #0000001a; }
+.dialog-destructive:hover { background: oklch(.46 .18 27); }
+@keyframes dialog-enter { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes dialog-exit { to { opacity: 0; transform: translateY(4px) scale(.985); } }
+@keyframes dialog-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dialog-fade-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .dialog-panel { animation: dialog-fade-in 100ms ease-out; }
+  .dialog-panel[data-state="closed"] { animation: dialog-fade-out 100ms ease-out; }
+}
+/* Scoped to floating panels; the rest of the application's theme is unchanged. */
+.dark .dialog-panel,
+.dark [data-slot="select-content"] {
+  color-scheme: dark;
+  --popover: oklch(.225 .006 75);
+  --popover-foreground: oklch(.95 .003 85);
+  --foreground: oklch(.95 .003 85);
+  --background: oklch(.20 .006 75);
+  --muted: oklch(.27 .006 75);
+  --muted-foreground: oklch(.74 .006 75);
+  --border: oklch(.34 .006 75);
+  --input: oklch(.53 .006 75);
+  --destructive: oklch(.75 .14 27);
+  --ring: oklch(.72 .12 258);
+  box-shadow: 0 0 0 1px #ffffff1c, 0 2px 6px #00000040, 0 16px 40px #00000055, 0 40px 100px #00000066;
+}
