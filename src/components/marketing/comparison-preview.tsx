@@ -1,10 +1,11 @@
-import { ArrowDown, FlaskConical } from "lucide-react";
+import { ArrowDown, FlaskConical, FileText, FileSpreadsheet, Check, ChevronDown, Layers3 } from "lucide-react";
 import { RowStatusLabel } from "@/components/status";
 import { offerCellContent } from "@/components/workspace/offer-state";
 import { buildComparison } from "@/lib/domain/comparison";
 import type { ProjectWorkspace } from "@/lib/domain/types";
 import { formatCzk, formatLocator, formatQuantity } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
 
 const SHOWN_SUPPLIERS = ["severka", "voltana", "kabelmont"];
 const SHOWN_PRODUCTS = ["cyky-3x25", "cyky-5x25", "jistic-b16", "cya-6", "krabice-ku68", "chranic-40"];
@@ -20,16 +21,29 @@ export function ComparisonPreview({ workspace }: { workspace: ProjectWorkspace }
   const document = workspace.documents.find((item) => item.id === evidenceOffer?.offer.sourceDocumentId);
 
   return (
-    <figure className="relative">
+    <figure className="si-hero-composition" data-ui>
       <figcaption className="sr-only">Ukázka porovnávací tabulky se smyšlenými dodavateli a cenami.</figcaption>
-      <div className="overflow-hidden rounded-2xl bg-card shadow-panel">
+      <div className="si-hero-offerFragments" aria-label="Vstupní nabídky">
+        {suppliers.map((supplier, index) => {
+          const offer = evidenceRow.offers.find((item) => item.supplier.id === supplier.id);
+          const source = workspace.documents.find((item) => item.id === offer?.offer.sourceDocumentId);
+          const Icon = source?.format === "xlsx" ? FileSpreadsheet : FileText;
+          return <div key={supplier.id} className="si-hero-offerFragment">
+            <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
+            <div><p>{supplier.shortName}</p><span>{source?.format.toUpperCase()} · Nabídka {index + 1}</span></div>
+            <Check size={14} className="text-success" aria-hidden="true" />
+          </div>;
+        })}
+      </div>
+      <div className="si-hero-workspace">
         <div className="flex items-center justify-between gap-4 border-b px-4 py-3 sm:px-5">
-          <p className="min-w-0 truncate text-sm font-medium">{workspace.project.name}</p>
+          <p className="flex min-w-0 items-center gap-2 truncate text-sm font-medium"><Layers3 className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{workspace.project.name}</p>
           <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">
             <FlaskConical className="size-3" strokeWidth={1.75} aria-hidden="true" />
             Ukázková data
           </span>
         </div>
+        <div className="si-hero-workspaceTabs"><span>Porovnání nabídek</span><span>{rows.length} položek</span><span>3 dodavatelé</span><span>Ceny bez DPH</span></div>
         <table className="w-full table-fixed border-separate border-spacing-0 text-table">
           <thead className="text-muted-foreground">
             <tr>
@@ -115,11 +129,11 @@ export function ComparisonPreview({ workspace }: { workspace: ProjectWorkspace }
         </table>
       </div>
 
-      <p className="mt-3 hidden max-w-[52ch] text-table leading-relaxed text-muted-foreground lg:block">
-        Modře orámovaná cena je rozkrytá vpravo. Stejně lze dohledat každou hodnotu v tabulce.
-      </p>
+      <p className="si-hero-previewCaption">Stejné jednotky. Srovnatelné ceny. Dohledatelné zdroje.</p>
       {evidenceOffer && priceEvidence && document && (
-        <div className="mt-3 rounded-xl bg-card p-4 shadow-panel lg:absolute lg:-end-5 lg:top-full lg:-mt-3 lg:w-[340px]">
+        <details open className="si-hero-evidence">
+          <summary><span className="flex items-center gap-2"><FileText size={15} aria-hidden="true" />Doloženo v nabídce</span><ChevronDown size={14} aria-hidden="true" /></summary>
+          <div className="si-hero-evidenceBody">
           <p className="text-xs text-muted-foreground">Původ ceny: {evidenceRow.product.canonicalName}</p>
           <p className="tabular mt-1.5 text-sm font-medium">{evidenceOffer.calculation}</p>
           <dl className="mt-2.5 space-y-1 border-t pt-2.5 text-xs">
@@ -136,7 +150,8 @@ export function ComparisonPreview({ workspace }: { workspace: ProjectWorkspace }
               <dd className="text-end">{formatLocator(priceEvidence.sourceLocator)}</dd>
             </div>
           </dl>
-        </div>
+          </div>
+        </details>
       )}
     </figure>
   );

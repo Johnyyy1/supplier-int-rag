@@ -4,11 +4,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Wordmark } from "@/components/logo";
 import { ComparisonPreview } from "@/components/marketing/comparison-preview";
+import { LandingNav } from "@/components/marketing/landing-nav";
+import { HeroArtwork } from "@/components/marketing/hero-artwork";
 import { OfferFlow } from "@/components/marketing/offer-flow";
 import { Button } from "@/components/ui/button";
 import { buildComparison } from "@/lib/domain/comparison";
 import { formatWholeCzk } from "@/lib/format";
 import { repository } from "@/lib/repository";
+import "@/components/marketing/hero.css";
 
 export const metadata: Metadata = {
   title: { absolute: "Supplier Intelligence — každá nabídka v jedné tabulce, každá cena se zdrojem" },
@@ -65,56 +68,28 @@ export default async function LandingPage() {
       >
         Přejít na obsah
       </a>
-      <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:px-6">
-          <Link href="/" aria-label="Supplier Intelligence, úvodní stránka" className="rounded-md text-[0.9375rem]">
-            <Wordmark />
-          </Link>
-          <nav aria-label="Hlavní navigace" className="ms-auto flex items-center gap-1 text-sm sm:gap-2">
-            <a href="#produkt" className="hidden rounded-md px-2.5 py-1.5 text-muted-foreground transition-colors duration-150 hover:text-foreground md:block">
-              Produkt
-            </a>
-            <a href="#jak-to-funguje" className="hidden rounded-md px-2.5 py-1.5 text-muted-foreground transition-colors duration-150 hover:text-foreground md:block">
-              Jak to funguje
-            </a>
-            <Link href="/sign-in" className="hidden rounded-md px-2.5 py-1.5 text-muted-foreground transition-colors duration-150 hover:text-foreground sm:block">
-              Přihlásit se
-            </Link>
-            <Button asChild size="lg" className="ms-1 px-3">
-              <Link href="/dashboard">Vyzkoušet demo</Link>
-            </Button>
-          </nav>
-        </div>
-      </header>
+      <LandingNav />
 
       <main id="obsah" className="flex-1">
-        <section className="mx-auto max-w-6xl px-4 pt-14 pb-20 sm:px-6 sm:pt-20 lg:pb-44">
-          <div className="grid items-end gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            <h1 className="stage-in text-[2.75rem] leading-[1.05] font-medium tracking-[-0.03em] sm:text-6xl lg:text-[4.25rem]">
-              Každá nabídka v&nbsp;jedné tabulce. Každá cena se&nbsp;zdrojem.
-            </h1>
-            <div>
-              <p className="stage-in text-base leading-relaxed text-muted-foreground [--stage:1] sm:text-lg">
-                Ceníky dodavatelů v PDF, XLSX a CSV převedeme na srovnatelné jednotkové ceny. Nejisté shody necháváme na vás a u každé hodnoty ukážeme stránku nebo buňku, odkud pochází.
-              </p>
-              <div className="stage-in mt-6 flex flex-wrap gap-2 [--stage:2]">
-                <Button asChild className="h-11 px-4 text-[0.9375rem]">
-                  <Link href="/dashboard">
-                    Vyzkoušet demo
-                    <ArrowRight aria-hidden="true" />
-                  </Link>
+        <section id="prehled" className="si-hero-hero" aria-labelledby="hero-title">
+          <HeroArtwork />
+          <div className="si-hero-heroInner">
+            <div className="si-hero-heroCopy">
+              <h1 id="hero-title" className="si-hero-headline">Nabídky v souvislostech.<br /><span>Nákup s jistotou.</span></h1>
+              <p className="si-hero-description">Z PDF a Excelů do jednoho srovnání. Ceny na stejné jednotce, rozdíly v podmínkách a zdroj každého čísla.</p>
+              <div className="si-hero-actions">
+                <Button asChild size="lg" className="si-hero-cta">
+                  <Link href="/dashboard">Vyzkoušet demo <ArrowRight aria-hidden="true" /></Link>
                 </Button>
-                <Button asChild variant="outline" className="h-11 px-4 text-[0.9375rem]">
-                  <a href="#jak-to-funguje">Jak to funguje</a>
+                <Button asChild variant="ghost" size="lg" className="si-hero-secondary">
+                  <a href="#hero-preview">Prohlédnout ukázku <ArrowRight aria-hidden="true" /></a>
                 </Button>
               </div>
-              <p className="stage-in mt-3 text-table text-muted-foreground [--stage:2]">
-                Ukázka na smyšlených datech, bez registrace. Zpracování vlastních dokumentů připravujeme.
-              </p>
+              <p className="si-hero-demoNote">Bez registrace <span aria-hidden="true">·</span> Ukázka na syntetických datech</p>
             </div>
-          </div>
-          <div className="stage-in mt-12 [--stage:3] sm:mt-16">
-            <ComparisonPreview workspace={workspace} />
+            <div id="hero-preview" className="si-hero-previewStage">
+              <ComparisonPreview workspace={workspace} />
+            </div>
           </div>
         </section>
 
