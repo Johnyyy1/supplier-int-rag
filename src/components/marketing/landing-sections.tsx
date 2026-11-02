@@ -53,8 +53,9 @@ export function Principles() {
       <div className="si-l-wrap">
         <div className="si-l-trust">
           <div className="si-l-trustCopy">
-            <h2 id="principles-title" className="si-l-trustTitle">Navrženo pro rozhodnutí, kterým můžete věřit.</h2>
-            <p>Přesnost má přednost před automatizací. Co nelze doložit, nevydáváme za&nbsp;jisté a&nbsp;poslední slovo máte vy.</p>
+            <p className="si-l-eyebrow">Jistota má své podklady</p>
+            <h2 id="principles-title" className="si-l-trustTitle">Ne každá shoda<br />je jistota.</h2>
+            <p className="si-l-trustStatement">Podobné názvy ještě neznamenají totožný produkt. Ukážeme, co odpovídá i&nbsp;co chybí. Poslední slovo máte vy.</p>
           </div>
           <TrustStates />
         </div>
@@ -67,7 +68,6 @@ export function HowItWorks() {
   return (
     <section id="jak-to-funguje" className="si-l-section si-l-how" aria-labelledby="how-title">
       <div className="si-l-wrap">
-        <h2 id="how-title" className="si-l-h2">Od&nbsp;nabídky k&nbsp;přehledu.</h2>
         <ProcessRail />
         <p className="si-l-note">Postup si vyzkoušíte na&nbsp;ukázkových datech. Zpracování vlastních dokumentů připravujeme.</p>
       </div>

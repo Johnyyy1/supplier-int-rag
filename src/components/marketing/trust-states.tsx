@@ -1,68 +1,57 @@
 "use client";
 
-import { useState } from "react";
-import { CircleCheck, CircleDashed, CircleHelp } from "lucide-react";
-import { Tabs } from "radix-ui";
-import { pointerFocus } from "./pointer-focus";
-
-// Real lines from the demo project; "—" stands for a value the offer never stated.
-const STATES = [
-  {
-    id: "verified",
-    label: "Ověřeno",
-    icon: CircleCheck,
-    item: "Kabel CYKY-J 3×2,5 · Voltana",
-    value: "29,00",
-    unit: "Kč/m",
-    text: "2 900 Kč ÷ 100 m. Zdroj: nabídka Voltana, strana 1, řádek 9.",
-  },
-  {
-    id: "review",
-    label: "Ke kontrole",
-    icon: CircleDashed,
-    item: "Jistič 16A 1P char. B · Voltana",
-    value: "78,90",
-    unit: "Kč/ks",
-    text: "Proud a póly odpovídají, výrobce ani kód v nabídce chybí. Shodu potvrzujete vy.",
-  },
-  {
-    id: "unknown",
-    label: "Neznámé",
-    icon: CircleHelp,
-    item: "Doprava · Voltana",
-    value: "—",
-    unit: "Kč",
-    text: "Nabídka dopravu neuvádí. Nepočítáme s nulou ani s odhadem.",
-  },
-];
+import { useRef, useState } from "react";
+import { ArrowUpRight, Check, CircleDashed, X } from "lucide-react";
+import { Popover } from "radix-ui";
 
 export function TrustStates() {
-  const [active, setActive] = useState(STATES[0].id);
-  const index = STATES.findIndex((state) => state.id === active);
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const restoringFocus = useRef(false);
 
   return (
-    <Tabs.Root value={active} onValueChange={setActive} className="si-l-trustStates">
-      <Tabs.List aria-label="Stavy údaje" className="si-l-seg">
-        <span className="si-l-segThumb" style={{ transform: `translateX(${index * 100}%)` }} aria-hidden="true" />
-        {STATES.map(({ id, label, icon: Icon }) => (
-          <Tabs.Trigger key={id} value={id} data-tone={id} {...pointerFocus}>
-            <Icon aria-hidden="true" strokeWidth={2} />
-            {label}
-          </Tabs.Trigger>
-        ))}
-      </Tabs.List>
-      <div className="si-l-swap">
-        {STATES.map(({ id, item, value, unit, text }) => (
-          <Tabs.Content key={id} value={id} forceMount tabIndex={-1} className="si-l-swapPanel si-l-specimen" data-tone={id}>
-            <p className="si-l-specimenItem">{item}</p>
-            <p className="si-l-specimenValue tabular">
-              {value === "—" ? <><span aria-hidden="true">—</span><span className="sr-only">Neuvedeno</span></> : value}
-              <span>{unit}</span>
-            </p>
-            <p className="si-l-specimenText">{text}</p>
-          </Tabs.Content>
-        ))}
+    <figure className="si-review">
+      <figcaption className="si-review-caption"><span>Detail produktové shody</span><span>Ilustrační příklad</span></figcaption>
+      <div className="si-review-offer">
+        <p className="si-review-label"><span>A</span> Dodavatel A</p>
+        <p className="si-review-description">Jistič B16/1, <mark>6 kA</mark></p>
       </div>
-    </Tabs.Root>
+      <div className="si-review-offer">
+        <p className="si-review-label"><span>B</span> Dodavatel B</p>
+        <p className="si-review-description">Jistič 16 A, 1P, char. B</p>
+        <Popover.Root open={open} onOpenChange={setOpen}>
+          <Popover.Trigger asChild>
+            <button ref={trigger} className="si-review-missing" onFocus={(event) => {
+              if (!restoringFocus.current && event.currentTarget.matches(":focus-visible")) setOpen(true);
+            }}>
+              <CircleDashed size={16} aria-hidden="true" /> Vypínací schopnost neuvedena <ArrowUpRight size={14} aria-hidden="true" />
+            </button>
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Content className="si-review-popover" side="top" align="start" sideOffset={10} collisionPadding={16}
+              aria-labelledby="review-explanation-title" aria-describedby="review-explanation-text"
+              onOpenAutoFocus={(event) => event.preventDefault()}
+              onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                if (document.activeElement === document.body || document.activeElement === trigger.current || document.activeElement?.closest(".si-review-popover")) {
+                  restoringFocus.current = true;
+                  trigger.current?.focus();
+                  restoringFocus.current = false;
+                }
+              }}>
+              <div className="si-review-popoverHead"><span>Chybějící specifikace</span><Popover.Close aria-label="Zavřít vysvětlení"><X size={16} aria-hidden="true" /></Popover.Close></div>
+              <h3 id="review-explanation-title">Je to také 6 kA?</h3>
+              <p id="review-explanation-text">Dodavatel B vypínací schopnost neuvádí. Proud, počet pólů a charakteristika odpovídají, ale bez tohoto údaje nelze potvrdit, že jde o totožný produkt.</p>
+              <p className="si-review-action">Před potvrzením shody ověřte údaj u dodavatele.</p>
+              <Popover.Arrow width={12} height={6} />
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
+      </div>
+      <div className="si-review-specs" aria-label="Odpovídající parametry">
+        <span><Check aria-hidden="true" />16 A</span><span><Check aria-hidden="true" />1 pól</span><span><Check aria-hidden="true" />Char. B</span><span className="si-review-gap">6 kA <span aria-label="nepotvrzeno">?</span></span>
+      </div>
+      <div className="si-review-verdict"><CircleDashed aria-hidden="true" /><div><strong>Vyžaduje ověření</strong><p>Podobný popis. Shodu potvrzujete vy.</p></div></div>
+    </figure>
   );
 }
