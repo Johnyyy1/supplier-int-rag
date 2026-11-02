@@ -1,23 +1,21 @@
 "use client";
 
 import {
-  Building2,
+  ChevronsUpDown,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Moon,
+  Sun,
   ChevronRight,
-  FileText,
   FlaskConical,
-  FolderKanban,
-  LayoutDashboard,
   LogOut,
   Menu,
   RotateCcw,
-  Search,
   Settings,
-  type LucideIcon,
 } from "lucide-react";
-import Form from "next/form";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { toast } from "sonner";
 import { LogoMark, Wordmark } from "@/components/logo";
 import { Button } from "@/components/ui/button";
@@ -34,29 +32,22 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+import { CommandMenu } from "./command-menu";
+import { NAVIGATION } from "./shell-navigation";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { demoActions, useDemoState, type DemoScenario } from "@/lib/demo/store";
 import { cn } from "@/lib/utils";
 
-const NAVIGATION: { href: string; label: string; icon: LucideIcon }[] = [
-  { href: "/dashboard", label: "Přehled", icon: LayoutDashboard },
-  { href: "/projects", label: "Projekty", icon: FolderKanban },
-  { href: "/suppliers", label: "Dodavatelé", icon: Building2 },
-  { href: "/documents", label: "Dokumenty", icon: FileText },
-  { href: "/settings", label: "Nastavení", icon: Settings },
-];
-
 function NavLink({
   item,
   active,
-  compactOnLaptop,
+  collapsed,
   onNavigate,
 }: {
   item: (typeof NAVIGATION)[number];
   active: boolean;
-  compactOnLaptop?: boolean;
+  collapsed?: boolean;
   onNavigate?: () => void;
 }) {
   const Icon = item.icon;
@@ -64,25 +55,25 @@ function NavLink({
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      aria-label={compactOnLaptop ? item.label : undefined}
+      aria-label={collapsed ? item.label : undefined}
       onClick={onNavigate}
       className={cn(
-        "flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors duration-150 md:h-8",
+        "shell-nav relative flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px]",
         active
-          ? "bg-accent font-medium text-foreground"
+          ? "bg-control font-medium text-foreground shadow-control after:absolute after:start-0 after:h-3.5 after:w-0.5 after:rounded-full after:bg-primary"
           : "text-muted-foreground hover:bg-accent hover:text-foreground",
-        compactOnLaptop && "justify-center px-0 xl:justify-start xl:px-2.5",
+        collapsed && "justify-center px-0",
       )}
     >
       <Icon className="size-4 shrink-0" strokeWidth={active ? 2 : 1.75} aria-hidden="true" />
-      <span className={cn(compactOnLaptop && "hidden xl:inline")}>{item.label}</span>
+      <span className={cn(collapsed && "sr-only")}>{item.label}</span>
     </Link>
   );
-  if (!compactOnLaptop) return link;
+  if (!collapsed) return link;
   return (
     <Tooltip>
       <TooltipTrigger asChild>{link}</TooltipTrigger>
-      <TooltipContent side="right" className="xl:hidden">
+      <TooltipContent side="right">
         {item.label}
       </TooltipContent>
     </Tooltip>
@@ -93,35 +84,41 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function SidebarNavigation() {
-  const pathname = usePathname();
-  return (
-    <>
-      {NAVIGATION.map((item) => (
-        <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} compactOnLaptop />
-      ))}
-    </>
-  );
+function WorkspaceHeader({ collapsed = false }: { collapsed?: boolean }) {
+  return <DropdownMenu>
+    <DropdownMenuTrigger asChild>
+      <button type="button" aria-label="Supplier Intelligence — Ukázkový prostor" className={cn("flex min-h-14 w-full items-center gap-2.5 rounded-lg px-2 text-start hover:bg-accent", collapsed && "justify-center px-0")}>
+        <LogoMark className="size-8" />
+        {!collapsed && <><span className="min-w-0 flex-1"><span className="block whitespace-nowrap text-[13px] font-semibold tracking-[-0.025em]">Supplier Intelligence</span><span className="block text-xs text-muted-foreground">Ukázkový prostor</span></span><ChevronsUpDown className="size-3.5 text-muted-foreground" aria-hidden="true" /></>}
+      </button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent className="w-64" sideOffset={6}>
+      <DropdownMenuLabel>Pracovní prostor</DropdownMenuLabel>
+      <DropdownMenuItem asChild><Link href="/dashboard"><LogoMark className="size-5" />Ukázkový prostor<span className="ml-auto text-xs text-muted-foreground">Demo</span></Link></DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem asChild><Link href="/settings"><Settings aria-hidden="true" />Nastavení prostoru</Link></DropdownMenuItem>
+    </DropdownMenuContent>
+  </DropdownMenu>;
 }
 
-function Sidebar() {
-  return (
-    <aside className="hidden w-14 shrink-0 flex-col border-e bg-sidebar md:flex xl:w-48">
-      <Link
-        href="/"
-        aria-label="Supplier Intelligence, zpět na úvodní stránku"
-        className="flex h-13 shrink-0 items-center justify-center border-b px-3 xl:justify-start"
-      >
-        <LogoMark className="xl:hidden" />
-        <Wordmark className="hidden text-sm xl:inline-flex" />
-      </Link>
-      <nav aria-label="Hlavní navigace" className="flex flex-col gap-0.5 p-2">
-        <Suspense>
-          <SidebarNavigation />
-        </Suspense>
-      </nav>
-    </aside>
-  );
+function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: (keyboard: boolean) => void }) {
+  const pathname = usePathname();
+  return <aside className={cn("hidden shrink-0 flex-col bg-sidebar px-2 pb-3 pt-2 lg:flex", collapsed ? "w-16" : "w-60")}>
+    <WorkspaceHeader collapsed={collapsed} />
+    <div className="my-3 h-px bg-border/70 mx-2" />
+    <nav aria-label="Hlavní navigace" className="flex flex-col gap-1">
+      {NAVIGATION.slice(0, 4).map(item => <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} collapsed={collapsed} />)}
+    </nav>
+    <div className="mt-auto space-y-1 pt-6">
+      <NavLink item={NAVIGATION[4]} active={isActive(pathname, "/settings")} collapsed={collapsed} />
+      <div className={cn("flex items-center gap-2 rounded-md px-2 py-2", collapsed && "justify-center px-0")}>
+        <ProfileMenu />{!collapsed && <span className="min-w-0 text-xs"><span className="block font-medium">Jana Nováková</span><span className="text-muted-foreground">Ukázkový účet</span></span>}
+      </div>
+      <Tooltip><TooltipTrigger asChild><Button variant="ghost" onClick={event => onToggle(event.detail === 0)} aria-expanded={!collapsed} aria-controls="shell-content" aria-label={collapsed ? "Rozbalit postranní panel" : "Sbalit postranní panel"} className={cn("h-9 w-full justify-start px-2.5 text-xs text-muted-foreground", collapsed && "justify-center px-0")}>
+        {collapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}{!collapsed && "Sbalit panel"}
+      </Button></TooltipTrigger><TooltipContent side="right">{collapsed ? "Rozbalit panel" : "Sbalit panel"}</TooltipContent></Tooltip>
+    </div>
+  </aside>;
 }
 
 function MobileNavigation() {
@@ -130,16 +127,17 @@ function MobileNavigation() {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="-ms-1 size-10 md:hidden" aria-label="Otevřít navigaci">
+        <Button variant="ghost" size="icon" className="-ms-1 size-10 lg:hidden" aria-label="Otevřít navigaci">
           <Menu className="size-5" strokeWidth={1.75} aria-hidden="true" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-72 gap-0 p-0">
-        <SheetTitle className="flex h-13 items-center border-b px-4 text-sm font-medium">
+      <SheetContent side="left" className="mobile-navigation w-72 gap-0 p-0">
+        <SheetTitle className="flex min-h-16 items-center border-b px-4 text-sm font-medium">
           <Wordmark />
         </SheetTitle>
         <SheetDescription className="sr-only">Hlavní navigace aplikace</SheetDescription>
-        <nav aria-label="Hlavní navigace" className="flex flex-col gap-0.5 p-2">
+        <div className="px-4 py-3 text-xs text-muted-foreground">Ukázkový prostor · Demo</div>
+        <nav aria-label="Hlavní navigace" className="flex flex-col gap-1 p-2">
           {NAVIGATION.map((item) => (
             <NavLink
               key={item.href}
@@ -149,6 +147,7 @@ function MobileNavigation() {
             />
           ))}
         </nav>
+        <div className="mt-auto border-t p-4"><ProfileMenu /></div>
       </SheetContent>
     </Sheet>
   );
@@ -207,7 +206,7 @@ function ProfileMenu() {
         <button
           type="button"
           aria-label="Uživatelská nabídka: Jana Nováková"
-          className="relative grid size-8 shrink-0 place-items-center rounded-full bg-ink text-[0.6875rem] font-medium text-ink-foreground transition-[scale] duration-150 before:absolute before:-inset-1 before:content-[''] enabled:active:scale-[0.96] motion-reduce:enabled:active:scale-100"
+          className="relative grid size-8 shrink-0 place-items-center rounded-full bg-ink text-[0.6875rem] font-medium text-ink-foreground transition-[scale] duration-150 before:absolute before:-inset-1 before:content-[''] enabled:active:not-focus-visible:scale-[0.96] motion-reduce:enabled:active:scale-100"
         >
           JN
         </button>
@@ -223,6 +222,9 @@ function ProfileMenu() {
             <Settings aria-hidden="true" />
             Nastavení
           </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => document.documentElement.classList.toggle("dark")}>
+          <Sun className="hidden dark:block" aria-hidden="true" /><Moon className="dark:hidden" aria-hidden="true" />Přepnout světlý / tmavý vzhled
         </DropdownMenuItem>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
@@ -283,26 +285,6 @@ function DemoIndicator() {
   );
 }
 
-function TopSearch() {
-  // The comparison workspace has its own table search; a second box there would compete with it.
-  if (/^\/projects\/.+/.test(usePathname())) return null;
-  return (
-    <Form action="/projects" role="search" className="relative hidden w-56 lg:block">
-      <Search
-        className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-        aria-hidden="true"
-      />
-      <Input
-        name="q"
-        type="search"
-        aria-label="Hledat v projektech"
-        placeholder="Hledat v projektech…"
-        className="h-8 ps-8 text-sm"
-      />
-    </Form>
-  );
-}
-
 export function AppShell({
   projectNames,
   children,
@@ -310,6 +292,16 @@ export function AppShell({
   projectNames: Record<string, string>;
   children: React.ReactNode;
 }) {
+  const [collapsed, setCollapsed] = useState(false);
+  const content = useRef<HTMLDivElement>(null);
+  function toggleSidebar(keyboard: boolean) {
+    setCollapsed(value => !value);
+    if (!keyboard && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const style = getComputedStyle(document.documentElement);
+      content.current?.getAnimations().forEach(animation => animation.cancel());
+      content.current?.animate([{ transform: `translateX(${collapsed ? -176 : 176}px)` }, { transform: "translateX(0)" }], { duration: parseFloat(style.getPropertyValue("--duration-overlay")), easing: style.getPropertyValue("--ease-out-strong").trim() });
+    }
+  }
   return (
     <div id="app-shell" className="flex h-dvh bg-background">
       <a
@@ -318,9 +310,9 @@ export function AppShell({
       >
         Přejít na obsah
       </a>
-      <Sidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-13 shrink-0 items-center gap-3 border-b bg-card px-3 md:px-4">
+      <Suspense><Sidebar collapsed={collapsed} onToggle={toggleSidebar} /></Suspense>
+      <div ref={content} id="shell-content" className="shell-content flex min-w-0 flex-1 flex-col md:my-2 md:me-2 md:overflow-hidden md:rounded-xl md:border md:bg-background">
+        <header className="shell-topbar flex min-h-13 shrink-0 items-center gap-2 border-b bg-card px-3 sm:gap-3 md:px-6">
           {/* Each pathname reader gets its own boundary so the shell itself stays static (Next 16). */}
           <Suspense>
             <MobileNavigation />
@@ -329,12 +321,12 @@ export function AppShell({
             <Breadcrumbs projectNames={projectNames} />
           </Suspense>
           <Suspense>
-            <TopSearch />
+            <CommandMenu projectNames={projectNames} />
           </Suspense>
           <DemoIndicator />
           <ProfileMenu />
         </header>
-        <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto outline-none">
+        <main id="main" tabIndex={-1} className="shell-main min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none focus-visible:outline-offset-[-3px]">
           {children}
         </main>
       </div>

@@ -59,15 +59,48 @@ await t("dashboard: project row opens its project", async () => {
   await page.getByRole("heading", { level: 1, name: "LED osvětlení" }).waitFor();
 });
 
-await t("top bar search filters projects", async () => {
+await t("command palette searches projects and navigates with the keyboard", async () => {
   await page.goto(`${B}/dashboard`);
-  const search = page.getByRole("searchbox", { name: "Hledat v projektech" });
+  await page.getByRole("button", { name: "Hledat v aplikaci" }).click();
+  const search = page.getByRole("combobox", { name: "Hledat projekty a příkazy" });
   await search.fill("rozvad");
+  await page.getByRole("option", { name: "Rozvaděče a jištění" }).waitFor();
+  eq(await page.getByRole("option").count(), 1, "filtered project");
   await search.press("Enter");
-  await page.waitForURL("**/projects?q=rozvad");
-  // cacheComponents keeps the previous route mounted but hidden, so only visible rows count.
-  await page.locator("table:visible").getByText("Rozvaděče a jištění").waitFor();
-  eq(await page.locator("table:visible").getByText("LED osvětlení haly").count(), 0, "LED hidden");
+  await page.waitForURL("**/projects/rozvadece-sklad-brno");
+});
+
+await t("command shortcut, arrows, Escape, empty results and create action", async () => {
+  await page.keyboard.press("Control+k");
+  const search = page.getByRole("combobox", { name: "Hledat projekty a příkazy" });
+  await search.waitFor();
+  await search.press("ArrowDown");
+  eq(await page.getByRole("option", { selected: true }).count(), 1, "one selected option");
+  await search.fill("nenalezenyprojekt");
+  eq(await page.getByRole("option").count(), 0, "empty search");
+  await search.press("Escape");
+  await search.waitFor({ state: "hidden" });
+  await page.keyboard.press("Meta+k");
+  await search.fill("nove porovnani");
+  await search.press("Enter");
+  await page.getByRole("dialog", { name: "Nové porovnání" }).waitFor();
+  await page.getByRole("button", { name: "Zrušit", exact: true }).click();
+});
+
+await t("shell: collapse, tooltips, account appearance and recent projects", async () => {
+  await page.getByRole("button", { name: "Sbalit postranní panel" }).click();
+  eq(await page.getByRole("complementary").evaluate(el => el.clientWidth), 64, "collapsed rail");
+  await page.getByRole("complementary").getByRole("link", { name: "Dokumenty" }).hover();
+  await page.getByRole("tooltip", { name: "Dokumenty" }).waitFor();
+  await page.getByRole("button", { name: "Rozbalit postranní panel" }).click();
+  await page.getByRole("button", { name: /Uživatelská nabídka/ }).last().click();
+  await page.getByRole("menuitem", { name: /Přepnout světlý/ }).click();
+  ok(await page.locator("html").evaluate(el => el.classList.contains("dark")), "dark theme enabled");
+  await page.getByRole("button", { name: /Uživatelská nabídka/ }).last().click();
+  await page.getByRole("menuitem", { name: /Přepnout světlý/ }).click();
+  await page.keyboard.press("Control+k");
+  await page.getByText("Nedávno otevřené", { exact: true }).waitFor();
+  await page.keyboard.press("Escape");
 });
 
 await page.goto(B + P);
@@ -292,7 +325,7 @@ await t("new comparison: validates, creates a draft that says it has no results"
 await t("demo states: empty, loading, error, recovery and reset", async () => {
   await page.goto(`${B}/dashboard`);
   const pick = async (label) => {
-    await page.getByRole("button", { name: /Uživatelská nabídka/ }).click();
+    await page.getByRole("button", { name: /Uživatelská nabídka/ }).last().click();
     await page.getByRole("menuitem", { name: "Ukázkový stav" }).click();
     await page.getByRole("menuitemradio", { name: label }).click();
     await page.keyboard.press("Escape");
@@ -306,7 +339,7 @@ await t("demo states: empty, loading, error, recovery and reset", async () => {
   await page.getByText("Přehled se nepodařilo načíst").waitFor();
   await page.getByRole("button", { name: "Načíst znovu" }).click();
   await page.getByText("Poslední projekty").waitFor();
-  await page.getByRole("button", { name: /Uživatelská nabídka/ }).click();
+  await page.getByRole("button", { name: /Uživatelská nabídka/ }).last().click();
   await page.getByRole("menuitem", { name: "Obnovit ukázková data" }).click();
   await page.waitForTimeout(200);
   eq(await page.locator("table").getByRole("link", { name: "Test prosinec" }).count(), 0, "reset removes draft");
@@ -409,7 +442,7 @@ await t("reduced motion: hero entrance is off, closed panel does not slide", asy
 });
 
 const ROUTES = ["/", "/dashboard", P, `${P}?tab=matching`, `${P}?tab=overview`, `${P}?tab=documents`, `${P}?tab=analysis`, "/projects/new", "/projects", "/suppliers", "/sign-in"];
-for (const width of [390, 768, 1024]) {
+for (const width of [390, 768, 1024, 1440]) {
   await t(`no horizontal page overflow at ${width}px`, async () => {
     await m.setViewportSize({ width, height: 844 });
     const over = [];

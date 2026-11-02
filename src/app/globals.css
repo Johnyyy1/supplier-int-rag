@@ -292,3 +292,23 @@
 
 [data-slot="tooltip-content"][data-state="delayed-open"] { animation: dialog-fade-in var(--duration-exit) var(--ease-out-strong); }
 [data-slot="tooltip-content"][data-state="instant-open"] { animation: none; }
+
+/* App chrome frames the working surface; screens retain their own data layouts. */
+#app-shell { background: var(--sidebar); }
+.shell-content { box-shadow: var(--elevation-control); }
+.shell-main { scrollbar-gutter: stable; padding-bottom: env(safe-area-inset-bottom); }
+.shell-main > .max-w-\[1280px\] { margin-inline: auto; width: 100%; }
+.shell-topbar { padding-top: env(safe-area-inset-top); }
+.mobile-navigation { padding-bottom: env(safe-area-inset-bottom); }
+.mobile-navigation .shell-nav { min-height: 44px; }
+.command-menu > [data-slot="dialog-header"] { padding: 16px 20px 12px; }
+.command-menu > [data-slot="dialog-header"] [data-slot="dialog-title"] { font-size: 14px; }
+.command-menu { top: min(15vh, 120px); translate: -50% 0; }
+/* The palette is a frequent keyboard action: its surface and backdrop appear instantly. */
+.command-menu, .command-menu[data-state="closed"], [data-slot="dialog-overlay"]:has(+ .command-menu) { animation: none; }
+@media (hover: hover) and (pointer: fine) {
+  .shell-nav:not([aria-current="page"]):hover { background: var(--accent); color: var(--foreground); }
+}
+@media (pointer: coarse) {
+  .shell-search { min-width: 44px; }
+}
