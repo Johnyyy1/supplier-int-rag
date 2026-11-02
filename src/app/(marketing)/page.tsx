@@ -1,6 +1,7 @@
 import { ArrowRight, CircleCheck, TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Instrument_Sans } from "next/font/google";
 import { notFound } from "next/navigation";
 import { Wordmark } from "@/components/logo";
 import { ComparisonPreview } from "@/components/marketing/comparison-preview";
@@ -16,6 +17,8 @@ import "@/components/marketing/hero.css";
 export const metadata: Metadata = {
   title: { absolute: "Supplier Intelligence — každá nabídka v jedné tabulce, každá cena se zdrojem" },
 };
+
+const displayFont = Instrument_Sans({ variable: "--font-display", subsets: ["latin", "latin-ext"], display: "swap" });
 
 const DEMO_PROJECT = "nakup-listopad-2026";
 
@@ -75,7 +78,7 @@ export default async function LandingPage() {
           <HeroArtwork />
           <div className="si-hero-heroInner">
             <div className="si-hero-heroCopy">
-              <h1 id="hero-title" className="si-hero-headline">Nabídky v souvislostech.<br /><span>Nákup s jistotou.</span></h1>
+              <h1 id="hero-title" className={`${displayFont.variable} si-hero-headline`}>Nabídky v souvislostech.<br /><span>Nákup s jistotou.</span></h1>
               <p className="si-hero-description">Z PDF a Excelů do jednoho srovnání. Ceny na stejné jednotce, rozdíly v podmínkách a zdroj každého čísla.</p>
               <div className="si-hero-actions">
                 <Button asChild size="lg" className="si-hero-cta">

@@ -4,11 +4,30 @@ const browser = await chromium.launch({headless:true});
 const page = await browser.newPage({viewport:{width:1440,height:1000}});
 await page.goto(process.env.BASE_URL || 'http://localhost:3000');
 await page.locator('.si-hero-navPill[data-ready]').waitFor();
-for (const [i,name] of ['Optical Mist','Luminous Glass','Iridescent Light'].entries()) {
- await page.getByLabel(new RegExp(name)).check();
- assert.equal(await page.locator('.si-hero-artwork').getAttribute('data-variant'),String(i));
+await page.evaluate(() => document.fonts.ready);
+assert.equal(await page.locator('.si-hero-artwork').getAttribute('aria-hidden'), 'true');
+assert.equal(await page.locator('.si-hero-variants').count(), 0);
+for (const width of [320, 390, 768, 1440]) {
+ await page.setViewportSize({width, height:1000});
+ const hero = await page.locator('#hero-title').evaluate(el => {
+  const style = getComputedStyle(el);
+  const box = el.getBoundingClientRect();
+  return {
+   lines: box.height / parseFloat(style.lineHeight),
+   center: box.x + box.width / 2,
+   font: style.fontFamily,
+   loaded: [...document.fonts].some(font => /Instrument/.test(font.family) && font.status === 'loaded'),
+   background: getComputedStyle(document.querySelector('.si-hero-artwork')).backgroundImage,
+   overflow: document.documentElement.scrollWidth > innerWidth,
+  };
+ });
+ assert.ok(Math.abs(hero.lines - 2) < .05, `${width}px: two headline lines`);
+ assert.ok(Math.abs(hero.center - width / 2) < 1, `${width}px: centered headline`);
+ assert.match(hero.font, /Instrument/);
+ assert.ok(hero.loaded, 'display font loaded');
+ assert.equal(hero.overflow, false, `${width}px: no page overflow`);
+ assert.ok(!/url\(|repeating-/.test(hero.background), 'no patterned artwork');
 }
-await page.getByLabel(/Luminous Glass/).check();
 for(const id of ['produkt','jak-to-funguje','prehled']) {
  await page.locator(`.si-hero-navPill a[href="#${id}"]`).click();
  await page.waitForTimeout(1300);
@@ -23,8 +42,8 @@ for(const id of ['produkt','jak-to-funguje','prehled']) {
 await page.setViewportSize({width:390,height:844});
 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
 await page.emulateMedia({reducedMotion:'reduce'});
-for(const selector of ['.si-hero-artworkBase','.si-hero-artworkReflections'])
+for(const selector of ['.si-hero-artwork'])
  assert.equal(await page.locator(selector).evaluate(el=>getComputedStyle(el).animationName),'none');
 assert.equal(await page.locator('.si-hero-navBubble').evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
-console.log('PASS: variants, section navigation + indicator geometry, 390px overflow, reduced motion');
+console.log('PASS: loaded display font, two centered lines at 320/390/768/1440px, atmosphere, section navigation + indicator geometry, 390px overflow, reduced motion');
 await browser.close();

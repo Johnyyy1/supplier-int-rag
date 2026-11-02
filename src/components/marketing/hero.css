@@ -17,27 +17,36 @@
 .si-hero-navActions .si-hero-cta { font-size: 13px; min-height: 40px; }
 .si-hero-hero { position: relative; isolation: isolate; overflow: clip; padding: 72px 24px 48px; }
 .si-hero-heroInner { max-width: 1104px; margin: 0 auto; }
-/* Detailed curved glass flutes leave the headline clear by composition, without a white veil. */
-.si-hero-artwork { position: absolute; inset: 0 0 auto; height: 1100px; z-index: -1; pointer-events: none; overflow: hidden; mask-image: linear-gradient(transparent, #000 22%, #000 74%, transparent); }
-.si-hero-artworkBase, .si-hero-artworkReflections { position: absolute; inset: -2%; background: url("/images/hero-refraction.svg") center top / 100% 100% no-repeat; }
-.si-hero-artworkBase { opacity: .64; }
-.si-hero-artworkReflections { opacity: .16; transform: translate3d(1%, 3%, 0) scaleX(-1); mix-blend-mode: multiply; }
-.si-hero-artwork[data-variant="0"] .si-hero-artworkBase { opacity: .48; filter: saturate(.72); }
-.si-hero-artwork[data-variant="0"] .si-hero-artworkReflections { opacity: .12; }
-.si-hero-artwork[data-variant="2"] .si-hero-artworkBase { opacity: 1; filter: hue-rotate(22deg) saturate(1.35); }
-.si-hero-artwork[data-variant="2"] .si-hero-artworkReflections { opacity: .45; filter: hue-rotate(42deg); }
-.si-hero-variants { position: fixed; z-index: 45; bottom: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 8px 14px; max-width: calc(100vw - 24px); padding: 8px 12px 10px; border: 1px solid #cbd5e1; border-radius: 12px; background: #ffffffeb; box-shadow: 0 4px 20px #33456518; font-size: 11px; color: #334155; }
-.si-hero-variants legend { padding-inline: 4px; }
-.si-hero-variants label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+/* A bright reading area opens between unequal colour fields, fading below the preview. */
+.si-hero-artwork {
+  position: absolute; inset: 0; height: min(100%, 1100px); z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse 36% 33% at 50% 12%, #fff 12%, #ffffffd9 45%, transparent 100%),
+    radial-gradient(ellipse 48% 44% at -12% 32%, #3e6ee0a6, transparent 100%),
+    radial-gradient(ellipse 38% 38% at 6% 57%, #73d9ed99, transparent 100%),
+    radial-gradient(ellipse 43% 46% at 108% 24%, #8c93e6b3, transparent 100%),
+    radial-gradient(ellipse 42% 34% at 92% 59%, #5b91e880, transparent 100%),
+    radial-gradient(ellipse 55% 27% at 46% 65%, #b9dff799, transparent 100%),
+    linear-gradient(155deg, #edf3fc33 10%, #e6edfc80 47%, #eef8fb66 70%, transparent 95%);
+  mask-image: linear-gradient(transparent, #000 12%, #000 65%, transparent 100%);
+}
 @media (max-width: 767px) {
-  .si-hero-artwork { height: 1050px; }
-  .si-hero-artworkBase, .si-hero-artworkReflections { background-size: 180% 100%; }
+  .si-hero-artwork {
+    background:
+      radial-gradient(ellipse 64% 23% at 50% 10%, #fff 12%, #ffffffd9 45%, transparent 100%),
+      radial-gradient(ellipse 78% 31% at -32% 27%, #3e6ee080, transparent 100%),
+      radial-gradient(ellipse 72% 28% at 0% 50%, #73d9ed80, transparent 100%),
+      radial-gradient(ellipse 75% 36% at 132% 20%, #8c93e699, transparent 100%),
+      radial-gradient(ellipse 70% 28% at 112% 49%, #5b91e880, transparent 100%),
+      radial-gradient(ellipse 95% 22% at 42% 58%, #b9dff780, transparent 100%),
+      linear-gradient(155deg, #edf3fc33 10%, #e6edfc80 40%, #eef8fb66 65%, transparent 95%);
+  }
   .si-hero-navInner::before { top: 45px; }
 }
 .si-hero-heroCopy { text-align: center; max-width: 1000px; margin: 0 auto; color: #202c3b; }
-.si-hero-headline { font-size: clamp(40px, 5.3vw, 76px); line-height: 1.1; letter-spacing: -.04em; font-weight: 500; text-wrap: balance; }
-.si-hero-headline span { color: #52677e; font-weight: 400; letter-spacing: -.035em; }
-.si-hero-description { max-width: 520px; margin: 24px auto 0; font-size: 17px; line-height: 1.65; color: #526173; text-wrap: pretty; }
+.si-hero-headline { font-family: var(--font-display), var(--font-geist-sans), sans-serif; font-size: clamp(40px, 5.6vw, 80px); line-height: 1.04; letter-spacing: -.05em; font-weight: 550; text-wrap: balance; }
+.si-hero-headline span { color: #586d82; }
+.si-hero-description { max-width: 490px; margin: 26px auto 0; font-size: 17px; line-height: 1.6; color: #526173; text-wrap: pretty; }
 .si-hero-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
 .si-hero-cta { min-height: 44px; padding-inline: 18px; box-shadow: inset 0 1px 0 #ffffff26, 0 1px 2px #17254c22, 0 4px 8px #17254c12; transition: transform 150ms var(--ease-out-strong), background-color 150ms ease, box-shadow 150ms ease; }
 .si-hero-cta:active, .si-hero-secondary:active { transform: scale(.98); }
@@ -69,18 +78,14 @@
 .si-hero-evidenceBody { padding: 14px 16px 16px; }
 @media (hover: hover) and (pointer: fine) { .si-hero-cta:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 #ffffff26, 0 4px 12px #17254c26; } .si-hero-navPill a:not([aria-current]):hover, .si-hero-signIn:hover { color: var(--foreground); } }
 @media (prefers-reduced-motion: no-preference) {
-  .si-hero-artworkBase { animation: optical-drift 38s ease-in-out infinite alternate; }
-  .si-hero-artworkReflections { animation: optical-reflection 27s ease-in-out -12s infinite alternate; }
   .si-hero-heroCopy { animation: arrive 500ms var(--ease-out-strong) both; }
   .si-hero-previewStage { animation: arrive 650ms var(--ease-out-strong) 60ms both; }
 }
-@keyframes optical-drift { to { transform: translate3d(-1.4%, .5%, 0) scale(1.025); } }
-@keyframes optical-reflection { to { transform: translate3d(-1%, 1%, 0) scaleX(-1) scale(1.02); } }
 @keyframes arrive { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 1150px) { .si-hero-evidence { right: 16px; } }
 @media (max-width: 767px) {
   .si-hero-hero { padding: 36px 20px 56px; }
-  .si-hero-headline { font-size: clamp(30px, 5.8vw, 44px); letter-spacing: -.04em; }
+  .si-hero-headline { font-size: clamp(26px, 7.8vw, 56px); letter-spacing: -.045em; }
   .si-hero-description { font-size: 16px; max-width: 450px; }
   .si-hero-offerFragments { gap: 8px; }
   .si-hero-offerFragment { padding: 10px; gap: 8px; width: 190px; }
