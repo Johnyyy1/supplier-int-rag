@@ -6,11 +6,7 @@ import { notFound } from "next/navigation";
 import { ComparisonPreview } from "@/components/marketing/comparison-preview";
 import { LandingNav } from "@/components/marketing/landing-nav";
 import { HeroArtwork } from "@/components/marketing/hero-artwork";
-import { ChaosToClarity } from "@/components/marketing/chaos-to-clarity";
-import { ClosingCta, LandingFooter } from "@/components/marketing/closing";
-import { Decisions } from "@/components/marketing/decisions";
-import { EvidenceSection } from "@/components/marketing/evidence-section";
-import { WalkthroughSection } from "@/components/marketing/walkthrough-panels";
+import { ClosingCta, HowItWorks, LandingFooter, Principles, ValueProposition } from "@/components/marketing/landing-sections";
 import { Button } from "@/components/ui/button";
 import { repository } from "@/lib/repository";
 import "@/components/marketing/hero.css";
@@ -63,11 +59,10 @@ export default async function LandingPage() {
         </section>
 
         <div className={`${displayFont.variable} si-l`}>
-          <ChaosToClarity workspace={workspace} />
-          <WalkthroughSection workspace={workspace} />
-          <EvidenceSection workspace={workspace} />
-          <Decisions workspace={workspace} />
-          <ClosingCta workspace={workspace} />
+          <ValueProposition />
+          <Principles />
+          <HowItWorks />
+          <ClosingCta />
         </div>
       </main>
 
