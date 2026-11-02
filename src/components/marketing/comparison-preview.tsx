@@ -1,9 +1,9 @@
-import { ArrowDown, FlaskConical, FileText, FileSpreadsheet, Check, ChevronDown, Layers3 } from "lucide-react";
+import { ArrowDown, FlaskConical, FileText, FileSpreadsheet, Check, Layers3 } from "lucide-react";
 import { RowStatusLabel } from "@/components/status";
 import { offerCellContent } from "@/components/workspace/offer-state";
 import { buildComparison } from "@/lib/domain/comparison";
 import type { ProjectWorkspace } from "@/lib/domain/types";
-import { formatCzk, formatLocator, formatQuantity } from "@/lib/format";
+import { formatCzk, formatQuantity } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 
@@ -15,17 +15,14 @@ export function ComparisonPreview({ workspace }: { workspace: ProjectWorkspace }
   const comparison = buildComparison(workspace, {}, SHOWN_SUPPLIERS);
   const rows = SHOWN_PRODUCTS.flatMap((id) => comparison.rows.filter((row) => row.product.id === id));
   const suppliers = workspace.suppliers.filter((supplier) => SHOWN_SUPPLIERS.includes(supplier.id));
-  const evidenceRow = rows[0];
-  const evidenceOffer = evidenceRow.best;
-  const priceEvidence = evidenceOffer?.line.evidence.find((item) => item.fieldName === "Cena");
-  const document = workspace.documents.find((item) => item.id === evidenceOffer?.offer.sourceDocumentId);
+  const firstRow = rows[0];
 
   return (
     <figure className="si-hero-composition" data-ui>
       <figcaption className="sr-only">Ukázka porovnávací tabulky se smyšlenými dodavateli a cenami.</figcaption>
       <div className="si-hero-offerFragments" aria-label="Vstupní nabídky">
         {suppliers.map((supplier, index) => {
-          const offer = evidenceRow.offers.find((item) => item.supplier.id === supplier.id);
+          const offer = firstRow.offers.find((item) => item.supplier.id === supplier.id);
           const source = workspace.documents.find((item) => item.id === offer?.offer.sourceDocumentId);
           const Icon = source?.format === "xlsx" ? FileSpreadsheet : FileText;
           return <div key={supplier.id} className="si-hero-offerFragment">
@@ -74,14 +71,12 @@ export function ComparisonPreview({ workspace }: { workspace: ProjectWorkspace }
                   const offer = row.offers.find((candidate) => candidate.supplier.id === supplier.id);
                   const isBest = offer && row.best?.line.id === offer.line.id;
                   const content = offer && offerCellContent(offer);
-                  const isEvidence = offer && offer.line.id === evidenceOffer?.line.id;
                   return (
                     <td
                       key={supplier.id}
                       className={cn(
                         "hidden border-s border-b px-3 py-2 text-end lg:table-cell",
                         isBest && "bg-success-subtle",
-                        isEvidence && "shadow-[inset_0_0_0_2px_var(--primary)]",
                       )}
                     >
                       {content ? (
@@ -130,29 +125,6 @@ export function ComparisonPreview({ workspace }: { workspace: ProjectWorkspace }
       </div>
 
       <p className="si-hero-previewCaption">Stejné jednotky. Srovnatelné ceny. Dohledatelné zdroje.</p>
-      {evidenceOffer && priceEvidence && document && (
-        <details open className="si-hero-evidence">
-          <summary><span className="flex items-center gap-2"><FileText size={15} aria-hidden="true" />Doloženo v nabídce</span><ChevronDown size={14} aria-hidden="true" /></summary>
-          <div className="si-hero-evidenceBody">
-          <p className="text-xs text-muted-foreground">Původ ceny: {evidenceRow.product.canonicalName}</p>
-          <p className="tabular mt-1.5 text-sm font-medium">{evidenceOffer.calculation}</p>
-          <dl className="mt-2.5 space-y-1 border-t pt-2.5 text-xs">
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted-foreground">Dodavatel</dt>
-              <dd className="text-end">{evidenceOffer.supplier.name}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="shrink-0 text-muted-foreground">Dokument</dt>
-              <dd className="text-end wrap-anywhere">{document.filename}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted-foreground">Místo v dokumentu</dt>
-              <dd className="text-end">{formatLocator(priceEvidence.sourceLocator)}</dd>
-            </div>
-          </dl>
-          </div>
-        </details>
-      )}
     </figure>
   );
 }

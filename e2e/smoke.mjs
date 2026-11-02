@@ -428,7 +428,7 @@ await t("reduced motion: hero entrance is off, closed panel does not slide", asy
   const reduced = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", locale: "cs-CZ" });
   const r = await reduced.newPage();
   await r.goto(`${B}/`);
-  eq(await r.locator(".stage-in").first().evaluate((el) => getComputedStyle(el).animationName), "none", "hero");
+  eq(await r.locator(".si-hero-heroCopy").evaluate((el) => getComputedStyle(el).animationName), "none", "hero");
   await r.goto(B + P);
   await r.waitForLoadState("networkidle");
   await r.getByRole("button", { name: /^Kabelmont: 30,20/ }).click();

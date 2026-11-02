@@ -28,7 +28,7 @@ try {
     assert.ok(metrics.size >= 30, `hero stylesheet loaded at ${width}`);
     assert.ok(metrics.lines < 2.1, `two-line headline at ${width}`);
     assert.equal(await page.locator("#hero-preview tbody tr").count(), 6);
-    assert.ok(await page.locator("#hero-preview details").evaluate(el => el.getBoundingClientRect().top >= document.querySelector("#hero-preview table").getBoundingClientRect().bottom), `source does not cover table at ${width}`);
+    assert.equal(await page.locator("#hero-preview details").count(), 0, "hero source card removed");
     await page.screenshot({ path: `${output}/${width}.png` });
     console.log(`PASS ${width}px: no overflow, two-line heading, six comparison rows`);
   }
@@ -66,23 +66,14 @@ try {
     assert.equal(await page.locator('header').evaluate(el => Math.round(el.getBoundingClientRect().top)), 0);
     console.log(`PASS ${width}px: keyboard navigation, bubble alignment, scroll spy, hysteresis, sticky header`);
   }
-  const source = page.locator("#hero-preview details");
-  await source.locator("summary").focus();
-  await page.keyboard.press("Enter");
-  assert.equal(await source.getAttribute("open"), null);
-  await page.keyboard.press("Enter");
-  assert.notEqual(await source.getAttribute("open"), null);
-  const light = page.locator(".si-hero-artworkBase");
   assert.equal(await page.locator(".si-hero-artwork img").count(), 0);
-  assert.notEqual(await light.evaluate(el => getComputedStyle(el).animationName), "none");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  assert.equal(await light.evaluate(el => getComputedStyle(el).animationName), "none");
   assert.equal(await page.locator(".si-hero-previewStage").evaluate(el => getComputedStyle(el).animationName), "none");
   assert.equal(await page.locator(".si-hero-navBubble").evaluate(el => getComputedStyle(el).transitionDuration), "0s");
   await page.getByRole("link", { name: "Vyzkoušet demo" }).first().click();
   await page.waitForURL("**/dashboard");
   assert.deepEqual(errors, []);
-  console.log("PASS keyboard source disclosure, reduced motion, demo navigation, no page errors");
+  console.log("PASS source card removed, reduced motion, demo navigation, no page errors");
 } finally {
   await browser.close();
 }
