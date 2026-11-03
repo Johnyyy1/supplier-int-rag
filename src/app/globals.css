@@ -312,3 +312,57 @@
 @media (pointer: coarse) {
   .shell-search { min-width: 44px; }
 }
+
+/* A quiet navigation material, with selection raised one level above it. */
+.premium-sidebar { min-width: 0; width: 252px; background: var(--sidebar); }
+.premium-sidebar[data-collapsed="true"] { width: 64px; }
+.sidebar-group-label { padding: 8px 12px; font-size: .6875rem; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); white-space: nowrap; }
+.shell-nav { border: 1px solid transparent; transition: background-color 120ms ease, color 120ms ease; }
+.shell-nav-selected { background: var(--control); border-color: var(--border); box-shadow: var(--elevation-control); }
+.shell-nav-selected::after { content: ""; position: absolute; inset-inline-start: -1px; width: 2px; height: 14px; border-radius: 2px; background: var(--primary); }
+.shell-nav-selected > svg { color: var(--primary); }
+.project-nav-row .shell-nav:not(.shell-nav-collapsed) { padding-inline-end: 70px; }
+.sidebar-action { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 32px; border-radius: 5px; color: var(--muted-foreground); }
+.sidebar-projects { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; }
+.sidebar-projects[data-open="true"] { grid-template-rows: 1fr; opacity: 1; visibility: visible; }
+.project-rail { margin: 4px 4px 4px 20px; padding-inline-start: 12px; border-inline-start: 1px solid var(--border); }
+.project-branch::before { content: ""; position: absolute; inset-inline-start: -13px; width: 8px; height: 1px; background: var(--border); }
+.project-branch[aria-current="page"] { background: var(--primary-subtle); color: var(--primary); font-weight: 500; }
+.project-branch[aria-current="page"]::before { background: var(--primary); }
+.project-chevron[data-expanded="false"] { transform: rotate(-90deg); }
+.sidebar-bottom { border-top: 1px solid var(--border); }
+.sidebar-account[data-state="open"] { background: var(--accent); }
+.premium-sidebar[data-collapsed="true"] .sidebar-label,
+.premium-sidebar[data-collapsed="true"] .sidebar-group-label { width: 0; height: 0; padding: 0; opacity: 0; overflow: hidden; }
+.premium-sidebar[data-collapsed="true"] .sidebar-group-label.mt-6 { margin-top: 24px; }
+.premium-sidebar[data-collapsed="true"] .shell-nav { padding-inline: 13px; gap: 0; }
+.premium-sidebar[data-collapsed="true"] .sidebar-account { padding: 5px; min-height: 44px; border-radius: 10px; }
+.premium-sidebar[data-collapsed="true"] .workspace-trigger { padding: 0; }
+@media (hover: hover) {
+  .sidebar-action:hover, .project-branch:hover, .sidebar-account:hover { background: var(--accent); color: var(--foreground); }
+  .project-create { opacity: .6; }
+  .project-nav-row:hover .project-create, .project-create:focus-visible { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Width and grid tracks preserve real layout: transforms would distort labels and overlap the canvas. */
+  .premium-sidebar { transition: width 220ms var(--ease-out-strong); }
+  .sidebar-projects { transition: grid-template-rows 200ms var(--ease-out-strong), opacity 150ms ease, visibility 200ms; }
+  .sidebar-label { transition: opacity 100ms ease; }
+  .project-chevron { transition: transform 150ms var(--ease-out-strong); }
+  .sidebar-account { transition: background-color 120ms ease, transform 150ms var(--ease-out-strong); }
+  .sidebar-account:active:not(:focus-visible) { transform: scale(.96); }
+}
+@media (pointer: coarse) {
+  .sidebar-action { width: 44px; min-height: 44px; }
+  .project-nav-row .shell-nav:not(.shell-nav-collapsed) { padding-inline-end: 96px; }
+  .project-nav-row .absolute { top: 0; }
+  .project-branch, .workspace-trigger, .sidebar-account { min-height: 44px; }
+}
+
+/* Keyboard navigation has no motion delay. */
+.premium-sidebar:has(:focus-visible),
+.premium-sidebar:has(:focus-visible) .sidebar-projects,
+.sidebar-projects:has(:focus-visible),
+.project-nav-row:has(:focus-visible) + .sidebar-projects { transition-duration: 0s; }
+
+.premium-sidebar[data-collapsed="true"] > div:first-child > div { padding-inline: 0; justify-content: center; }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Info, Plus } from "lucide-react";
 import { formatFileSize } from "@/components/app/offer-file-fields";
 import { DocumentStatusLabel } from "@/components/status";
@@ -72,7 +73,7 @@ export function DocumentsTab({
             <div className="flex min-w-0 gap-2.5">
               <FormatIcon format={row.format} className="mt-0.5" />
               <div className="min-w-0">
-                <p className="text-sm font-medium wrap-anywhere">{row.filename}</p>
+                <Link href={`/documents/${row.id}`} className="text-sm font-medium wrap-anywhere hover:underline">{row.filename}</Link>
                 <p className="tabular mt-0.5 text-xs text-muted-foreground">
                   {row.supplier} · {row.format.toUpperCase()} · {row.meta}
                 </p>

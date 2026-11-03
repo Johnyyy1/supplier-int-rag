@@ -53,6 +53,11 @@ export interface Supplier {
   workspaceId: string;
   name: string;
   shortName: string;
+  email?: string;
+  contactPerson?: string;
+  phone?: string;
+  website?: string;
+  notes?: string;
 }
 
 export interface SupplierDocument {

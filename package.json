@@ -9,7 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"src/lib/**/*.test.ts\"",
-    "test:e2e": "node e2e/smoke.mjs"
+    "test:e2e": "node e2e/smoke.mjs && node e2e/records.mjs"
   },
   "dependencies": {
     "@tanstack/react-table": "^9.3.1",

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { Calculator, CircleCheck, FileSpreadsheet, FileText, GitCompareArrows, HelpCircle, TriangleAlert, Undo2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -133,14 +134,14 @@ function OfferDetail({
         <dl className="mt-2.5 space-y-1 text-table">
           <div className="flex justify-between gap-3">
             <dt className="text-muted-foreground">Dodavatel</dt>
-            <dd className="text-end">{offer.supplier.name}</dd>
+            <dd className="text-end"><Link href={`/suppliers/${offer.supplier.id}`} className="hover:underline">{offer.supplier.name}</Link></dd>
           </div>
           {document && (
             <div className="flex justify-between gap-3">
               <dt className="shrink-0 text-muted-foreground">Dokument</dt>
               <dd className="flex min-w-0 items-center gap-1.5 text-end">
                 <FormatIcon format={document.format} className="size-3.5" />
-                <span className="wrap-anywhere">{document.filename}</span>
+                <Link href={`/documents/${document.id}`} className="wrap-anywhere hover:underline">{document.filename}</Link>
               </dd>
             </div>
           )}

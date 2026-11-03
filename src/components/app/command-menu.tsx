@@ -2,15 +2,17 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowUpRight, Clock3, FolderKanban, Plus, Search } from "lucide-react";
+import { ArrowUpRight, Clock3, FolderKanban, Plus, Search, Building2, FileText } from "lucide-react";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { Button } from "@/components/ui/button";
 import { useDemoState } from "@/lib/demo/store";
 import { CreateProjectDialog } from "./create-project-dialog";
+import { useRecords } from "@/components/records/use-records";
 import { NAVIGATION } from "./shell-navigation";
 
 export function CommandMenu({ projectNames }: { projectNames: Record<string, string> }) {
   const router = useRouter();
+  const records = useRecords();
   const pathname = usePathname();
   const { drafts, scenario } = useDemoState();
   const [open, setOpen] = useState(false);
@@ -34,6 +36,8 @@ export function CommandMenu({ projectNames }: { projectNames: Record<string, str
     ...(!query ? recent.filter(key => key in projects).map(key => ({ key: `recent-${key}`, label: projects[key], href: `/projects/${key}`, icon: Clock3, group: "Nedávno otevřené" })) : []),
     ...NAVIGATION.map(item => ({ ...item, key: item.href, group: "Navigace" })),
     ...projectItems,
+    ...records.suppliers.map(s => ({ key: `supplier-${s.id}`, label: s.name, href: `/suppliers/${encodeURIComponent(s.id)}`, icon: Building2, group: "Dodavatelé" })),
+    ...records.documents.map(d => ({ key: `document-${d.id}`, label: d.filename, href: `/documents/${d.id}`, icon: FileText, group: "Dokumenty" })),
   ].filter(item => normalized(item.label).includes(normalized(query.trim())));
   const selected = items[Math.min(active, Math.max(0, items.length - 1))];
 

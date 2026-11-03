@@ -65,7 +65,8 @@ await t("command palette searches projects and navigates with the keyboard", asy
   const search = page.getByRole("combobox", { name: "Hledat projekty a příkazy" });
   await search.fill("rozvad");
   await page.getByRole("option", { name: "Rozvaděče a jištění" }).waitFor();
-  eq(await page.getByRole("option").count(), 1, "filtered project");
+  eq(await page.getByRole("option", { name: "Rozvaděče a jištění" }).count(), 1, "filtered project");
+  ok(await page.getByRole("option").count() > 1, "related document is searchable too");
   await search.press("Enter");
   await page.waitForURL("**/projects/rozvadece-sklad-brno");
 });
@@ -89,6 +90,7 @@ await t("command shortcut, arrows, Escape, empty results and create action", asy
 
 await t("shell: collapse, tooltips, account appearance and recent projects", async () => {
   await page.getByRole("button", { name: "Sbalit postranní panel" }).click();
+  await page.waitForFunction(() => document.querySelector("#desktop-sidebar").clientWidth === 64);
   eq(await page.getByRole("complementary").evaluate(el => el.clientWidth), 64, "collapsed rail");
   await page.getByRole("complementary").getByRole("link", { name: "Dokumenty" }).hover();
   await page.getByRole("tooltip", { name: "Dokumenty" }).waitFor();
