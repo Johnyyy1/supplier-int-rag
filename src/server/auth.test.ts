@@ -17,5 +17,6 @@ test("basic credentials grant only the configured workspace", () => {
   assert.equal(resolveSession(request(), env), null);
   assert.equal(resolveSession(request("buyer:wrong"), env), null);
   assert.equal(resolveSession(request("buyer:long-test-password"), { ...env, AUTH_WORKSPACE_ID: "invalid" }), null);
+  assert.equal(resolveSession(request("buyer:long-test-password"), { ...env, AUTH_WORKSPACE_ID: "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA" })?.workspaceId, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
   assert.deepEqual(resolveSession(request("buyer:long-test-password"), env), { userId: "buyer", workspaceId: DEV_WORKSPACE_ID });
 });

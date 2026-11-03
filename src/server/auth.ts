@@ -19,7 +19,7 @@ export function resolveSession(request: Request, env: Record<string, string | un
   if (!/^Basic /i.test(header)) return null;
   const supplied = Buffer.from(header.slice(6), "base64").toString("utf8");
   if (!timingSafeEqual(digest(supplied), digest(`${env.AUTH_USERNAME}:${env.AUTH_PASSWORD}`))) return null;
-  return { workspaceId: env.AUTH_WORKSPACE_ID!, userId: env.AUTH_USERNAME };
+  return { workspaceId: env.AUTH_WORKSPACE_ID!.toLowerCase(), userId: env.AUTH_USERNAME };
 }
 
 export async function getSession(request: Request): Promise<Session | null> {

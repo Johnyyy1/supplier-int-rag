@@ -105,6 +105,8 @@ Rollback: `psql "$DATABASE_URL" -f drizzle/rollback/0000_ingestion_pipeline.down
 
 `npm run eval` runs the real pipeline over `eval/fixtures/` and scores it against `eval/expected.json`, which was written by hand from the source data and never from model output. `eval/fixtures/generate.mjs` documents how the corpus was produced: a two-page Czech PDF with a price per 100 m and a price "na dotaz", an XLSX with typed numbers, a VAT formula column, an unknown unit and a hidden sheet, a Windows-1250 semicolon CSV with an ambiguous `1.150` and an empty price, a scanned PDF and a non-PDF with a `.pdf` extension. Results are in `eval/results/`, and the baseline is in [evaluation-baseline.md](evaluation-baseline.md).
 
+See [ingestion-acceptance.md](ingestion-acceptance.md) for the executed browser and restart checks.
+
 ## Known limitations
 
 1. **Single-workspace authentication.** `AUTH_MODE=basic` protects every API read, write and download with configured credentials. This supports a small self-hosted installation over HTTPS. There is no signup, account management, membership or session revocation UI; use an identity provider before multi-tenant commercial deployment. `AUTH_MODE=dev` is disabled in production.

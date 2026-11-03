@@ -1,0 +1,107 @@
+{
+  "date": "2026-11-03T19:46:20.978Z",
+  "provider": "ollama",
+  "model": "qwen3.5:9b-q4_K_M-jonas-16k",
+  "promptVersion": "offer-extract@2026-11-03.4",
+  "schemaVersion": "offer-v3",
+  "summary": {
+    "parsing": {
+      "ok": 5,
+      "total": 5,
+      "rate": 100
+    },
+    "recall": {
+      "ok": 23,
+      "total": 23,
+      "rate": 100
+    },
+    "precision": {
+      "ok": 23,
+      "total": 23,
+      "rate": 100
+    },
+    "price": {
+      "ok": 23,
+      "total": 23,
+      "rate": 100
+    },
+    "unit": {
+      "ok": 23,
+      "total": 23,
+      "rate": 100
+    },
+    "source": {
+      "ok": 23,
+      "total": 23,
+      "rate": 100
+    },
+    "otherFields": {
+      "ok": 19,
+      "total": 19,
+      "rate": 100
+    },
+    "unknownHandling": {
+      "ok": 43,
+      "total": 43,
+      "rate": 100
+    },
+    "offerFields": {
+      "ok": 14,
+      "total": 14,
+      "rate": 100
+    }
+  },
+  "fixtures": [
+    {
+      "file": "elektro-novak-nabidka.pdf",
+      "outcome": "needs_review",
+      "items": 8,
+      "mismatches": [],
+      "ms": 250678,
+      "rows": 18,
+      "chunks": 1,
+      "proposedItems": 8,
+      "acceptedItems": 8,
+      "llmMs": 250161,
+      "parseMs": 509
+    },
+    {
+      "file": "kabelshop-cenik.xlsx",
+      "outcome": "needs_review",
+      "items": 8,
+      "mismatches": [],
+      "ms": 117770,
+      "rows": 14,
+      "chunks": 1,
+      "proposedItems": 8,
+      "acceptedItems": 8,
+      "llmMs": 117505,
+      "parseMs": 262
+    },
+    {
+      "file": "elmat-katalog.csv",
+      "outcome": "needs_review",
+      "items": 7,
+      "mismatches": [],
+      "ms": 116619,
+      "rows": 8,
+      "chunks": 1,
+      "proposedItems": 7,
+      "acceptedItems": 7,
+      "llmMs": 116616,
+      "parseMs": 2
+    },
+    {
+      "file": "sken-nabidka.pdf",
+      "outcome": "ocr_required",
+      "mismatches": [],
+      "ms": 4
+    },
+    {
+      "file": "poskozeny.pdf",
+      "outcome": "invalid_file",
+      "mismatches": [],
+      "ms": 0
+    }
+  ]
+}
