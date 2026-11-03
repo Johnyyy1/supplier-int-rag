@@ -32,11 +32,17 @@ try {
   await page.getByRole('button', { name: 'Odstranění projektu', exact: true }).click();
   await page.waitForTimeout(250);
   await page.screenshot({ path: '/tmp/dialog-confirm-dark.png' });
+  await page.clock.install();
+  await page.clock.pauseAt(new Date());
   await dialog.getByRole('button', { name: 'Odstranit projekt', exact: true }).click();
-  assert.equal(await dialog.getByRole('button', { name: 'Probíhá…' }).isDisabled(), true);
+  const pendingDelete = dialog.getByRole('button', { name: 'Odstranit projekt', exact: true });
+  assert.equal(await pendingDelete.isDisabled(), true);
+  assert.equal(await pendingDelete.getAttribute('aria-busy'), 'true');
   await page.keyboard.press('Escape');
   assert.equal(await dialog.isVisible(), true);
+  await page.clock.runFor(1500);
   await dialog.waitFor({ state: 'hidden' });
+  await page.clock.resume();
   await page.getByRole('button', { name: 'Světlý režim' }).click();
   await page.getByRole('button', { name: 'Dlouhý obsah' }).click();
   assert.equal(await dialog.locator('div.overflow-y-auto').evaluate(el => el.scrollHeight > el.clientHeight), true);
@@ -63,10 +69,13 @@ try {
   assert.equal(await dialog.evaluate(el => getComputedStyle(el).animationName), 'dialog-fade-in');
   await page.getByLabel('Popis').fill('Testovací popis');
   await page.getByLabel('Název projektu', { exact: true }).press('Enter');
-  await page.waitForURL('**/projects/draft-*');
+  // With a configured backend the project is persisted (UUID); without one it is a browser draft.
+  await page.waitForURL(/\/projects\/(draft-|[0-9a-f-]{36}$)/);
   await page.getByText('Testovací popis', { exact: true }).waitFor();
-  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('supplier-intelligence.demo.v1')));
-  assert.equal(stored.drafts.filter(d => d.name === 'Dialog test').length, 1);
+  if (page.url().includes('/projects/draft-')) {
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('supplier-intelligence.demo.v1')));
+    assert.equal(stored.drafts.filter(d => d.name === 'Dialog test').length, 1);
+  }
   assert.equal((await page.goto(base + '/projects/new')).status(), 200);
   await page.getByRole('heading', { name: 'Nové porovnání', exact: true }).waitFor();
   assert.deepEqual(errors, []);

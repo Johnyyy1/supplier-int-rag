@@ -11,11 +11,11 @@ export interface ProcurementRepository {
   listSuppliers(): Promise<Supplier[]>;
 }
 
-const workspaces = [materialProject, switchgearProject, lightingProject];
+export const demoWorkspaces = [materialProject, switchgearProject, lightingProject];
 
 export const demoRepository: ProcurementRepository = {
-  listWorkspaces: async () => workspaces,
-  getWorkspace: async (projectId) => workspaces.find((item) => item.project.id === projectId) ?? null,
+  listWorkspaces: async () => demoWorkspaces,
+  getWorkspace: async (projectId) => demoWorkspaces.find((item) => item.project.id === projectId) ?? null,
   listSuppliers: async () => Object.values(suppliers),
 };
 

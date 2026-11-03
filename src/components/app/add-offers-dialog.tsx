@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { demoActions } from "@/lib/demo/store";
 import { countOf } from "@/lib/format";
+import { isUuid, uploadAll } from "@/lib/uploads";
 import { OfferFileFields, toUploadedDocuments, validateSuppliers, type SelectedFile } from "./offer-file-fields";
 
 export function AddOffersDialog({
@@ -21,14 +22,19 @@ export function AddOffersDialog({
   onOpenChange,
   projectId,
   supplierOptions,
+  onUploaded,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   projectId: string;
   supplierOptions: string[];
+  onUploaded?: () => void;
 }) {
   const [files, setFiles] = useState<SelectedFile[]>([]);
   const [noFilesError, setNoFilesError] = useState(false);
+  const [pending, setPending] = useState(false);
+  // Real projects (UUIDs) upload and process files; demo projects keep browser-local metadata only.
+  const real = isUuid(projectId);
 
   function close(next: boolean) {
     onOpenChange(next);
@@ -38,7 +44,7 @@ export function AddOffersDialog({
     }
   }
 
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (files.length === 0) {
       setNoFilesError(true);
@@ -49,6 +55,25 @@ export function AddOffersDialog({
     if (!valid) {
       const form = event.currentTarget;
       requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      return;
+    }
+    if (real) {
+      setPending(true);
+      const results = await uploadAll(projectId, checked);
+      setPending(false);
+      const failed = results.filter((result) => !result.ok);
+      onUploaded?.();
+      if (failed.length) {
+        setFiles(checked.filter((file) => failed.some((result) => result.file === file.file)));
+        toast.error(`Nenahráno: ${countOf(failed.length, { one: "soubor", few: "soubory", other: "souborů" })}`, {
+          description: failed.map((result) => `${result.file.name}: ${!result.ok && result.message}`).join(" "),
+        });
+        return;
+      }
+      toast(`Nahráno: ${countOf(checked.length, { one: "soubor", few: "soubory", other: "souborů" })}`, {
+        description: "Zpracování běží na serveru, stav se aktualizuje sám.",
+      });
+      close(false);
       return;
     }
     demoActions.addUploads(toUploadedDocuments(projectId, checked));
@@ -79,13 +104,17 @@ export function AddOffersDialog({
           )}
           <p className="flex gap-2 rounded-lg bg-muted p-3 text-table leading-normal text-muted-foreground">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            Tato ukázka soubory nezpracovává ani nikam neodesílá. Uloží jen název a dodavatele.
+            {real
+              ? "Soubory se uloží do soukromého úložiště a zpracují na serveru. Nového dodavatele založíme podle zadaného názvu."
+              : "Ukázkový projekt soubory nezpracovává ani nikam neodesílá. Uloží jen název a dodavatele."}
           </p>
           <DialogFooter>
             <Button type="button" variant="outline" size="lg" className="px-3" onClick={() => close(false)}>
               Zrušit
             </Button>
-            <Button type="submit" size="lg" className="px-3">Přidat nabídky</Button>
+            <Button type="submit" size="lg" className="px-3" disabled={pending}>
+              {pending ? "Nahrávám…" : "Přidat nabídky"}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

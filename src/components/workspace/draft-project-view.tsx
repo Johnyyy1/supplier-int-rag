@@ -3,6 +3,7 @@
 import { ArrowRight, FolderSearch, Info, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { useRecords } from "@/components/records/use-records";
 import { AddOffersDialog } from "@/components/app/add-offers-dialog";
 import { formatFileSize } from "@/components/app/offer-file-fields";
 import { DocumentStatusLabel, ProjectStatusLabel } from "@/components/status";
@@ -15,6 +16,7 @@ import { FormatIcon } from "./evidence-panel";
 /** A project created in this browser. It has no processed data, and it says so. */
 export function DraftProjectView({ id }: { id: string }) {
   const { drafts, uploads } = useDemoState();
+  const records = useRecords();
   const [addOpen, setAddOpen] = useState(false);
   const draft = drafts.find((candidate) => candidate.id === id);
 
@@ -77,9 +79,9 @@ export function DraftProjectView({ id }: { id: string }) {
                 <div className="flex min-w-0 gap-2.5">
                   <FormatIcon format={file.format} className="mt-0.5" />
                   <div className="min-w-0">
-                    <p className="text-sm font-medium wrap-anywhere">{file.filename}</p>
+                    <Link href={`/documents/${file.id}`} className="text-sm font-medium wrap-anywhere hover:underline">{file.filename}</Link>
                     <p className="tabular mt-0.5 text-xs text-muted-foreground">
-                      {file.supplierName} · {formatFileSize(file.sizeBytes)} · soubor nebyl zpracován
+                      {records.suppliers.find(s => s.id === records.documents.find(d => d.id === file.id)?.supplierId)?.name ?? file.supplierName} · {formatFileSize(file.sizeBytes)} · soubor nebyl zpracován
                     </p>
                   </div>
                 </div>

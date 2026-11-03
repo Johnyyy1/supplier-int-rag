@@ -3,6 +3,7 @@
 import { Download, Plus } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { useRecords } from "@/components/records/use-records";
 import { AddOffersDialog } from "@/components/app/add-offers-dialog";
 import { ProjectStatusLabel } from "@/components/status";
 import { Button } from "@/components/ui/button";
@@ -43,7 +44,7 @@ export function downloadCsv(filename: string, csv: string) {
 }
 
 export function ProjectWorkspaceView({
-  workspace,
+  workspace: originalWorkspace,
   initialTab,
   initialStatus,
 }: {
@@ -51,6 +52,8 @@ export function ProjectWorkspaceView({
   initialTab: WorkspaceTab;
   initialStatus: RowStatus | null;
 }) {
+  const records = useRecords();
+  const workspace = useMemo(() => ({ ...originalWorkspace, suppliers: originalWorkspace.suppliers.map(s => records.suppliers.find(current => current.id === s.id) ?? s) }), [originalWorkspace, records.suppliers]);
   const { project, suppliers, requirements } = workspace;
   const { decisions, uploads } = useDemoState();
   const [tab, setTab] = useState(initialTab);
@@ -59,7 +62,7 @@ export function ProjectWorkspaceView({
 
   const comparison = useMemo(() => buildComparison(workspace, decisions), [workspace, decisions]);
   const insights = useMemo(() => buildInsights(comparison), [comparison]);
-  const projectUploads = uploads.filter((upload) => upload.projectId === project.id);
+  const projectUploads = uploads.filter((upload) => upload.projectId === project.id).map(upload => ({ ...upload, supplierName: records.suppliers.find(s => s.id === records.documents.find(d => d.id === upload.id)?.supplierId)?.name ?? upload.supplierName }));
 
   const changeTab = useCallback((next: string) => {
     setTab(next as WorkspaceTab);

@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { demoActions, useDemoState } from "@/lib/demo/store";
+import { useDemoState } from "@/lib/demo/store";
+import { createProjectOrDraft } from "./create-project";
 import type { Currency } from "@/lib/domain/types";
 
 export function CreateProjectDialog({ open, onOpenChange, trigger }: { open: boolean; onOpenChange: (open: boolean) => void; trigger?: ReactNode }) {
@@ -34,12 +35,14 @@ export function CreateProjectDialog({ open, onOpenChange, trigger }: { open: boo
       if (!name.trim()) { setError("Zadejte název projektu."); nameRef.current?.focus(); return; }
       submitted.current = true;
       setLoading(true);
-      const projectId = `draft-${crypto.randomUUID().slice(0, 8)}`;
-      demoActions.addDraft({ id: projectId, name: name.trim(), baseCurrency: currency, requestedItems: "", description: description.trim(), deliveryDeadline: deadline || null, createdAt: new Date().toISOString() }, []);
-      toast("Projekt založen");
-      onOpenChange(false);
-      setName(""); setCurrency("CZK"); setDeadline(""); setDescription("");
-      router.push(`/projects/${projectId}`);
+      createProjectOrDraft({ name: name.trim(), baseCurrency: currency, requestedItems: "", description: description.trim(), deliveryDeadline: deadline || null })
+        .then(({ id: projectId, draft }) => {
+          toast(draft ? "Koncept založen v tomto prohlížeči" : "Projekt založen", { description: draft ? "Zpracování souborů není na tomto serveru dostupné." : undefined });
+          onOpenChange(false);
+          setName(""); setCurrency("CZK"); setDeadline(""); setDescription("");
+          router.push(`/projects/${projectId}`);
+        })
+        .catch((e: Error) => { setError(e.message); submitted.current = false; setLoading(false); });
     }}
     actions={<><Button type="button" variant="outline" disabled={loading} onClick={() => onOpenChange(false)}>Zrušit</Button><Button type="submit" loading={loading}>Vytvořit projekt</Button></>}>
     <div className="space-y-5">

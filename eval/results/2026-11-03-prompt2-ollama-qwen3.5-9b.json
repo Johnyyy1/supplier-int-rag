@@ -1,0 +1,160 @@
+{
+  "date": "2026-11-03T19:08:12.208Z",
+  "provider": "ollama",
+  "model": "qwen3.5:9b-q4_K_M-jonas-16k",
+  "promptVersion": "offer-extract@2026-11-03.2",
+  "schemaVersion": "offer-v2",
+  "summary": {
+    "parsing": {
+      "ok": 5,
+      "total": 5,
+      "rate": 100
+    },
+    "recall": {
+      "ok": 23,
+      "total": 23,
+      "rate": 100
+    },
+    "precision": {
+      "ok": 23,
+      "total": 23,
+      "rate": 100
+    },
+    "price": {
+      "ok": 16,
+      "total": 23,
+      "rate": 69.6
+    },
+    "unit": {
+      "ok": 15,
+      "total": 23,
+      "rate": 65.2
+    },
+    "source": {
+      "ok": 15,
+      "total": 23,
+      "rate": 65.2
+    },
+    "otherFields": {
+      "ok": 2,
+      "total": 19,
+      "rate": 10.5
+    },
+    "unknownHandling": {
+      "ok": 35,
+      "total": 43,
+      "rate": 81.4
+    },
+    "offerFields": {
+      "ok": 12,
+      "total": 14,
+      "rate": 85.7
+    }
+  },
+  "fixtures": [
+    {
+      "file": "elektro-novak-nabidka.pdf",
+      "outcome": "needs_review",
+      "items": 8,
+      "mismatches": [
+        "NV-10021 unitPrice: got null, want \"1850.00\"",
+        "NV-10021 basis: got null, want \"100 m\"",
+        "NV-10021 source: got undefined, want {\"page\":1}",
+        "NV-10021 quantity: got null, want \"500\"",
+        "NV-10021 totalPrice: got null, want \"9250.00\"",
+        "NV-10020 unitPrice: got null, want \"1290.00\"",
+        "NV-10020 basis: got null, want \"100 m\"",
+        "NV-10020 source: got undefined, want {\"page\":1}",
+        "NV-10020 quantity: got null, want \"300\"",
+        "NV-10020 totalPrice: got null, want \"3870.00\"",
+        "NV-20416 unitPrice: got null, want \"89.90\"",
+        "NV-20416 basis: got null, want \"1 ks\"",
+        "NV-20416 source: got undefined, want {\"page\":1}",
+        "NV-20416 quantity: got null, want \"120\"",
+        "NV-20416 totalPrice: got null, want \"10788.00\"",
+        "NV-20410 unitPrice: got null, want \"92.50\"",
+        "NV-20410 basis: got null, want \"1 ks\"",
+        "NV-20410 source: got undefined, want {\"page\":1}",
+        "NV-20410 quantity: got null, want \"40\"",
+        "NV-20410 totalPrice: got null, want \"3700.00\"",
+        "NV-20530 unitPrice: got null, want \"1125.00\"",
+        "NV-20530 basis: got null, want \"1 ks\"",
+        "NV-20530 source: got undefined, want {\"page\":1}",
+        "NV-20530 quantity: got null, want \"10\"",
+        "NV-20530 totalPrice: got null, want \"11250.00\"",
+        "NV-30068 unitPrice: got null, want \"4.85\"",
+        "NV-30068 basis: got null, want \"1 ks\"",
+        "NV-30068 source: got undefined, want {\"page\":1}",
+        "NV-30068 quantity: got null, want \"200\"",
+        "NV-30068 totalPrice: got null, want \"970.00\"",
+        "NV-40221 unitPrice: got null, want \"395.00\"",
+        "NV-40221 basis: got null, want \"1 bal\"",
+        "NV-40221 source: got undefined, want {\"page\":2}",
+        "NV-40221 quantity: got null, want \"4\"",
+        "NV-40221 totalPrice: got null, want \"1580.00\"",
+        "NV-40221 packageSize: got null, want \"50\"",
+        "NV-50018 basis: got null, want \"1 m\"",
+        "NV-50018 source: got undefined, want {\"page\":2}",
+        "NV-50018 quantity: got null, want \"100\""
+      ],
+      "ms": 172507,
+      "rows": 18,
+      "chunks": 1,
+      "proposedItems": 8,
+      "acceptedItems": 8,
+      "llmMs": 172240,
+      "parseMs": 263
+    },
+    {
+      "file": "kabelshop-cenik.xlsx",
+      "outcome": "needs_review",
+      "items": 8,
+      "mismatches": [
+        "KS-1025 totalPrice: got \"21.66\", want null",
+        "KS-1015 totalPrice: got \"15\", want null",
+        "KS-2216 totalPrice: got \"105.88\", want null",
+        "KS-2210 totalPrice: got \"110.11\", want null",
+        "KS-2340 totalPrice: got \"1328.58\", want null",
+        "KS-3068 totalPrice: got \"6.17\", want null",
+        "KS-4221 totalPrice: got \"458.59\", want null",
+        "KS-4221 packageSize: got null, want \"50\"",
+        "KS-5106 totalPrice: got \"2964.5\", want null",
+        "offer currency: got null, want \"CZK\""
+      ],
+      "ms": 125754,
+      "rows": 14,
+      "chunks": 1,
+      "proposedItems": 8,
+      "acceptedItems": 8,
+      "llmMs": 125548,
+      "parseMs": 203
+    },
+    {
+      "file": "elmat-katalog.csv",
+      "outcome": "needs_review",
+      "items": 7,
+      "mismatches": [
+        "offer pricesIncludeVat: got null, want \"excl\""
+      ],
+      "ms": 100333,
+      "rows": 8,
+      "chunks": 1,
+      "proposedItems": 7,
+      "acceptedItems": 7,
+      "llmMs": 100316,
+      "parseMs": 1
+    },
+    {
+      "file": "sken-nabidka.pdf",
+      "outcome": "ocr_required",
+      "mismatches": [],
+      "ms": 12
+    },
+    {
+      "file": "poskozeny.pdf",
+      "outcome": "invalid_file",
+      "mismatches": [],
+      "ms": 0
+    }
+  ]
+}

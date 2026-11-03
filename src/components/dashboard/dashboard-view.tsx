@@ -11,6 +11,7 @@ import { demoActions, useDemoState } from "@/lib/demo/store";
 import { buildComparison, type Comparison } from "@/lib/domain/comparison";
 import type { ProjectWorkspace } from "@/lib/domain/types";
 import { ITEMS, countOf, plural } from "@/lib/format";
+import { useApi, type RealProject } from "@/lib/uploads";
 import { ProjectList, toProjectListItems } from "./project-list";
 
 function Summary({ items }: { items: { label: string; value: number; context: string }[] }) {
@@ -141,7 +142,8 @@ export function DashboardView({ workspaces }: { workspaces: ProjectWorkspace[] }
   const toReview = active.reduce((sum, { comparison }) => sum + comparison.counts.rowsToReview, 0);
   const activeItems = active.reduce((sum, { comparison }) => sum + comparison.rows.length, 0);
 
-  const projects = toProjectListItems(workspaces, drafts);
+  const real = useApi<{ projects: RealProject[] }>("/api/projects");
+  const projects = toProjectListItems(workspaces, drafts, real.data?.projects);
 
   const queue = active
     .map(({ workspace, comparison }) => ({

@@ -80,7 +80,11 @@ export function ProjectStatusLabel({ status }: { status: ProjectStatus }) {
 
 const DOCUMENT: Record<ProcessingStatus, { icon: LucideIcon; tone: Tone; label: string }> = {
   uploaded: { icon: Clock, tone: "neutral", label: "Nahráno" },
+  queued: { icon: Clock, tone: "neutral", label: "Ve frontě" },
   processing: { icon: LoaderCircle, tone: "info", label: "Zpracovává se" },
+  parsing: { icon: LoaderCircle, tone: "info", label: "Čte se soubor" },
+  extracting: { icon: LoaderCircle, tone: "info", label: "Extrahují se data" },
+  completed: { icon: CircleCheck, tone: "success", label: "Zpracováno" },
   needs_review: { icon: CircleDashed, tone: "warning", label: "Ke kontrole" },
   ready: { icon: CircleCheck, tone: "success", label: "Zpracováno" },
   failed: { icon: CircleX, tone: "danger", label: "Selhalo" },

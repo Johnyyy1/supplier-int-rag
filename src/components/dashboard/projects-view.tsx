@@ -6,12 +6,14 @@ import Link from "next/link";
 import { StateMessage } from "@/components/state-message";
 import { Button } from "@/components/ui/button";
 import { useDemoState } from "@/lib/demo/store";
+import { useApi, type RealProject } from "@/lib/uploads";
 import type { ProjectWorkspace } from "@/lib/domain/types";
 import { ProjectList, toProjectListItems } from "./project-list";
 
 export function ProjectsView({ workspaces, query }: { workspaces: ProjectWorkspace[]; query: string }) {
   const { drafts } = useDemoState();
-  const projects = toProjectListItems(workspaces, drafts);
+  const real = useApi<{ projects: RealProject[] }>("/api/projects");
+  const projects = toProjectListItems(workspaces, drafts, real.data?.projects);
   const needle = query.trim().toLocaleLowerCase("cs");
   const visible = needle ? projects.filter((project) => project.name.toLocaleLowerCase("cs").includes(needle)) : projects;
 
