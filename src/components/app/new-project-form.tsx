@@ -12,6 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { demoActions } from "@/lib/demo/store";
 import type { Currency } from "@/lib/domain/types";
+import { uploadAll } from "@/lib/uploads";
+import { createProjectOrDraft } from "./create-project";
 import { OfferFileFields, toUploadedDocuments, validateSuppliers, type SelectedFile } from "./offer-file-fields";
 
 function Field({
@@ -44,8 +46,10 @@ export function NewProjectForm({ supplierOptions }: { supplierOptions: string[] 
   const [items, setItems] = useState("");
   const [deadline, setDeadline] = useState("");
   const [files, setFiles] = useState<SelectedFile[]>([]);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
 
-  function submit(event: React.FormEvent) {
+  async function submit(event: React.FormEvent) {
     event.preventDefault();
     const nameMissing = !name.trim();
     const { checked, valid } = validateSuppliers(files);
@@ -60,20 +64,32 @@ export function NewProjectForm({ supplierOptions }: { supplierOptions: string[] 
       requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
-    const id = `draft-${crypto.randomUUID().slice(0, 8)}`;
-    demoActions.addDraft(
-      {
-        id,
+    setError("");
+    setPending(true);
+    try {
+      const project = await createProjectOrDraft({
         name: name.trim(),
         baseCurrency: currency,
         requestedItems: items.trim(),
         deliveryDeadline: deadline || null,
-        createdAt: new Date().toISOString(),
-      },
-      toUploadedDocuments(id, checked),
-    );
-    toast("Projekt založen");
-    router.push(`/projects/${id}`);
+      });
+      if (project.draft) {
+        demoActions.addUploads(toUploadedDocuments(project.id, checked));
+        toast("Koncept založen v tomto prohlížeči", { description: "Zpracování souborů není na tomto serveru dostupné." });
+      } else {
+        // A real, persisted project; files upload and process on the server.
+        const failed = (await uploadAll(project.id, checked)).filter((result) => !result.ok);
+        if (failed.length)
+          toast.error("Některé soubory se nepodařilo nahrát", {
+            description: failed.map((result) => `${result.file.name}: ${!result.ok && result.message}`).join(" "),
+          });
+        else toast("Projekt založen", { description: checked.length ? "Nabídky se zpracovávají na serveru." : undefined });
+      }
+      router.push(`/projects/${project.id}`);
+    } catch (e) {
+      setError((e as Error).message);
+      setPending(false);
+    }
   }
 
   return (
@@ -151,16 +167,21 @@ export function NewProjectForm({ supplierOptions }: { supplierOptions: string[] 
           <OfferFileFields files={files} onChange={setFiles} supplierOptions={supplierOptions} />
           <p className="flex gap-2 rounded-lg bg-muted p-3 text-table leading-normal text-muted-foreground">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            Tato ukázka soubory nezpracovává ani nikam neodesílá. Uloží jen název a dodavatele. Extrakce bude dostupná až s napojením na backend.
+            Soubory se uloží do soukromého úložiště a zpracují na serveru: přečte se jejich obsah a model navrhne položky s odkazy na zdroj. Nejisté údaje označíme ke kontrole.
           </p>
         </section>
 
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="outline" size="lg" className="px-3" asChild>
             <Link href="/dashboard">Zrušit</Link>
           </Button>
-          <Button type="submit" size="lg" className="px-3">
-            Založit projekt
+          <Button type="submit" size="lg" className="px-3" disabled={pending}>
+            {pending ? "Zakládám…" : "Založit projekt"}
           </Button>
         </div>
       </form>

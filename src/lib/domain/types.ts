@@ -9,7 +9,17 @@ export type Currency = "CZK" | "EUR";
 export type TaxTreatment = "excl_vat" | "incl_vat";
 
 export type ProjectStatus = "draft" | "needs_review" | "ready" | "completed";
-export type ProcessingStatus = "uploaded" | "processing" | "needs_review" | "ready" | "failed";
+/** `processing`/`ready` belong to demo fixtures; the rest is the real pipeline lifecycle. */
+export type ProcessingStatus =
+  | "uploaded"
+  | "processing"
+  | "queued"
+  | "parsing"
+  | "extracting"
+  | "completed"
+  | "needs_review"
+  | "ready"
+  | "failed";
 export type DocumentFormat = "pdf" | "xlsx" | "csv";
 
 export type MatchStatus =
@@ -91,7 +101,8 @@ export interface PurchaseRequirement {
 }
 
 export type SourceLocator =
-  | { kind: "pdf"; page: number; row: number }
+  /** `bbox` is [x0, y0, x1, y1] in PDF points from the bottom-left, when the parser knows it. */
+  | { kind: "pdf"; page: number; row: number; bbox?: [number, number, number, number] }
   | { kind: "xlsx"; sheet: string; cell: string }
   | { kind: "csv"; row: number; column: string };
 

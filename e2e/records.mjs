@@ -103,7 +103,8 @@ try {
   await page.getByRole("button", { name: "Přidat dokumenty" }).click();
   dialog = page.getByRole("dialog");
   await dialog.getByRole("combobox", { name: "Projekt pro dokumenty" }).click();
-  await page.getByRole("option").nth(1).click();
+  // Demo projects keep metadata-only uploads; own projects (listed first) would really upload.
+  await page.getByRole("option", { name: /\(ukázka\)/ }).first().click();
   await dialog.locator("input[type=file]").setInputFiles({
     name: "test-record.csv",
     mimeType: "text/csv",

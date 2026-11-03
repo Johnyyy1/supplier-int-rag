@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ProjectStatusLabel } from "@/components/status";
 import type { DraftProject } from "@/lib/demo/store";
 import type { ProjectStatus, ProjectWorkspace } from "@/lib/domain/types";
+import type { RealProject } from "@/lib/uploads";
 import { formatDate, formatQuantity } from "@/lib/format";
 
 export interface ProjectListItem {
@@ -14,13 +15,28 @@ export interface ProjectListItem {
   updatedAt: string;
 }
 
-export function toProjectListItems(workspaces: ProjectWorkspace[], drafts: DraftProject[]): ProjectListItem[] {
+const countLines = (text: string) => text.split("\n").filter((line) => line.trim()).length;
+
+export function toProjectListItems(
+  workspaces: ProjectWorkspace[],
+  drafts: DraftProject[],
+  realProjects: RealProject[] = [],
+): ProjectListItem[] {
   return [
+    // Projects with real uploads: no comparison yet, so they stay drafts.
+    ...realProjects.map((project) => ({
+      id: project.id,
+      name: project.name,
+      supplierCount: project.supplierCount,
+      productCount: countLines(project.requestedItems),
+      status: "draft" as const,
+      updatedAt: project.updatedAt,
+    })),
     ...drafts.map((draft) => ({
       id: draft.id,
       name: draft.name,
       supplierCount: 0,
-      productCount: draft.requestedItems.split("\n").filter((line) => line.trim()).length,
+      productCount: countLines(draft.requestedItems),
       status: "draft" as const,
       updatedAt: draft.createdAt,
     })),

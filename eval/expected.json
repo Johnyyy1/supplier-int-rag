@@ -1,0 +1,75 @@
+{
+  "_note": "Ground truth written by hand from the business data each fixture was generated from (eval/fixtures/generate.mjs). Never produced or edited from model output. `key` is the supplier's article code, which identifies the line's source row. `basis` is the normalized price unit ('100 m' = price per 100 m); null means the unit is unknown and must not be guessed. `null` values must stay null: a value there is a fabrication.",
+  "fixtures": [
+    {
+      "file": "elektro-novak-nabidka.pdf",
+      "format": "pdf",
+      "outcome": "parsed",
+      "offer": {
+        "currency": "CZK",
+        "offerDate": "2026-11-03",
+        "validUntil": "2026-11-30",
+        "pricesIncludeVat": "excl",
+        "supplierNameContains": "Elektro Novák",
+        "paymentTermsContains": "14 dní",
+        "deliveryTermsContains": "10 000"
+      },
+      "items": [
+        { "key": "NV-10021", "unitPrice": "1850.00", "basis": "100 m", "quantity": "500", "totalPrice": "9250.00", "source": { "page": 1 } },
+        { "key": "NV-10020", "unitPrice": "1290.00", "basis": "100 m", "quantity": "300", "totalPrice": "3870.00", "source": { "page": 1 } },
+        { "key": "NV-20416", "unitPrice": "89.90", "basis": "1 ks", "quantity": "120", "totalPrice": "10788.00", "source": { "page": 1 } },
+        { "key": "NV-20410", "unitPrice": "92.50", "basis": "1 ks", "quantity": "40", "totalPrice": "3700.00", "source": { "page": 1 } },
+        { "key": "NV-20530", "unitPrice": "1125.00", "basis": "1 ks", "quantity": "10", "totalPrice": "11250.00", "source": { "page": 1 } },
+        { "key": "NV-30068", "unitPrice": "4.85", "basis": "1 ks", "quantity": "200", "totalPrice": "970.00", "source": { "page": 1 } },
+        { "key": "NV-40221", "unitPrice": "395.00", "basis": "1 bal", "quantity": "4", "totalPrice": "1580.00", "packageSize": "50", "source": { "page": 2 } },
+        { "key": "NV-50018", "unitPrice": null, "basis": "1 m", "quantity": "100", "totalPrice": null, "flags": ["unparseable_number", "missing_price"], "source": { "page": 2 } }
+      ]
+    },
+    {
+      "file": "kabelshop-cenik.xlsx",
+      "format": "xlsx",
+      "outcome": "parsed",
+      "offer": {
+        "currency": "CZK",
+        "validUntil": null,
+        "pricesIncludeVat": "excl",
+        "supplierNameContains": "KabelShop",
+        "paymentTermsContains": "30 dní",
+        "deliveryTermsContains": "290"
+      },
+      "items": [
+        { "key": "KS-1025", "unitPrice": "17.9", "basis": "1 m", "quantity": null, "totalPrice": null, "source": { "sheet": "Ceník", "row": 6 } },
+        { "key": "KS-1015", "unitPrice": "12.4", "basis": "1 m", "quantity": null, "totalPrice": null, "source": { "sheet": "Ceník", "row": 7 } },
+        { "key": "KS-2216", "unitPrice": "87.5", "basis": "1 ks", "quantity": null, "totalPrice": null, "ean": "8595188130134", "source": { "sheet": "Ceník", "row": 8 } },
+        { "key": "KS-2210", "unitPrice": "91", "basis": "1 ks", "quantity": null, "totalPrice": null, "ean": "8595188130103", "source": { "sheet": "Ceník", "row": 9 } },
+        { "key": "KS-2340", "unitPrice": "1098", "basis": "1 ks", "quantity": null, "totalPrice": null, "source": { "sheet": "Ceník", "row": 10 } },
+        { "key": "KS-3068", "unitPrice": "5.1", "basis": "1 ks", "quantity": null, "totalPrice": null, "source": { "sheet": "Ceník", "row": 11 } },
+        { "key": "KS-4221", "unitPrice": "379", "basis": "1 bal", "quantity": null, "totalPrice": null, "packageSize": "50", "source": { "sheet": "Ceník", "row": 12 } },
+        { "key": "KS-5106", "unitPrice": "2450", "basis": null, "quantity": null, "totalPrice": null, "flags": ["unknown_unit"], "source": { "sheet": "Ceník", "row": 13 } }
+      ]
+    },
+    {
+      "file": "elmat-katalog.csv",
+      "format": "csv",
+      "outcome": "parsed",
+      "offer": {
+        "currency": "CZK",
+        "offerDate": null,
+        "validUntil": null,
+        "supplierNameContains": null,
+        "pricesIncludeVat": "excl"
+      },
+      "items": [
+        { "key": "ELM-1001", "unitPrice": "18.20", "basis": "1 m", "quantity": null, "totalPrice": null, "source": { "row": 2 } },
+        { "key": "ELM-1002", "unitPrice": "12.95", "basis": "1 m", "quantity": null, "totalPrice": null, "source": { "row": 3 } },
+        { "key": "ELM-2016", "unitPrice": "85.90", "basis": "1 ks", "quantity": null, "totalPrice": null, "source": { "row": 4 } },
+        { "key": "ELM-2340", "unitPrice": "1115.00", "basis": "1 ks", "quantity": null, "totalPrice": null, "source": { "row": 5 } },
+        { "key": "ELM-3068", "unitPrice": "4.95", "basis": "1 ks", "quantity": null, "totalPrice": null, "source": { "row": 6 } },
+        { "key": "ELM-6012", "unitPrice": null, "basis": "1 ks", "quantity": null, "totalPrice": null, "flags": ["ambiguous_number"], "source": { "row": 7 } },
+        { "key": "ELM-7230", "unitPrice": null, "basis": "1 ks", "quantity": null, "totalPrice": null, "flags": ["missing_price"], "source": { "row": 8 } }
+      ]
+    },
+    { "file": "sken-nabidka.pdf", "format": "pdf", "outcome": "failed", "failureCode": "ocr_required" },
+    { "file": "poskozeny.pdf", "format": "pdf", "outcome": "failed", "failureCode": "invalid_file" }
+  ]
+}

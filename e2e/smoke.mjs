@@ -7,6 +7,8 @@ const B = process.env.E2E_BASE ?? "http://localhost:3123";
 const P = "/projects/nakup-listopad-2026";
 const browser = await chromium.launch({ channel: "chrome" });
 const results = [];
+let createdProjectWasPersisted = false;
+const createdProjectName = `Test prosinec ${Date.now()}`;
 
 async function t(name, fn) {
   try {
@@ -309,19 +311,21 @@ await t("add offers: rejects bad files, requires a supplier, never claims parsin
   await page.getByText("Soubor nebyl zpracován ani odeslán. Extrakce vyžaduje backend.").waitFor();
 });
 
-await t("new comparison: validates, creates a draft that says it has no results", async () => {
+await t("new comparison: validates, creates a project that says it has no comparison yet", async () => {
   await page.goto(`${B}/dashboard`);
   await page.getByRole("button", { name: "Nové porovnání" }).click();
   await page.getByRole("dialog", { name: "Nové porovnání" }).waitFor();
   await page.getByRole("button", { name: "Vytvořit projekt" }).click();
   await page.getByText("Zadejte název projektu.").waitFor();
-  await page.getByLabel("Název projektu").fill("Test prosinec");
+  await page.getByLabel("Název projektu").fill(createdProjectName);
   await page.getByLabel("Popis").fill("Kabel A\nKabel B");
   await page.getByRole("button", { name: "Vytvořit projekt" }).click();
-  await page.waitForURL(/projects\/draft-/);
-  await page.getByText("Porovnání zatím nevzniklo.").waitFor();
+  // Persisted project (UUID) with a backend, browser draft without one; neither claims results.
+  await page.waitForURL(/projects\/(draft-|[0-9a-f-]{36}$)/);
+  createdProjectWasPersisted = !page.url().includes("/draft-");
+  await page.getByText(/Porovnání zatím nevzniklo\.|porovnání dodavatelů zatím nejsou k dispozici/).waitFor();
   await page.goto(`${B}/dashboard`);
-  await page.locator("table").getByRole("link", { name: "Test prosinec" }).waitFor();
+  await page.locator("table").getByRole("link", { name: createdProjectName }).waitFor();
 });
 
 await t("demo states: empty, loading, error, recovery and reset", async () => {
@@ -344,7 +348,7 @@ await t("demo states: empty, loading, error, recovery and reset", async () => {
   await page.getByRole("button", { name: /Uživatelská nabídka/ }).last().click();
   await page.getByRole("menuitem", { name: "Obnovit ukázková data" }).click();
   await page.waitForTimeout(200);
-  eq(await page.locator("table").getByRole("link", { name: "Test prosinec" }).count(), 0, "reset removes draft");
+  eq(await page.locator("table").getByRole("link", { name: createdProjectName }).count(), createdProjectWasPersisted ? 1 : 0, "reset clears browser drafts and preserves persisted projects");
 });
 
 await t("keyboard: skip link first, every stop shows a focus indicator", async () => {

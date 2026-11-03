@@ -7,6 +7,7 @@ import { DocumentStatusLabel } from "@/components/status";
 import { FormatIcon } from "@/components/workspace/evidence-panel";
 import { formatDate, formatLocator, formatPrice } from "@/lib/format";
 import { normalize, type Records } from "@/lib/records";
+import { ACTIVE_STATUSES, useApi, type RealDocument } from "@/lib/uploads";
 import { useRecords } from "./use-records";
 import { UploadDialog } from "./upload-dialog";
 import {
@@ -21,11 +22,31 @@ import {
   pageClass,
 } from "./record-ui";
 
+type DocumentRow = Records["documents"][number] & { real?: boolean; supplierName?: string; projectName?: string };
+
+/** Real uploads in the shape of demo document rows, so both share one table and filters. */
+export function toDocumentRows(documents: RealDocument[]): DocumentRow[] {
+  return documents.map((d) => ({
+    id: d.id,
+    projectId: d.projectId,
+    supplierId: d.supplierId,
+    filename: d.filename,
+    format: d.format,
+    version: d.version,
+    processingStatus: d.status,
+    processingNote: d.errorMessage,
+    uploadedAt: d.createdAt,
+    real: true,
+    supplierName: d.supplierName,
+    projectName: d.projectName,
+  }));
+}
+
 export function DocumentsTable({
   documents,
   records,
 }: {
-  documents: Records["documents"];
+  documents: DocumentRow[];
   records: Records;
 }) {
   return (
@@ -67,9 +88,11 @@ export function DocumentsTable({
                       </Link>
                       <p className="mt-1 text-xs text-muted-foreground">
                         {d.format.toUpperCase()} ·{" "}
-                        {d.demoUpload
-                          ? "Lokální metadata"
-                          : `Ukázka · verze ${d.version}`}
+                        {d.real
+                          ? `Nahraný soubor · verze ${d.version}`
+                          : d.demoUpload
+                            ? "Lokální metadata"
+                            : `Ukázka · verze ${d.version}`}
                       </p>
                       <div className="mt-1 sm:hidden">
                         <DocumentStatusLabel status={d.processingStatus} />
@@ -78,19 +101,24 @@ export function DocumentsTable({
                   </div>
                 </td>
                 <td className="hidden p-3 md:table-cell">
-                  <Link
-                    href={`/suppliers/${encodeURIComponent(d.supplierId)}`}
-                    className="block truncate text-muted-foreground hover:text-foreground hover:underline"
-                  >
-                    {supplier?.shortName ?? "Dodavatel neuveden"}
-                  </Link>
+                  {d.real ? (
+                    <span className="block truncate text-muted-foreground">{d.supplierName}</span>
+                  ) : (
+                    <Link
+                      href={`/suppliers/${encodeURIComponent(d.supplierId)}`}
+                      className="block truncate text-muted-foreground hover:text-foreground hover:underline"
+                    >
+                      {supplier?.shortName ?? "Dodavatel neuveden"}
+                    </Link>
+                  )}
                 </td>
                 <td className="hidden p-3 xl:table-cell">
                   <Link
                     href={`/projects/${d.projectId}`}
                     className="block truncate text-muted-foreground hover:text-foreground hover:underline"
                   >
-                    {records.projects.find((p) => p.id === d.projectId)?.name ??
+                    {d.projectName ??
+                      records.projects.find((p) => p.id === d.projectId)?.name ??
                       "Projekt"}
                   </Link>
                 </td>
@@ -121,7 +149,19 @@ export function DocumentsView({ id }: { id?: string }) {
   const [status, setStatus] = useState("all");
   const [sort, setSort] = useState("date");
   const [upload, setUpload] = useState(false);
-  const filtered = records.documents
+  const real = useApi<{ documents: RealDocument[] }>(id ? null : "/api/documents", (data) =>
+    data.documents.some((d) => ACTIVE_STATUSES.includes(d.status)),
+  );
+  const allDocuments: DocumentRow[] = [...toDocumentRows(real.data?.documents ?? []), ...records.documents];
+  const projectOptions = [
+    ...new Map(allDocuments.filter((d) => d.real).map((d) => [d.projectId, d.projectName!])),
+    ...records.projects.map((p) => [p.id, p.name] as const),
+  ];
+  const supplierOptions = [
+    ...new Map(allDocuments.filter((d) => d.real).map((d) => [d.supplierId, d.supplierName!])),
+    ...records.suppliers.map((s) => [s.id, s.name] as const),
+  ];
+  const filtered = allDocuments
     .filter(
       (d) =>
         normalize(d.filename).includes(normalize(query)) &&
@@ -157,9 +197,13 @@ export function DocumentsView({ id }: { id?: string }) {
     ) ?? [];
   const labels = {
     uploaded: "Nahráno",
+    queued: "Ve frontě",
     processing: "Zpracovává se",
+    parsing: "Čte se soubor",
+    extracting: "Extrahují se data",
     needs_review: "Ke kontrole",
     ready: "Zpracováno",
+    completed: "Zpracováno bez nálezů",
     failed: "Selhalo",
   };
   return (
@@ -341,7 +385,7 @@ export function DocumentsView({ id }: { id?: string }) {
             />
             <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
               <span className="tabular-nums">
-                {records.documents.length} dokumentů
+                {allDocuments.length} dokumentů
               </span>
               <span>Napříč nákupními projekty</span>
             </div>
@@ -370,10 +414,7 @@ export function DocumentsView({ id }: { id?: string }) {
                   onChange={setProject}
                   options={[
                     { value: "all", label: "Všechny projekty" },
-                    ...records.projects.map((p) => ({
-                      value: p.id,
-                      label: p.name,
-                    })),
+                    ...projectOptions.map(([value, label]) => ({ value, label })),
                   ]}
                 />
                 <Filter
@@ -382,10 +423,7 @@ export function DocumentsView({ id }: { id?: string }) {
                   onChange={setSupplier}
                   options={[
                     { value: "all", label: "Všichni dodavatelé" },
-                    ...records.suppliers.map((s) => ({
-                      value: s.id,
-                      label: s.name,
-                    })),
+                    ...supplierOptions.map(([value, label]) => ({ value, label })),
                   ]}
                 />
                 <Filter
@@ -408,7 +446,7 @@ export function DocumentsView({ id }: { id?: string }) {
                     { value: "all", label: "Všechny stavy" },
                     ...Object.entries(labels)
                       .filter(([s]) =>
-                        records.documents.some((d) => d.processingStatus === s),
+                        allDocuments.some((d) => d.processingStatus === s),
                       )
                       .map(([value, label]) => ({ value, label })),
                   ]}
@@ -439,12 +477,17 @@ export function DocumentsView({ id }: { id?: string }) {
               role="status"
               className="text-xs text-muted-foreground tabular-nums"
             >
-              Zobrazeno {filtered.length} z {records.documents.length}
+              Zobrazeno {filtered.length} z {allDocuments.length}
             </p>
+            {real.error && real.error.status !== 503 && (
+              <p role="alert" className="text-sm text-destructive">
+                Nahrané dokumenty se nepodařilo načíst: {real.error.message}
+              </p>
+            )}
             <DemoNote />
           </>
         )}
-        <UploadDialog open={upload} onOpenChange={setUpload} />
+        <UploadDialog open={upload} onOpenChange={setUpload} onUploaded={real.reload} />
       </div>
     </RecordState>
   );

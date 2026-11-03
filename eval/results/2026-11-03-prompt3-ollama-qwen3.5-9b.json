@@ -1,0 +1,135 @@
+{
+  "date": "2026-11-03T19:27:42.847Z",
+  "provider": "ollama",
+  "model": "qwen3.5:9b-q4_K_M-jonas-16k",
+  "promptVersion": "offer-extract@2026-11-03.3",
+  "schemaVersion": "offer-v2",
+  "summary": {
+    "parsing": {
+      "ok": 5,
+      "total": 5,
+      "rate": 100
+    },
+    "recall": {
+      "ok": 0,
+      "total": 23,
+      "rate": 0
+    },
+    "precision": {
+      "ok": 0,
+      "total": 0,
+      "rate": null
+    },
+    "price": {
+      "ok": 0,
+      "total": 0,
+      "rate": null
+    },
+    "unit": {
+      "ok": 0,
+      "total": 0,
+      "rate": null
+    },
+    "source": {
+      "ok": 0,
+      "total": 0,
+      "rate": null
+    },
+    "otherFields": {
+      "ok": 0,
+      "total": 0,
+      "rate": null
+    },
+    "unknownHandling": {
+      "ok": 4,
+      "total": 4,
+      "rate": 100
+    },
+    "offerFields": {
+      "ok": 12,
+      "total": 14,
+      "rate": 85.7
+    }
+  },
+  "fixtures": [
+    {
+      "file": "elektro-novak-nabidka.pdf",
+      "outcome": "needs_review",
+      "items": 0,
+      "mismatches": [
+        "NV-10021: missed",
+        "NV-10020: missed",
+        "NV-20416: missed",
+        "NV-20410: missed",
+        "NV-20530: missed",
+        "NV-30068: missed",
+        "NV-40221: missed",
+        "NV-50018: missed"
+      ],
+      "ms": 133111,
+      "rows": 18,
+      "chunks": 1,
+      "proposedItems": 0,
+      "acceptedItems": 0,
+      "llmMs": 132979,
+      "parseMs": 129
+    },
+    {
+      "file": "kabelshop-cenik.xlsx",
+      "outcome": "needs_review",
+      "items": 0,
+      "mismatches": [
+        "KS-1025: missed",
+        "KS-1015: missed",
+        "KS-2216: missed",
+        "KS-2210: missed",
+        "KS-2340: missed",
+        "KS-3068: missed",
+        "KS-4221: missed",
+        "KS-5106: missed",
+        "offer supplierNameContains: got null, want \"KabelShop\""
+      ],
+      "ms": 165315,
+      "rows": 14,
+      "chunks": 1,
+      "proposedItems": 0,
+      "acceptedItems": 0,
+      "llmMs": 165181,
+      "parseMs": 125
+    },
+    {
+      "file": "elmat-katalog.csv",
+      "outcome": "needs_review",
+      "items": 0,
+      "mismatches": [
+        "ELM-1001: missed",
+        "ELM-1002: missed",
+        "ELM-2016: missed",
+        "ELM-2340: missed",
+        "ELM-3068: missed",
+        "ELM-6012: missed",
+        "ELM-7230: missed",
+        "offer currency: got null, want \"CZK\""
+      ],
+      "ms": 224140,
+      "rows": 8,
+      "chunks": 1,
+      "proposedItems": 0,
+      "acceptedItems": 0,
+      "llmMs": 224091,
+      "parseMs": 33
+    },
+    {
+      "file": "sken-nabidka.pdf",
+      "outcome": "ocr_required",
+      "mismatches": [],
+      "ms": 60
+    },
+    {
+      "file": "poskozeny.pdf",
+      "outcome": "invalid_file",
+      "mismatches": [],
+      "ms": 1
+    }
+  ]
+}
