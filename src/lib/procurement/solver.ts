@@ -16,7 +16,7 @@
  * by the time or node limit is reported as such and never called optimal.
  */
 
-export const SOLVER_VERSION = "bnb@2026-12-13.1";
+export const SOLVER_VERSION = "bnb@2026-12-13.2";
 
 export interface SolverOption { id: string; offer: string; supplier: string; cost: bigint }
 export interface SolverOffer { id: string; orderFee: bigint; deliveryFee: bigint; freeFrom: bigint | null; minimumOrder: bigint }
@@ -68,8 +68,8 @@ const better = (a: Assignment, b: Assignment) =>
 
 export function solve(problem: Problem, config: SolverConfig = DEFAULT_SOLVER, now: () => number = () => performance.now()): SolverResult {
   const n = problem.options.length;
-  if (problem.options.some((o) => !o.length)) return { status: "infeasible", best: null, alternatives: [], nodes: 0, proof: "A request line has no eligible option." };
-  if (problem.maxSuppliers !== null && problem.maxSuppliers < 1 && n > 0) return { status: "infeasible", best: null, alternatives: [], nodes: 0, proof: "The supplier limit allows no supplier." };
+  if (problem.options.some((o) => !o.length)) return { status: "infeasible", best: null, alternatives: [], nodes: 0, proof: "Některý řádek požadavku nemá žádnou způsobilou nabídku." };
+  if (problem.maxSuppliers !== null && problem.maxSuppliers < 1 && n > 0) return { status: "infeasible", best: null, alternatives: [], nodes: 0, proof: "Limit dodavatelů nepovoluje žádného dodavatele." };
   const offers = new Map(problem.offers.map((o) => [o.id, o]));
   // Lines with the fewest options first, options cheapest first (ids break ties): small trees, good incumbents early.
   const order = [...problem.options.keys()].sort((a, b) => problem.options[a].length - problem.options[b].length || a - b);
@@ -151,14 +151,14 @@ export function solve(problem: Problem, config: SolverConfig = DEFAULT_SOLVER, n
   const finalBest = best as Assignment | null;
   if (stopped) {
     return finalBest
-      ? { status: "feasible", best: finalBest, alternatives: [], nodes, proof: `Search stopped after ${nodes} nodes; the best allocation found is not proven optimal.` }
-      : { status: "timeout", best: null, alternatives: [], nodes, proof: `Search stopped after ${nodes} nodes without a feasible allocation.` };
+      ? { status: "feasible", best: finalBest, alternatives: [], nodes, proof: `Prohledávání zastaveno po ${nodes} uzlech; nalezené řešení není prokázaně optimální.` }
+      : { status: "timeout", best: null, alternatives: [], nodes, proof: `Prohledávání zastaveno po ${nodes} uzlech bez přípustného řešení.` };
   }
-  if (!finalBest) return { status: "infeasible", best: null, alternatives: [], nodes, proof: `Exhaustive branch and bound (${nodes} nodes): no allocation satisfies the constraints.` };
+  if (!finalBest) return { status: "infeasible", best: null, alternatives: [], nodes, proof: `Úplné prohledání metodou větví a mezí (${nodes} uzlů): žádné rozdělení nesplňuje omezení.` };
   const alternatives = ties.filter((t) => t !== finalBest).sort((a, b) => (better(a, b) ? -1 : 1)).slice(0, config.maxAlternatives);
   return {
     status: "optimal", best: finalBest, alternatives, nodes,
-    proof: `Exhaustive branch and bound (${nodes} nodes) with a valid lower bound: no allocation in the model is cheaper.${ties.length > 1 ? ` ${ties.length} allocations share the optimal cost.` : ""}`,
+    proof: `Úplné prohledání metodou větví a mezí (${nodes} uzlů) s platnou dolní mezí: žádné rozdělení v modelu není levnější.${ties.length > 1 ? ` Stejný optimální náklad má ${ties.length} rozdělení.` : ""}`,
   };
 }
 

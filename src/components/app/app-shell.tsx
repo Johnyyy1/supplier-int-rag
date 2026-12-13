@@ -185,6 +185,7 @@ function useBreadcrumbs(pathname: string, projectNames: Record<string, string>) 
     const name = projectNames[projectId] ?? drafts.find((draft) => draft.id === projectId)?.name ?? "Projekt";
     return [projectsCrumb, { label: name }];
   }
+  if (pathname.startsWith("/procurement/")) return [projectsCrumb, { label: "Nákupní požadavek" }];
   const current = NAVIGATION.find((item) => isActive(pathname, item.href));
   return [{ label: current?.label ?? "Stránka" }];
 }
