@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { SourceLocator } from "./domain/types";
+import type { ReviewEvent, ReviewedRecord } from "./review";
 
 /** Client access to real, persisted uploads (see src/server). Demo fixtures never come from here. */
 
@@ -135,6 +136,11 @@ export interface DocumentDetail {
   activeJob: { attempts: number; maxAttempts: number; lastError: string | null } | null;
   offer: ExtractedOffer | null;
   items: LineItem[];
+  /** Current run's records with human review applied (see src/lib/review.ts). */
+  reviewed: ReviewedRecord[];
+  reviewHistory: (ReviewEvent & { id: string; sequence: number })[];
+  /** Number of review events; sent back with each decision so concurrent edits are detected. */
+  reviewRevision: number;
 }
 
 export interface ProjectDetail {
@@ -185,6 +191,10 @@ export const api = {
     return request<{ document: { id: string } }>("/api/documents", { method: "POST", body: form }).then((r) => r.document);
   },
   reprocess: (documentId: string) => request(`/api/documents/${documentId}/reprocess`, { method: "POST" }),
+  review: (documentId: string, input: { runId: string; revision: number; target: string; action: string; field?: string; value?: string | null }) =>
+    request<{ revision: number }>(`/api/documents/${documentId}/review`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) }),
+  matching: <T,>(projectId: string, input: Record<string, unknown>) =>
+    request<T>(`/api/projects/${projectId}/matching`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) }),
 };
 
 /** Uploads files one by one; one failure does not stop the rest. */
