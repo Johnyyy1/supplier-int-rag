@@ -4,7 +4,7 @@
 
 B2B procurement intelligence for Czech wholesalers of electrical installation material. See [PRD.md](PRD.md).
 
-The comparison workspace runs on fictional demo data. Real supplier documents (PDF, XLSX, CSV) can be uploaded into your own projects: a background worker parses them, a model cites the cells that hold each purchasing field, and deterministic code validates and stores the values with their source locations. See [docs/ingestion-pipeline.md](docs/ingestion-pipeline.md). Product matching and comparison of real offers are the next milestone. Self-hosted API access supports HTTP Basic authentication; local development has an explicit dev mode. Originals use a private S3-compatible bucket or shared private disk.
+The comparison workspace runs on fictional demo data. Real supplier documents (PDF, XLSX, CSV) can be uploaded into your own projects: a background worker parses them, recognized tables are mapped deterministically, a model cites the cells for everything else, and deterministic code validates and stores the values with their source locations. See [docs/ingestion-pipeline.md](docs/ingestion-pipeline.md). Product matching and comparison of real offers are the next milestone. Self-hosted API access supports HTTP Basic authentication; local development has an explicit dev mode. Originals use a private S3-compatible bucket or shared private disk.
 
 ## Run
 

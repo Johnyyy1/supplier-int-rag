@@ -17,14 +17,15 @@ browser ── POST /api/documents (multipart, one file) ──▶ Next.js route
 worker (npm run worker, separate process, any number)
    claim job: UPDATE … FOR UPDATE SKIP LOCKED
    parsing     ─ parse/{pdf,xlsx,csv}.ts → ParsedDocument (rows + cells, each cell with a source locator)
-   extracting  ─ 1 offer-level call + 1 call per ≤35-row chunk; the model returns cell ids only
+   extracting  ─ 1 offer-level model call; line items from extract/table.ts when every column and row of the
+                 table is explained, otherwise 1 model call per ≤35-row chunk; both return cell ids only
    validate    ─ validate.ts reads the cited cells, parses numbers/units/dates deterministically,
                  derives per-unit prices, checks qty × price = total, flags issues
    persist     ─ extraction_runs + extracted_offers + extracted_line_items + job "succeeded", one transaction
    status      ─ completed | needs_review | failed
 ```
 
-Lifecycle of a document version: `uploaded → queued → parsing → extracting → completed | needs_review`, or `failed`. Timestamps for every step are stored on `document_versions`, and every run's parser, provider, model, prompt version, schema version and diagnostics (row count, chunks, timings) are stored on `extraction_runs`.
+Lifecycle of a document version: `uploaded → queued → parsing → extracting → completed | needs_review`, or `failed`. Timestamps for every step are stored on `document_versions`, and every run's parser, provider, model, prompt version, schema version and diagnostics (row count, chunks, item method, table-mapper version, timings, per-call AI telemetry) are stored on `extraction_runs`.
 
 ## Design decisions
 
@@ -48,7 +49,8 @@ Lifecycle of a document version: `uploaded → queued → parsing → extracting
 | `src/server/records.ts` | Workspace-scoped data access: projects, suppliers, upload, list, detail, reprocess, download |
 | `src/server/jobs.ts`, `src/server/worker.ts` | Queue (claim, stage, complete, retry, fail, recover) and the worker loop |
 | `src/server/pipeline/parse/` | `ParsedDocument` intermediate representation; PDF, XLSX, CSV parsers; signatures; limits |
-| `src/server/pipeline/extract/` | Versioned schema and prompts, chunking, providers (Claude, Ollama) |
+| `src/server/pipeline/extract/` | Versioned schema and prompts, chunking, deterministic table mapper (`table.ts`) |
+| `src/server/ai/` | Provider-neutral model client (Ollama, OpenAI, Anthropic, Gemini), retries, fallback, telemetry, cost. See [ai-infrastructure.md](ai-infrastructure.md) |
 | `src/server/pipeline/validate.ts` | Citation grounding, normalization, consistency checks, review status |
 | `src/server/pipeline/process.ts` | parse → extract → validate for one file, with no I/O; shared by worker and eval |
 | `src/app/api/**` | Route handlers; `src/server/http.ts` wraps auth, origin check and error mapping |
@@ -69,9 +71,8 @@ Put these in `.env.local` (loaded by Next.js and by `npm run worker` / `npm run 
 | `S3_BUCKET`, `AWS_REGION` | S3 | Existing private bucket and region. Enable public access blocking and encryption on the bucket. |
 | `S3_ENDPOINT`, `S3_FORCE_PATH_STYLE` | S3-compatible | Custom endpoint and optional `true` path-style access (e.g. MinIO). |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | S3 | SDK credential chain also supports workload roles. Grant only object read/write/delete on the bucket. |
-| `EXTRACTION_PROVIDER` | worker | `anthropic` or `ollama`. |
-| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | for `anthropic` | Model defaults to `claude-opus-5-5`. Structured outputs with server-side fallbacks enabled (`fallbacks: "default"`). |
-| `OLLAMA_URL`, `OLLAMA_MODEL` | for `ollama` | Defaults `http://127.0.0.1:11434`, `qwen3.5:9b`. |
+| `AI_EXTRACTION_PROVIDER`, `AI_EXTRACTION_MODEL` | worker | `ollama`, `openai`, `anthropic` or `gemini`. Commercial providers need an explicit model. Fallback, timeout, attempts, effort, credentials and pricing: [ai-infrastructure.md](ai-infrastructure.md#workloads-and-configuration). The Milestone 1 names `EXTRACTION_PROVIDER`, `OLLAMA_MODEL`, `ANTHROPIC_MODEL` still work. |
+| `OLLAMA_URL` | for `ollama` | Default `http://127.0.0.1:11434`; development model default `qwen3.5:9b`. |
 | `JOB_TIMEOUT_MS`, `WORKER_POLL_MS`, `DATABASE_POOL_SIZE` | no | Defaults 20 min, 2 s, 5. |
 | `TEST_DATABASE_URL` | tests | Disposable, migrated database for `src/server/ingestion.test.ts` (it is truncated). |
 
@@ -90,7 +91,7 @@ Rollback: `psql "$DATABASE_URL" -f drizzle/rollback/0000_ingestion_pipeline.down
 
 - **Original file:** a private S3 bucket or the storage directory, readable only by the server user (`0600`). It is served only through `GET /api/documents/:id/file` after the workspace check, as an attachment with `nosniff`.
 - **Parsed text:** PostgreSQL (`extraction_runs.parsed`), so each run is reproducible and auditable.
-- **LLM provider:** the parsed rows (cell text with ids), never the binary file. With `EXTRACTION_PROVIDER=ollama` and a loopback `OLLAMA_URL`, model processing stays on the machine. A remote Ollama endpoint receives the same parsed text. With `anthropic`, the document text is sent to Anthropic's API. No other third party receives content.
+- **LLM provider:** the parsed rows (cell text with ids), never the binary file. When the table mapper recognizes the line-item table, only the rows needed for the offer header are sent. With Ollama on a loopback `OLLAMA_URL`, model processing stays on the machine. A remote Ollama endpoint or a commercial provider receives the parsed text. Fallback to a different external provider requires `AI_ALLOW_EXTERNAL_FALLBACK=true`. Each run records the data boundary of every call.
 - **Logs:** ids, status codes, counts and timings only. Neither the worker nor the API logs document text.
 - **Temporary files:** none. Parsing runs on in-memory buffers.
 
@@ -113,10 +114,10 @@ See [ingestion-acceptance.md](ingestion-acceptance.md) for the executed browser 
 2. **Storage deployment.** Local storage needs a shared disk. The S3 driver supports multiple hosts and is covered by signed-request round-trip tests against a local HTTP server; a live bucket has not been verified in this environment. Keep driver settings stable for an existing dataset; changing drivers requires copying originals under their existing keys.
 3. **No OCR.** Scanned PDFs fail with `ocr_required`.
 4. **Layout heuristics.** The PDF table reconstruction handles cleanly generated tables. Rotated text, multi-line cells and borderless dense layouts may merge or split cells. Docling is the planned upgrade.
-5. **Throughput with local models.** One chunk per ~35 rows: a 9B local model needs about 1 min per chunk, so large price lists are slow. Spreadsheets could map columns once and extract rows deterministically.
+5. **Throughput on unrecognized layouts.** Recognized tables (one header row with known column names, every cell explained) are read deterministically, and only the offer header uses a model. Other layouts fall back to one model call per ~35 rows; on local development hardware a 9B model needs about a minute per chunk.
 6. **XLSX formulas** use Excel's cached results (flagged as a warning). Nothing is recalculated.
 7. **No manual corrections yet.** Review states are shown but not editable. Real suppliers are not yet listed on `/suppliers`, and the sidebar shows only demo projects and drafts.
-8. **The Claude provider is not verified end to end here.** No API key was available. It is covered by types only, and the verified path is Ollama.
+8. **Commercial providers are not verified live.** OpenAI, Anthropic and Gemini adapters are covered by contract tests against documented request/response shapes. No paid call was made. The verified path is Ollama.
 
 ## Repository inspection before implementation
 
