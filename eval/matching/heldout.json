@@ -1,0 +1,252 @@
+{
+ "_note": "Synthetic product lines written by hand for matching evaluation. Not derived from any supplier's data. `group` is the gold identity: same group = interchangeable product in the same packaging. Different packaging, dimensions, poles, curve, colour, material or power are different groups. The held-out split was written and committed before any evaluation run and must not be used for tuning.",
+ "policy": "Gold labels judge identity only; whether a pair may be automatically linked is a property of the system, not of the label.",
+ "split": "heldout",
+ "items": [
+  {
+   "id": "h01",
+   "group": "se-a9f04110",
+   "supplier": "A",
+   "description": "Jistič iC60N C10 1P",
+   "manufacturer": "Schneider Electric",
+   "mpn": "A9F04110",
+   "ean": "3308970001100"
+  },
+  {
+   "id": "h02",
+   "group": "se-a9f04110",
+   "supplier": "B",
+   "description": "Schneider miniature circuit breaker iC60N 1P C 10A",
+   "manufacturer": "Schneider",
+   "mpn": "A9F04110",
+   "ean": "3308970001100",
+   "note": "English"
+  },
+  {
+   "id": "h03",
+   "group": "se-a9f04310",
+   "supplier": "C",
+   "description": "Jistič iC60N C10 3P",
+   "manufacturer": "Schneider Electric",
+   "mpn": "A9F04310",
+   "ean": "3308970003104",
+   "note": "poles differ"
+  },
+  {
+   "id": "h04",
+   "group": "cykyj-3x1.5-100",
+   "supplier": "A",
+   "description": "CYKY-J 3x1.5 100m",
+   "manufacturer": "NKT",
+   "mpn": "CYKY-J 3x1,5",
+   "packageSize": "100",
+   "packageUnit": "m"
+  },
+  {
+   "id": "h05",
+   "group": "cykyj-3x1.5-100",
+   "supplier": "C",
+   "description": "Kabel CYKY-J 3×1,5 mm2, buben 100 m",
+   "manufacturer": "NKT",
+   "packageSize": "100",
+   "packageUnit": "m"
+  },
+  {
+   "id": "h06",
+   "group": "cykyj-3x1.5-50",
+   "supplier": "B",
+   "description": "Kabel CYKY-J 3x1,5 kruh 50 m",
+   "manufacturer": "NKT",
+   "mpn": "CYKY-J 3x1,5",
+   "packageSize": "50",
+   "packageUnit": "m",
+   "note": "package size differs"
+  },
+  {
+   "id": "h07",
+   "group": "cysy-3x1.5",
+   "supplier": "B",
+   "description": "Kabel CYSY 3x1,5 bílý",
+   "manufacturer": "NKT",
+   "note": "cable type differs"
+  },
+  {
+   "id": "h08",
+   "group": "abb-tango-switch1-white",
+   "supplier": "A",
+   "description": "Vypínač Tango řazení 1 bílý",
+   "manufacturer": "ABB",
+   "mpn": "3559A-A00651 B",
+   "ean": "8595045602019"
+  },
+  {
+   "id": "h09",
+   "group": "abb-tango-switch1-white",
+   "supplier": "B",
+   "description": "Switch Tango, 1-way, white",
+   "manufacturer": "ABB",
+   "mpn": "3559A-A00651B",
+   "ean": "8595045602019",
+   "note": "English"
+  },
+  {
+   "id": "h10",
+   "group": "abb-tango-switch6-white",
+   "supplier": "C",
+   "description": "Vypínač Tango řazení 6 bílý",
+   "manufacturer": "ABB",
+   "mpn": "3559A-A06 B",
+   "ean": "8595045602187",
+   "note": "near-identical: řazení 6"
+  },
+  {
+   "id": "h11",
+   "group": "philips-e27-9w-2700",
+   "supplier": "A",
+   "description": "Žárovka LED E27 9W 2700K Philips",
+   "manufacturer": "Philips",
+   "ean": "8719514300019"
+  },
+  {
+   "id": "h12",
+   "group": "philips-e27-9w-2700",
+   "supplier": "B",
+   "description": "LED bulb Philips 9 W E27 warm white 2700 K",
+   "manufacturer": "Philips",
+   "ean": "8719514300019",
+   "note": "English"
+  },
+  {
+   "id": "h13",
+   "group": "philips-e27-9w-4000",
+   "supplier": "C",
+   "description": "Žárovka LED E27 9W 4000K Philips",
+   "manufacturer": "Philips",
+   "ean": "8719514300187",
+   "note": "colour temperature differs"
+  },
+  {
+   "id": "h14",
+   "group": "tie-200x4.8-black",
+   "supplier": "A",
+   "description": "Stahovací páska 200x4,8 černá",
+   "packageSize": "100",
+   "packageUnit": "ks"
+  },
+  {
+   "id": "h15",
+   "group": "tie-200x4.8-black",
+   "supplier": "C",
+   "description": "Cable tie 200 x 4.8 mm black",
+   "packageSize": "100",
+   "packageUnit": "ks",
+   "note": "English, no identifiers"
+  },
+  {
+   "id": "h16",
+   "group": "tie-200x4.8-white",
+   "supplier": "B",
+   "description": "Stahovací páska 200x4,8 bílá",
+   "packageSize": "100",
+   "packageUnit": "ks",
+   "note": "colour differs"
+  },
+  {
+   "id": "h17",
+   "group": "hilti-hus3-8x60",
+   "supplier": "A",
+   "description": "Šroub do betonu HUS3-H 8x60",
+   "manufacturer": "Hilti",
+   "mpn": "HUS3-H 8x60"
+  },
+  {
+   "id": "h18",
+   "group": "hilti-hus3-8x60",
+   "supplier": "B",
+   "description": "Hilti concrete screw HUS3-H 8 x 60",
+   "manufacturer": "HILTI AG",
+   "mpn": "HUS3H 8X60",
+   "note": "legal form, separators"
+  },
+  {
+   "id": "h19",
+   "group": "kopoflex-50",
+   "supplier": "A",
+   "description": "Chránička KOPOFLEX 50 červená",
+   "manufacturer": "KOPOS",
+   "mpn": "KF 09050",
+   "note": "no partner"
+  },
+  {
+   "id": "h20",
+   "group": "rozvadec-24m",
+   "supplier": "B",
+   "description": "Rozvaděč nástěnný 24 modulů IP40",
+   "note": "no partner"
+  },
+  {
+   "id": "h21",
+   "group": "sadra-30kg",
+   "supplier": "C",
+   "description": "Sádra stavební 30 kg",
+   "note": "no partner"
+  },
+  {
+   "id": "h22",
+   "group": "screw-m8x30-zn",
+   "supplier": "A",
+   "description": "Šroub M8x30 pozinkovaný DIN 933",
+   "note": "material differs from h23"
+  },
+  {
+   "id": "h23",
+   "group": "screw-m8x30-a2",
+   "supplier": "C",
+   "description": "Šroub M8x30 nerez A2 DIN 933",
+   "note": "material differs from h22"
+  },
+  {
+   "id": "h24",
+   "group": "oez-ofi25",
+   "supplier": "B",
+   "description": "Chránič OFI-25-2-030AC 25A",
+   "manufacturer": "OEZ",
+   "mpn": "OFI-25-2-030AC",
+   "note": "no partner, near the dev RCD"
+  },
+  {
+   "id": "h25",
+   "group": "se-a9f04110",
+   "supplier": "C",
+   "description": "jistic ic60n c10 1p schneider",
+   "note": "no identifiers, no diacritics"
+  },
+  {
+   "id": "h26",
+   "group": "legrand-plexo-socket",
+   "supplier": "A",
+   "description": "Zásuvka na omítku Plexo šedá IP55",
+   "manufacturer": "Legrand",
+   "mpn": "069731"
+  },
+  {
+   "id": "h27",
+   "group": "legrand-plexo-socket",
+   "supplier": "C",
+   "description": "Legrand Plexo socket surface grey IP55",
+   "manufacturer": "LEGRAND",
+   "mpn": "69731",
+   "note": "leading zero dropped"
+  },
+  {
+   "id": "h28",
+   "group": "cykyj-3x1.5-100",
+   "supplier": "B",
+   "description": "Kabel CYKYJ 3x1,5 100m",
+   "manufacturer": "NKT",
+   "packageSize": "100",
+   "packageUnit": "m",
+   "note": "typo: missing hyphen"
+  }
+ ]
+}
