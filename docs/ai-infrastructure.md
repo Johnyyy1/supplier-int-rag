@@ -35,8 +35,8 @@ Credentials: `OPENAI_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY` (or the Ant
 | Workload | Used by | Status |
 | --- | --- | --- |
 | extraction | Offer header always. Line items when the table mapper does not recognize the layout | Implemented |
-| matching | Reserved. `2307b7c` matching is deterministic and makes no model calls; a model may only ever explain, never establish equivalence | Config only |
-| embeddings | M3 retrieval | Config and capability check only. `createModelClient` refuses this workload until the embedding client exists |
+| matching | Reserved. Matching is deterministic and makes no model calls; a model may only ever explain, never establish equivalence | Config only |
+| embeddings | Matching candidates (semantic channel) | Implemented in `embeddings.ts`, separate from `createModelClient`: Ollama, OpenAI, Gemini, mock. `AI_EMBEDDINGS_MODEL` and `AI_EMBEDDINGS_DIMENSIONS` are required, there is no fallback, and `AI_EMBEDDINGS_VERSION` forces re-indexing. Only Ollama is live-verified (`qwen3-embedding:0.6b`, 1024 dimensions) |
 | reranking | M3, only if evaluation shows a gain | Config only |
 | copilot | M4 | Config only |
 

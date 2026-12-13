@@ -48,9 +48,17 @@ Implemented (`src/server/db/schema.ts`, migration `0000`):
 | `extraction_runs` | Parsed representation (`parsed` jsonb), parser/provider/model/prompt/schema versions, `diagnostics` (method, mappings, timings, AI telemetry) |
 | `extracted_offers`, `extracted_line_items` | Normalized values with per-field evidence and issues |
 
-In the local development database only (from `2307b7c`, not yet in `main`): `review_events`, `matching_runs`, `matching_events` (migrations 0001–0003). See [roadmap](roadmap.md#milestone-2--human-review--product-matching).
+On `feat/m2-product-intelligence` (migrations 0001–0005, see [database.md](database.md)):
 
-Planned: structured procurement requests (M2.1), document chunks, product representations and embeddings with index metadata (M3, see [RAG architecture](rag-architecture.md)).
+| Table | Purpose |
+| --- | --- |
+| `review_events` | Append-only human corrections and approvals per field, with the evidence they were based on |
+| `matching_runs` | Matching queue (fair claims, bounded batches, retry and recovery columns) |
+| `products`, `supplier_products` | Canonical product, and one supplier's line with normalized attributes and a versioned, price-free representation |
+| `match_candidates`, `match_decisions` | Similarity (candidates, channels, classification) is kept apart from equivalence (human or rule decisions with reason and policy) |
+| `product_embeddings` | pgvector rows per supplier product and model key, content-hashed |
+
+Planned: structured procurement requests (M2.1; interfaces in `src/lib/procurement/terms.ts`), document chunks for the copilot (M3/M4, see [RAG architecture](rag-architecture.md)).
 
 ## Tenancy and security
 
@@ -66,17 +74,16 @@ Planned: structured procurement requests (M2.1), document chunks, product repres
 | Table mapper before the model | Model calls were ~85% of readable-document time. Deterministic mapping matches ground truth exactly on the regression set | — |
 | Provider-neutral AI client, fetch-based adapters except Anthropic (official SDK) | No new dependencies. Uniform retry/timeout/telemetry. Provider SDK retries disabled so behavior is the same everywhere | A provider feature needs its SDK (streaming tool use for the copilot) |
 | Commercial models never defaulted | Production model choice must come from the benchmark in [evaluation-strategy.md](evaluation-strategy.md) | — |
-| pgvector in the same PostgreSQL (planned) | Authorization, filters and transactions stay in one place. Embeddings are derived data | Measured recall/latency limits at real catalog sizes |
+| pgvector in the same PostgreSQL (implemented for product embeddings) | Authorization, filters and transactions stay in one place. Embeddings are derived data | Measured recall/latency limits at real catalog sizes |
 | Node pdf.js parsing, no OCR | Text PDFs parse well enough. OCR quality must be evaluated before scans are accepted | Real supplier corpus shows scanned offers are common |
 
 ## Technical debt
 
 | Item | Impact | Plan |
 | --- | --- | --- |
-| `2307b7c` (review + matching) not integrated; the local DB has its migrations | Branch skew. Review is required before any real comparison | M2 integration plan in [roadmap](roadmap.md) |
 | Upload hash index not unique; parallel identical uploads untested | Possible duplicate documents | M2, with an idempotency test |
-| No CI workflow in the repository | Checks are local commands only | Add CI with a PostgreSQL service before the pilot |
-| Remaining moderate `npm audit` items: exceljs writer chain (archiver, glob, uuid), drizzle-kit's esbuild | Not on executed paths: XLSX is only read, and drizzle-kit is a dev tool | Replace when exceljs ships updated deps, or move to a read-only XLSX parser |
+| CI workflow added but not yet run on GitHub | Local runs of each step pass; the hosted runner is unverified | Push the branch (needs authorization) and fix anything runner-specific |
+| Remaining moderate `npm audit` items: exceljs writer chain (archiver, glob, uuid), drizzle-kit's esbuild | Not on executed paths: XLSX is only read, and drizzle-kit is a dev tool. Analysis in [security-dependencies.md](security-dependencies.md) | Replace when exceljs ships updated deps, or move to a read-only XLSX parser |
 | Demo comparison assumes a fixed 21% VAT | Demo only, not used for real offers | Replaced by the M2.1 engine |
 | Offer header always uses the model | One model call per document, even for fully tabular files | Evaluate deterministic key/value detection for currency and VAT statements |
 | `MODULE_TYPELESS_PACKAGE_JSON` warnings when running TS directly | Noise only | Set `"type": "module"` after checking Next/ESLint config compatibility |

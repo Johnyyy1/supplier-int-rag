@@ -7,12 +7,16 @@ import { claimJob, completeJob, failJob, recoverStaleJobs, retryJob, setStage, t
 import type { ModelClient } from "./ai/client.ts";
 import { describeWorkload, extractionClientFromEnv, workloadFromEnv } from "./ai/config.ts";
 import { ProviderError } from "./ai/core.ts";
+import { embedderFromEnv, type Embedder } from "./ai/embeddings.ts";
+import { claimMatchingRun, failRun, recoverStaleRuns, type MatchingRun } from "./matching/jobs.ts";
+import { matchingConfig, runMatchingJob } from "./matching/service.ts";
 import { processDocument } from "./pipeline/process.ts";
 import { PermanentError } from "./pipeline/types.ts";
 import { storageFromEnv } from "./storage.ts";
 
 const POLL_MS = Number(process.env.WORKER_POLL_MS ?? 2000);
 const JOB_TIMEOUT_MS = Number(process.env.JOB_TIMEOUT_MS ?? 20 * 60 * 1000);
+const MATCHING_STALE_SECONDS = Number(process.env.MATCHING_STALE_SECONDS ?? 600);
 const workerId = `${hostname()}:${process.pid}`;
 
 /** Structured logs: ids, codes and timings only, never document contents. */
@@ -59,6 +63,19 @@ export async function runJob(job: ClaimedJob, provider: ModelClient, storage = s
   }
 }
 
+/** One bounded matching batch. Failures are retried with backoff by the matching queue. */
+export async function runMatching(run: MatchingRun, embedder: Embedder | null) {
+  log("matching.start", { run: run.id, project: run.projectId, attempt: run.attempts });
+  try {
+    const outcome = await runMatchingJob(run, matchingConfig(embedder));
+    log("matching.done", { run: run.id, outcome });
+  } catch (error) {
+    await failRun(run, error instanceof ProviderError ? error.message : "Interní chyba párování");
+    // The detail stays in the operator log; users see the generic message stored on the run.
+    log("matching.failed", { run: run.id, code: error instanceof ProviderError ? error.code : "internal_error", error: String((error as Error)?.stack ?? error).slice(0, 2000) });
+  }
+}
+
 async function main() {
   const config = workloadFromEnv("extraction");
   const provider = extractionClientFromEnv();
@@ -72,18 +89,23 @@ async function main() {
       stopping = true; // finish the current job; a hard kill is recovered by recoverStaleJobs
       log("worker.stopping", { signal });
     });
-  log("worker.start", describeWorkload(config));
+  const embedder = embedderFromEnv();
+  log("worker.start", { ...describeWorkload(config), embeddings: embedder ? { key: embedder.key, dataBoundary: embedder.dataBoundary } : null });
   let lastRecovery = 0;
   while (!stopping) {
     try {
       if (Date.now() - lastRecovery > 60_000) {
         const recovered = await recoverStaleJobs(Math.ceil((JOB_TIMEOUT_MS * 1.5) / 1000));
-        if (recovered) log("worker.recovered", { jobs: recovered });
+        const recoveredRuns = await recoverStaleRuns(MATCHING_STALE_SECONDS);
+        if (recovered || recoveredRuns) log("worker.recovered", { jobs: recovered, matchingRuns: recoveredRuns });
         lastRecovery = Date.now();
       }
+      // Alternate: one document job, then one bounded matching batch, so neither queue starves the other.
       const job = await claimJob(workerId);
       if (job) await runJob(job, provider);
-      else await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+      const run = await claimMatchingRun(workerId);
+      if (run) await runMatching(run, embedder);
+      if (!job && !run) await new Promise((resolve) => setTimeout(resolve, POLL_MS));
     } catch {
       log("worker.error");
       await new Promise((resolve) => setTimeout(resolve, POLL_MS * 5));

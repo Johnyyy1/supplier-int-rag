@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import {
+  customType,
   bigint,
+  bigserial,
   check,
   date,
   index,
@@ -8,6 +10,7 @@ import {
   jsonb,
   numeric,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -230,3 +233,170 @@ export const extractedLineItems = pgTable(
     check("extracted_line_items_price_nonneg", sql`${t.unitPrice} is null or ${t.unitPrice} >= 0`),
   ],
 );
+
+/** Append-only decisions. Machine rows and evidence are never edited. */
+export const reviewEvents = pgTable("review_events", {
+  sequence: bigserial("sequence", {mode: "number"}).notNull(),
+  id: id(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  documentVersionId: uuid("document_version_id").notNull().references(() => documentVersions.id),
+  runId: uuid("run_id").notNull().references(() => extractionRuns.id),
+  target: text("target").notNull(), // offer or stable parsed row id
+  field: text("field").notNull(),
+  value: text("value"),
+  action: text("action", { enum: ["correct", "approve", "select_run"] }).notNull(),
+  actor: text("actor").notNull(),
+  createdAt: createdAt(),
+}, (t) => [index("review_events_version_idx").on(t.documentVersionId)]);
+
+/**
+ * Matching job queue and audit record, one row per run. At most one queued run
+ * per project; workers claim with SKIP LOCKED (see server/matching/jobs.ts).
+ */
+export const matchingRuns = pgTable("matching_runs", {
+  id: id(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  projectId: uuid("project_id").notNull().references(() => projects.id),
+  status: text("status", { enum: ["queued", "running", "succeeded", "failed"] }).notNull().default("queued"),
+  attempts: integer("attempts").notNull().default(0),
+  /** Hash of the source records the run was computed from; a mismatch at commit discards the result. */
+  fingerprint: text("fingerprint"),
+  revision: integer("revision").notNull().default(0),
+  policy: text("policy").notNull(),
+  topK: integer("top_k").notNull().default(10),
+  /** 2307b7c runs: full result snapshot. Later runs: diagnostics only; results live in match_candidates. */
+  result: jsonb("result").$type<Record<string, unknown>>(),
+  runAfter: ts("run_after").notNull().defaultNow(),
+  lockedAt: ts("locked_at"),
+  lockedBy: text("locked_by"),
+  lastError: text("last_error"),
+  /** Last supplier product id processed; a run handles one bounded batch and queues the rest. */
+  cursor: uuid("cursor"),
+  createdAt: createdAt(),
+  finishedAt: ts("finished_at"),
+}, (t) => [
+  index("matching_runs_project_idx").on(t.workspaceId, t.projectId),
+  uniqueIndex("matching_runs_queued_uq").on(t.projectId).where(sql`${t.status} = 'queued'`),
+  index("matching_runs_claim_idx").on(t.status, t.runAfter),
+]);
+export const matchingEvents = pgTable('matching_events', {
+  sequence: bigserial('sequence',{mode:'number'}).notNull(), id:id(),
+  workspaceId: uuid('workspace_id').notNull().references(()=>workspaces.id),
+  runId: uuid('run_id').notNull().references(()=>matchingRuns.id),
+  proposalId: text('proposal_id').notNull(),
+  action:text('action',{enum:['confirm','reject','unresolved']}).notNull(),
+  reason:text('reason').notNull(), actor:text('actor').notNull(), createdAt:createdAt(),
+},t=>[index('matching_events_run_idx').on(t.workspaceId,t.runId)]);
+
+// --- Product identity (Milestone 2) ---------------------------------------
+// A canonical product is what something *is*; a supplier product is how one
+// supplier lists it; an offer line (extracted_line_items of the current run)
+// is a price for it at one moment. Embeddings and candidates are derived data.
+
+export const products = pgTable("products", {
+  id: id(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  name: text("name").notNull(),
+  category: text("category").notNull(),
+  manufacturer: text("manufacturer"),
+  mpn: text("mpn"),
+  gtin: text("gtin"),
+  createdBy: text("created_by").notNull(),
+  createdAt: createdAt(),
+}, (t) => [index("products_workspace_idx").on(t.workspaceId)]);
+
+export const MATCH_STATUSES = ["unmatched", "pending", "auto_linked", "confirmed", "distinct"] as const;
+export const supplierProducts = pgTable("supplier_products", {
+  id: id(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  supplierId: uuid("supplier_id").notNull().references(() => suppliers.id),
+  /** sha256 of supplier + normalized identity fields (engine.identityKey). Changed identity = new row. */
+  identityKey: text("identity_key").notNull(),
+  representationVersion: text("representation_version").notNull(),
+  description: text("description").notNull(),
+  manufacturer: text("manufacturer"),
+  mpn: text("mpn"),
+  gtin: text("gtin"),
+  supplierCode: text("supplier_code"),
+  normalizedText: text("normalized_text").notNull(),
+  /** Text embedded for semantic retrieval; never contains prices. */
+  representation: text("representation").notNull(),
+  category: text("category").notNull(),
+  /** engine.NormalizedProduct: attributes with trust flags and exact-match keys. */
+  normalized: jsonb("normalized").$type<import("../../lib/matching/engine.ts").NormalizedProduct>().notNull(),
+  /** Latest offer line this product was seen in: document, version, run and source row. */
+  source: jsonb("source").$type<{ projectId: string; documentId: string; versionId: string; runId: string; sourceRowId: string }>().notNull(),
+  productId: uuid("product_id").references(() => products.id),
+  matchStatus: text("match_status", { enum: MATCH_STATUSES }).notNull().default("unmatched"),
+  matchPolicy: text("match_policy"),
+  matchedBy: text("matched_by"),
+  matchedAt: ts("matched_at"),
+  createdAt: createdAt(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("supplier_products_identity_uq").on(t.workspaceId, t.supplierId, t.identityKey),
+  index("supplier_products_product_idx").on(t.productId),
+  index("supplier_products_gtin_idx").on(t.workspaceId, t.gtin),
+  index("supplier_products_trgm_idx").using("gin", sql`${t.normalizedText} gin_trgm_ops`),
+  index("supplier_products_keys_idx").using("gin", sql`(${t.normalized} -> 'keys')`),
+]);
+
+/** Retrieval output for the latest run that evaluated a supplier product. Replaced, not appended. */
+export const matchCandidates = pgTable("match_candidates", {
+  id: id(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  runId: uuid("run_id").notNull().references(() => matchingRuns.id),
+  supplierProductId: uuid("supplier_product_id").notNull().references(() => supplierProducts.id),
+  productId: uuid("product_id").notNull().references(() => products.id),
+  rank: integer("rank").notNull(),
+  /** Per-channel ranks and scores (identifier, lexical, semantic, fused). Similarity is never evidence of identity. */
+  channels: jsonb("channels").$type<Record<string, number | null>>().notNull(),
+  verdict: text("verdict", { enum: ["verified", "needs_review", "incompatible"] }).notNull(),
+  comparisons: jsonb("comparisons").$type<import("../../lib/matching/engine.ts").Comparison[]>().notNull(),
+  explanation: text("explanation").notNull(),
+  policy: text("policy").notNull(),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("match_candidates_uq").on(t.supplierProductId, t.productId), index("match_candidates_run_idx").on(t.runId)]);
+
+/** Append-only audit of every identity decision, automatic or human. */
+export const matchDecisions = pgTable("match_decisions", {
+  sequence: bigserial("sequence", { mode: "number" }).notNull(),
+  id: id(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  supplierProductId: uuid("supplier_product_id").notNull().references(() => supplierProducts.id),
+  productId: uuid("product_id").references(() => products.id),
+  action: text("action", { enum: ["auto_link", "confirm", "reject", "distinct", "reopen"] }).notNull(),
+  reason: text("reason").notNull(),
+  actor: text("actor").notNull(),
+  policy: text("policy").notNull(),
+  /** Comparisons and channel ranks the decision was made on. */
+  evidence: jsonb("evidence").$type<Record<string, unknown>>().notNull(),
+  runId: uuid("run_id").references(() => matchingRuns.id),
+  createdAt: createdAt(),
+}, (t) => [index("match_decisions_product_idx").on(t.workspaceId, t.supplierProductId)]);
+
+/** pgvector column without a fixed dimension: one table serves several embedding models; each row's dimension is checked against its model. */
+const vector = customType<{ data: number[]; driverData: string }>({
+  dataType: () => "vector",
+  toDriver: (value) => `[${value.join(",")}]`,
+  fromDriver: (value) => JSON.parse(value),
+});
+
+/**
+ * Derived retrieval artifact, never an identity. One row per supplier product
+ * and embedding model (`model_key` = provider:model:dimensions). Vectors of
+ * different models are never compared. `input_hash` makes indexing idempotent.
+ */
+export const productEmbeddings = pgTable("product_embeddings", {
+  supplierProductId: uuid("supplier_product_id").notNull().references(() => supplierProducts.id, { onDelete: "cascade" }),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  modelKey: text("model_key").notNull(),
+  dimensions: integer("dimensions").notNull(),
+  inputHash: text("input_hash").notNull(),
+  embedding: vector("embedding").notNull(),
+  embeddedAt: ts("embedded_at").notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.supplierProductId, t.modelKey] }),
+  index("product_embeddings_model_idx").on(t.workspaceId, t.modelKey),
+  check("product_embeddings_dims", sql`vector_dims(${t.embedding}) = ${t.dimensions}`),
+]);

@@ -1,6 +1,12 @@
-# Retrieval architecture (Milestone 3, planned)
+# Retrieval architecture
 
-**Status: design only. Nothing in this document is implemented.** The only retrieval code today is the in-memory identifier and lexical candidate index in the unmerged matching engine (`2307b7c`, `src/lib/matching/engine.ts`). This design reuses that code's ideas and moves them into PostgreSQL.
+**Status (2026-12-13, branch `feat/m2-product-intelligence`):**
+- **Implemented and tested:** product retrieval for matching candidates in `src/server/retrieval/products.ts`:
+  - identifier, `pg_trgm` and pgvector exact KNN channels, RRF fusion, workspace filter inside SQL;
+  - the `product_embeddings` table and the embedding client `src/server/ai/embeddings.ts`.
+- **Planned:** document passages and review events as units for the copilot (M4), and HNSW.
+
+Sections below say which part is which.
 
 ## Purpose
 
@@ -30,7 +36,7 @@ Line items are the main unit. Passages cover the context that sits outside table
 | --- | --- | --- |
 | Identifier | Normalized exact match on GTIN (check digit validated), manufacturer + part number, supplier code; btree indexes | yes |
 | Lexical | `unaccent` + lowercase. Then `pg_trgm` similarity for short codes and descriptions, and `tsvector` (simple config, since Czech has no built-in stemmer) for longer text | yes (`pg_trgm` 1.6, `unaccent` 1.1) |
-| Vector | `pgvector` column with HNSW index, cosine distance | **no**: the extension is not installed on the local PostgreSQL 15.20 |
+| Vector | `pgvector`, cosine distance, exact KNN (no ANN index yet), only against vectors of the same model key | yes on the Docker/CI image `pgvector/pgvector:0.8.6-pg15`; **not** on the local Homebrew PostgreSQL 15.20 |
 
 Every channel query filters on `workspace_id` (and project when given) **inside the SQL**, before ranking. It is not a post-filter, so a top-k list can never be filled with foreign rows and then emptied.
 
@@ -40,9 +46,16 @@ Every channel query filters on `workspace_id` (and project when given) **inside 
 
 ## Embeddings
 
-- Through the `embeddings` workload in `src/server/ai`. The capability check already refuses providers without an embeddings API (Anthropic), and nothing is emulated.
-- The embedding call is not implemented yet: `createModelClient` refuses the workload. M3 adds an `embed()` path with the same retry, timeout, telemetry and data-boundary handling.
-- Every embedding row stores `model`, `dimensions`, `input_hash` and `embedded_at`. Changing the model means a new column or table and a backfill. Vectors from different models are never mixed in one index.
+- **Implemented:** `src/server/ai/embeddings.ts`, separate from the generative client.
+  - Adapters for Ollama, OpenAI, Gemini and a deterministic mock.
+  - Anthropic is refused because it has no embeddings API.
+  - Batching, per-attempt timeout, retries, cancellation and telemetry per call.
+  - A dimension check: a provider returning another size fails as a configuration error.
+  - `AI_EMBEDDINGS_FALLBACK` is refused, since another model's vectors are not comparable.
+- Each row stores a model key `provider:model:dimensions[:version]`, plus `dimensions`, `input_hash` and `embedded_at`. A `CHECK` ties the vector length to `dimensions`. Several models can coexist; queries filter on one model key, so vectors are never mixed.
+- Representation text (`representation()` in `src/lib/matching/engine.ts`) is versioned and holds description, manufacturer, part number, GTIN and category. It **never** holds prices or commercial terms.
+- If embedding fails during matching, the run continues without the semantic channel and records why in its diagnostics.
+- The OpenAI and Gemini adapters are contract-tested with a fake `fetch` only. No paid call was made.
 - **Data boundary.** Embedding document text with an external provider sends that text out. This follows the same authorization as extraction: it is configured explicitly and recorded per call. A local embedding model is the default for development.
 - The model is chosen by the retrieval benchmark (Czech technical text, codes, units), not by default.
 
@@ -53,7 +66,7 @@ Every channel query filters on `workspace_id` (and project when given) **inside 
 - Numeric questions are answered by calling the comparison engine (tool use), not by reading numbers out of context.
 - Content is untrusted. Supplier documents are data. Instructions inside them are never followed. Prompts mark document text as quoted data, and the copilot has no write tools.
 
-## Schema sketch (not migrated)
+## Schema sketch for general retrieval units (planned; product embeddings are migrated in 0005)
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS pg_trgm;   -- available
@@ -90,12 +103,12 @@ Units are written in the same transaction that makes a run current, so the index
 ## Evaluation
 
 See [evaluation-strategy.md](evaluation-strategy.md#retrieval). Gate for M3:
-- Recall@10 of the correct candidate on a labeled set is at least the current in-memory engine's (10/10 on its synthetic set; a larger real set is needed).
+- Recall@10 of the correct candidate on a labeled set. Measured 2026-12-13 on the synthetic held-out split: 1.0 with lexical and with lexical+semantic, and 0.5 with identifiers alone. See [evaluation-strategy.md](evaluation-strategy.md#matching).
 - Zero cross-workspace results in an adversarial test with two workspaces holding the same products.
 - Lexical-only results are reported next to hybrid, so the vector channel has to earn its cost.
 
 ## Open questions (unverified)
 
 - Whether the hosting target offers pgvector (most managed PostgreSQL services do; it needs checking for the chosen one).
-- Whether vectors add recall over identifier + trigram for this domain. Product descriptions are short and code-heavy, so they might not.
+- Whether vectors add recall over identifier + trigram for this domain. On the small synthetic set they did not: same Recall@5/10, R@1 equal or lower, and about 30 ms/line extra locally. Re-test on real catalog data before enabling by default.
 - The volume per workspace. It decides whether HNSW is needed or exact search is enough.

@@ -26,31 +26,25 @@ Ollama, OpenAI, Anthropic and Gemini adapters behind one client: per-workload co
 
 **Acceptance still open:** choose a production extraction model with the benchmark protocol in [evaluation-strategy.md](evaluation-strategy.md#model-selection-protocol). This needs authorization and a budget for paid calls.
 
-## Milestone 2: human review + product matching (Partial: implemented on `2307b7c`, not integrated)
+## Milestone 2: human review + product matching (Implemented on `feat/m2-product-intelligence`, not merged)
 
-Commit `2307b7c` (a child of an earlier commit, not on `main`) implements review events with optimistic revisions, versioned deterministic matching (`electrical-identity@2026-11-03.1`: GTIN check digits, identifier and lexical candidate retrieval, cable and breaker attribute rules, complete-linkage groups) and matching review. Its migrations 0001–0003 are already applied to the local development database.
+Integrates the useful parts of `2307b7c` (migrations 0001–0003 verbatim) and fixes its review findings. Every fix has a PostgreSQL regression test (`src/server/matching.test.ts`).
 
-Problems found in review, to fix during integration:
-
-| # | Finding | Fix |
+| # | Finding in `2307b7c` | Fix (verified) |
 | --- | --- | --- |
-| 1 | `processMatchingJob` re-picks the oldest queued run while its project has documents in processing, which starves other projects | Skip such projects in the claim query (`NOT EXISTS` active document) instead of returning early |
-| 2 | Lock order differs: job runs → project → versions vs. review project → versions → runs. Possible deadlock | One order everywhere: project → versions → runs |
-| 3 | `getMatching` (a GET) takes `FOR UPDATE` on all versions | Plain snapshot read; locks only in writers |
-| 4 | Matching is computed inside the locking transaction | Compute outside, then commit with a sources-fingerprint check (already present) |
-| 5 | Decisions reference per-run item ids, so they are lost on reprocess | Key decisions by a stable item identity (document version + source row locator + identifier) and carry them forward when it is unchanged; report the rest as needing review |
-| 6 | `completeJob` forces `needs_review` and pins `currentRunId` once any review exists | Keep the new run current when the reviewed fields are unchanged; otherwise review on the new run |
-| 7 | Its own `extract/table.ts` and `process.ts` changes | Drop; use this branch's versions |
-| 8 | Hard-coded unit and currency lists in review validation | Reuse `units.ts` and the schema's currency list |
-| 9 | Attribute rules only for cables and breakers | Acceptable for the pilot category; extend with evaluation data |
+| 1 | A project waiting for extraction starved others | Claim skips such projects; `FOR UPDATE SKIP LOCKED`, fair ordering, bounded batches requeued at the back |
+| 2 | Inconsistent lock order, possible deadlock | One order everywhere: matching_runs → supplier_products → products, ascending ids; enqueue is the last write |
+| 3 | `GET` took `FOR UPDATE` | Reads are read-only REPEATABLE READ snapshots; a test reads while writers hold locks |
+| 4 | Matching computed inside the locking transaction | Compute outside, commit with a sources fingerprint; a change in between discards the result and queues a new run |
+| 5, 6 | Decisions lost on reprocess | Review events are append-only and keyed by stable cell identity. They carry forward only while machine value and evidence are unchanged; otherwise the field is reopened. Confirmed product links survive identical evidence, and changed identity goes back to review |
 
-Integration order:
-1. Rebase the `2307b7c` content onto this branch without its duplicates.
-2. Reuse its migration SQL and journal entries verbatim, because the local DB already has them. New migrations get later `when` values.
-3. Fix 1–6.
-4. Run its tests (60), eval/independent and eval/matching, then `si_m11`-style checks on a copy of the real DB.
+- **Review workflow:** a review queue in the document view with per-field correction, approval and history ("Schváleno dříve, zdroj beze změny"). Decimal commas are accepted. Values the pipeline inferred (price basis, VAT) are never bulk-approved.
+- **Canonical product model:** `products` (canonical identity) and `supplier_products` (one supplier's line, versioned price-free representation). `match_decisions` records human decisions. `match_candidates` records similarity, which is never itself treated as equivalence.
+- **Layered matching (`identity@2026-12-13.2`):** identifiers (GTIN check digit, manufacturer + MPN) → normalization → attribute rules → lexical (`pg_trgm`) → semantic (pgvector, opt-in) → evidence classification (verified / needs review / incompatible, complete linkage) → human review. Each candidate shows its channels, attribute comparisons and explanation.
+- **UI:** a matching section in the project view with a decision dialog (reason required) and incompatible candidates collapsed. Checked at desktop and 390 px.
+- **Evaluation:** see [evaluation-strategy.md](evaluation-strategy.md#matching). Held-out: no false links, auto-link precision 1.0, pair recall 0.18; the rest goes to review.
 
-**Matching rules that stay:** product equivalence needs identifier or rule evidence. An embedding or LLM similarity score alone never establishes it (it may only propose candidates or explain). Every match records policy version, evidence and the human decision.
+**Not done / limits:** bulk approval finds no eligible records for CSVs whose price basis is inferred. The item card's status label still shows the machine status, not the review status. Provisional product names are the first member's description. Category-specific attribute rules exist only for cables and breakers; other products use generic attributes (dimensions, material, colour, power, voltage, IP). The labelled set is small and synthetic.
 
 ## Milestone 2.1: structured requests and comparison of real offers (Planned)
 
@@ -60,9 +54,21 @@ Integration order:
 - Export to XLSX/CSV with provenance columns.
 - **Acceptance:** golden comparisons computed by hand for the regression corpus; no model involvement in any figure.
 
-## Milestone 3: hybrid retrieval (Planned)
+## Milestone 3: hybrid retrieval (Partial: foundations for product matching)
 
-Identifier, lexical and vector retrieval in PostgreSQL with workspace filters and rank fusion, used for matching candidates and later the copilot. Design and evaluation: [rag-architecture.md](rag-architecture.md). Prerequisite: pgvector on the database server; it is **not installed** locally (PostgreSQL 15.20 has `pg_trgm` 1.6 and `unaccent` 1.1).
+**Done on this branch:**
+- pgvector migration with extension checks ([database.md](database.md)).
+- An embedding client independent of the generative models (Ollama, OpenAI, Gemini, mock).
+- Per-model, content-hashed, idempotent indexing.
+- Identifier + `pg_trgm` + exact-KNN retrieval with RRF, filtered by workspace inside SQL.
+
+On the labelled set the vector channel did **not** beat lexical, so it is off unless `AI_EMBEDDINGS_*` is configured.
+
+**Still planned:**
+- Document passages and review events as retrieval units for the copilot.
+- An HNSW index once volume needs it.
+- Choosing an embedding model on real data. Paid providers are not evaluated.
+- The local PostgreSQL 15.20 (Homebrew) still has no pgvector. Development and CI use the Docker image.
 
 ## Milestone 4: procurement copilot (Planned)
 
@@ -77,7 +83,7 @@ It needs M2.1 (the facts) and M3 (retrieval). Evaluation: answer faithfulness ag
 ## Cross-cutting before a paying pilot
 
 - Identity provider, memberships and session management (Basic Auth is single-workspace only).
-- CI with PostgreSQL running typecheck, lint, tests and the deterministic evals.
+- CI with PostgreSQL running typecheck, lint, tests and the deterministic evals: **added** (`.github/workflows/ci.yml`), not yet run on GitHub.
 - An anonymized real supplier corpus with independent ground truth (the current 23 items are generated and were seen during development).
 - An OCR decision backed by measurement on real scans. Until then scans stay `ocr_required`.
 - Data-processing terms for every external AI provider before any real document is sent.

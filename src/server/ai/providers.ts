@@ -31,7 +31,7 @@ export interface AdapterOptions {
 
 const MAX_OUTPUT_TOKENS = 16000;
 
-const isLoopback = (url: string) => {
+export const isLoopback = (url: string) => {
   const host = new URL(url).hostname;
   return host === "localhost" || host === "::1" || host === "[::1]" || /^127\./.test(host);
 };

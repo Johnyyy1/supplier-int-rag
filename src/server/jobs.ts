@@ -1,5 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { getDb, schema, type Db } from "./db/client.ts";
+import { enqueueMatching } from "./matching/jobs.ts";
 import type { ProcessResult } from "./pipeline/process.ts";
 
 /**
@@ -115,6 +116,8 @@ export async function completeJob(job: ClaimedJob, result: ProcessResult) {
       .set({ status: result.status, currentRunId: run.id, finishedAt: now, errorCode: null, errorMessage: null })
       .where(eq(versions.id, job.documentVersionId));
     await tx.update(jobs).set({ status: "succeeded", finishedAt: now, lastError: null }).where(eq(jobs.id, job.id));
+    // The new run is always current; review decisions carry over field by field where the evidence is unchanged.
+    await enqueueMatching(tx, job.workspaceId, job.projectId);
   });
 }
 

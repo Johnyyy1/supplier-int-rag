@@ -323,7 +323,7 @@ await t("new comparison: validates, creates a project that says it has no compar
   // Persisted project (UUID) with a backend, browser draft without one; neither claims results.
   await page.waitForURL(/projects\/(draft-|[0-9a-f-]{36}$)/);
   createdProjectWasPersisted = !page.url().includes("/draft-");
-  await page.getByText(/Porovnání zatím nevzniklo\.|porovnání dodavatelů zatím nejsou k dispozici/).waitFor();
+  await page.getByText(/Porovnání zatím nevzniklo\.|Porovnání cen dodavatelů zatím není k dispozici/).waitFor();
   await page.goto(`${B}/dashboard`);
   await page.locator("table").getByRole("link", { name: createdProjectName }).waitFor();
 });

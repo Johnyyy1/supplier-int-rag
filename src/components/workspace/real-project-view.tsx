@@ -12,11 +12,12 @@ import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
 import { ACTIVE_STATUSES, useApi, type ProjectDetail } from "@/lib/uploads";
 import { FormatIcon } from "./evidence-panel";
+import { ProductMatching } from "./product-matching";
 
 /**
  * A purchasing project with real uploads. Shows processing status and the
- * extracted offers; product matching and comparison are a later milestone,
- * so nothing here is compared or recommended yet.
+ * extracted offers and product matching; price comparison is a later
+ * milestone, so nothing here is compared or recommended yet.
  */
 export function RealProjectView({ id }: { id: string }) {
   const { data, error, loading, reload } = useApi<ProjectDetail>(`/api/projects/${id}`, (d) =>
@@ -62,8 +63,10 @@ export function RealProjectView({ id }: { id: string }) {
 
       <p className="flex gap-2 rounded-lg bg-muted p-3 text-sm leading-normal text-muted-foreground">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        Projekt s nahranými dokumenty. Položky jsou extrahované z vašich souborů; párování produktů a porovnání dodavatelů zatím nejsou k dispozici.
+        Položky jsou extrahované z vašich souborů. Párování používá hodnoty po vaší kontrole, ruční opravy mají přednost. Porovnání cen dodavatelů zatím není k dispozici.
       </p>
+
+      <ProductMatching projectId={id} />
 
       <section aria-labelledby="offers-heading" className="overflow-hidden rounded-xl border bg-card">
         <h2 id="offers-heading" className="border-b px-4 py-3 text-sm font-medium">Extrahované nabídky</h2>

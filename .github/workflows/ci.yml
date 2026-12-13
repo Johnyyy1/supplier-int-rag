@@ -1,0 +1,99 @@
+# No commercial AI credentials: extraction and embedding tests use fakes and mocks,
+# live provider tests are opt-in (AI_LIVE_TESTS) and never set here.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        # Same image as docker-compose.yml: PostgreSQL 15 with pgvector (pg_trgm and unaccent are contrib).
+        image: pgvector/pgvector:0.8.6-pg15
+        env:
+          POSTGRES_USER: si
+          POSTGRES_PASSWORD: si-ci-only
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U si" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PG: postgresql://si:si-ci-only@127.0.0.1:5432
+      NEXT_TELEMETRY_DISABLED: "1"
+      # App settings for the build and smoke tests; tests and evals use their own *_DATABASE_URL.
+      AUTH_MODE: basic
+      AUTH_USERNAME: ci
+      AUTH_PASSWORD: ci-password-not-secret
+      AUTH_WORKSPACE_ID: 00000000-0000-4000-8000-000000000001
+      STORAGE_DRIVER: local
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Typecheck
+        run: npx next typegen && npm run typecheck
+      - name: Lint
+        run: npm run lint
+
+      - name: Create isolated databases
+        run: |
+          for db in si_test si_eval si_e2e; do psql "$PG/postgres" -qc "create database $db"; done
+      - name: Migrate (fails fast if pg_trgm, unaccent or vector is missing)
+        run: |
+          DATABASE_URL=$PG/si_test npm run db:migrate
+          DATABASE_URL=$PG/si_eval npm run db:migrate
+          DATABASE_URL=$PG/si_e2e npm run db:migrate
+
+      # Unit tests, PostgreSQL integration tests (queue, locks, review carry-forward,
+      # pgvector) and migration validation (M1 upgrade = fresh install; rollbacks).
+      - name: Unit, integration and migration tests
+        run: npm test
+        env:
+          TEST_DATABASE_URL: ${{ env.PG }}/si_test
+
+      - name: Matching evaluation (dev split, deterministic and lexical)
+        run: |
+          npm run eval:matching -- dev --out "$RUNNER_TEMP/matching-dev.json"
+          node -e '
+            const r = require(process.argv[1]).results.filter((x) => !x.skipped);
+            for (const x of r) if (x.autoLinked && x.autoLinkPrecision < 1) throw new Error(`${x.config}: auto-link precision ${x.autoLinkPrecision}`);
+          ' "$RUNNER_TEMP/matching-dev.json"
+        env:
+          EVAL_DATABASE_URL: ${{ env.PG }}/si_eval
+
+      - name: Build
+        run: npm run build
+        env:
+          DATABASE_URL: ${{ env.PG }}/si_e2e
+          STORAGE_DIR: ${{ runner.temp }}/uploads
+
+      - name: Smoke tests (production build, installed Chrome)
+        env:
+          DATABASE_URL: ${{ env.PG }}/si_e2e
+          STORAGE_DIR: ${{ runner.temp }}/uploads
+          E2E_BASE: http://localhost:3123
+          E2E_AUTH_USERNAME: ci
+          E2E_AUTH_PASSWORD: ci-password-not-secret
+        run: |
+          npx next start -p 3123 > "$RUNNER_TEMP/server.log" 2>&1 &
+          timeout 60 bash -c 'until curl -sf -o /dev/null -u ci:ci-password-not-secret localhost:3123/dashboard; do sleep 1; done'
+          npm run test:e2e || { tail -50 "$RUNNER_TEMP/server.log"; exit 1; }
+
+      - name: Dependency audit (high and critical fail; moderate tracked in docs/security-dependencies.md)
+        run: npm audit --audit-level=high

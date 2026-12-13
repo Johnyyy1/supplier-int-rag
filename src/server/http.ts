@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { getSession, type Session } from "./auth.ts";
-import { BackendUnavailableError } from "./db/client.ts";
+import { BackendUnavailableError, pgCode } from "./db/client.ts";
 import { RequestError } from "./records.ts";
 
 /**
@@ -24,7 +24,7 @@ export async function handle(request: Request, fn: (session: Session) => Promise
   } catch (error) {
     if (error instanceof RequestError)
       return Response.json({ error: error.message, ...("documentId" in error ? { documentId: error.documentId } : {}) }, { status: error.status });
-    if (error instanceof BackendUnavailableError || (error as { code?: string }).code === "ECONNREFUSED")
+    if (error instanceof BackendUnavailableError || pgCode(error) === "ECONNREFUSED")
       return Response.json({ error: "Zpracování dokumentů není na tomto serveru nakonfigurováno.", code: "backend_unavailable" }, { status: 503 });
     console.error(JSON.stringify({ event: "api.error", path: new URL(request.url).pathname }));
     return Response.json({ error: "Něco se pokazilo. Zkuste to prosím znovu." }, { status: 500 });

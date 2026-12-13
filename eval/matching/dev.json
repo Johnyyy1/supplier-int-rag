@@ -1,0 +1,274 @@
+{
+ "_note": "Synthetic product lines written by hand for matching evaluation. Not derived from any supplier's data. `group` is the gold identity: same group = interchangeable product in the same packaging. Different packaging, dimensions, poles, curve, colour, material or power are different groups. The held-out split was written and committed before any evaluation run and must not be used for tuning.",
+ "policy": "Gold labels judge identity only; whether a pair may be automatically linked is a property of the system, not of the label.",
+ "split": "dev",
+ "items": [
+  {
+   "id": "d01",
+   "group": "oez-ltn16b1",
+   "supplier": "A",
+   "description": "Jistič LTN-16B-1 B16/1 10kA",
+   "manufacturer": "OEZ",
+   "mpn": "LTN-16B-1",
+   "ean": "8594000100164",
+   "note": "identical, different names"
+  },
+  {
+   "id": "d02",
+   "group": "oez-ltn16b1",
+   "supplier": "B",
+   "description": "Circuit breaker OEZ B16 1-pole 10 kA",
+   "manufacturer": "OEZ s.r.o.",
+   "mpn": "LTN16B1",
+   "ean": "8594000100164",
+   "note": "English, separators in MPN"
+  },
+  {
+   "id": "d03",
+   "group": "oez-ltn16b1",
+   "supplier": "C",
+   "description": "jistic B16 1p 10kA OEZ",
+   "manufacturer": "OEZ",
+   "note": "no diacritics, no identifiers"
+  },
+  {
+   "id": "d04",
+   "group": "oez-ltn10b1",
+   "supplier": "A",
+   "description": "Jistič LTN-10B-1 B10/1 10kA",
+   "manufacturer": "OEZ",
+   "mpn": "LTN-10B-1",
+   "ean": "8594000100102",
+   "note": "near-identical: 10 A"
+  },
+  {
+   "id": "d05",
+   "group": "oez-ltn16c1",
+   "supplier": "B",
+   "description": "Jistič OEZ C16 1P 10kA",
+   "manufacturer": "OEZ",
+   "mpn": "LTN-16C-1",
+   "ean": "8594000101161",
+   "note": "near-identical: curve C"
+  },
+  {
+   "id": "d06",
+   "group": "cykyj-3x2.5-100",
+   "supplier": "A",
+   "description": "Kabel CYKY-J 3x2,5 buben 100 m",
+   "manufacturer": "PRAKAB",
+   "mpn": "CYKY-J 3x2,5",
+   "packageSize": "100",
+   "packageUnit": "m"
+  },
+  {
+   "id": "d07",
+   "group": "cykyj-3x2.5-100",
+   "supplier": "B",
+   "description": "CYKY-J 3×2.5 mm² 100m",
+   "manufacturer": "PRAKAB",
+   "packageSize": "100",
+   "packageUnit": "m",
+   "note": "unicode × and mm²"
+  },
+  {
+   "id": "d08",
+   "group": "cykyj-3x2.5-500",
+   "supplier": "C",
+   "description": "Kabel CYKY-J 3x2,5 500 m",
+   "manufacturer": "PRAKAB",
+   "mpn": "CYKY-J 3x2,5",
+   "packageSize": "500",
+   "packageUnit": "m",
+   "note": "package size differs"
+  },
+  {
+   "id": "d09",
+   "group": "cykyj-5x2.5",
+   "supplier": "A",
+   "description": "Kabel CYKY-J 5x2,5",
+   "manufacturer": "PRAKAB",
+   "mpn": "CYKY-J 5x2,5",
+   "note": "conductors differ"
+  },
+  {
+   "id": "d10",
+   "group": "abb-tango-socket-white",
+   "supplier": "A",
+   "description": "Zásuvka jednonásobná Tango bílá",
+   "manufacturer": "ABB",
+   "mpn": "5518A-A02357 B",
+   "ean": "8595045600107"
+  },
+  {
+   "id": "d11",
+   "group": "abb-tango-socket-white",
+   "supplier": "B",
+   "description": "Socket outlet Tango, white",
+   "manufacturer": "ABB",
+   "mpn": "5518A-A02357B",
+   "ean": "8595045600107",
+   "note": "English"
+  },
+  {
+   "id": "d12",
+   "group": "abb-tango-socket-black",
+   "supplier": "C",
+   "description": "Zásuvka jednonásobná Tango černá",
+   "manufacturer": "ABB",
+   "mpn": "5518A-A02357 N",
+   "ean": "8595045600275",
+   "note": "colour differs"
+  },
+  {
+   "id": "d13",
+   "group": "fischer-sx8x40",
+   "supplier": "A",
+   "description": "Hmoždinka SX 8x40 nylon",
+   "manufacturer": "Fischer",
+   "mpn": "SX 8x40",
+   "ean": "4006030700176"
+  },
+  {
+   "id": "d14",
+   "group": "fischer-sx8x40",
+   "supplier": "B",
+   "description": "Fischer wall plug SX 8 x 40 mm",
+   "manufacturer": "fischer",
+   "mpn": "SX8X40",
+   "ean": "4006030700176",
+   "note": "English, spacing"
+  },
+  {
+   "id": "d15",
+   "group": "fischer-sx10x50",
+   "supplier": "C",
+   "description": "Hmoždinka SX 10x50 nylon",
+   "manufacturer": "Fischer",
+   "mpn": "SX 10x50",
+   "ean": "4006030700244",
+   "note": "dimensions differ"
+  },
+  {
+   "id": "d16",
+   "group": "led-panel-40w-840",
+   "supplier": "A",
+   "description": "LED panel 600x600 40W 4000K",
+   "manufacturer": "Ledvance",
+   "mpn": "PANEL600-40-840"
+  },
+  {
+   "id": "d17",
+   "group": "led-panel-40w-840",
+   "supplier": "B",
+   "description": "Svítidlo LED panel 60x60 cm 40 W neutrální bílá",
+   "note": "missing identifiers, different units"
+  },
+  {
+   "id": "d18",
+   "group": "led-panel-36w-840",
+   "supplier": "C",
+   "description": "LED panel 600x600 36W 4000K",
+   "manufacturer": "Ledvance",
+   "mpn": "PANEL600-36-840",
+   "note": "power differs"
+  },
+  {
+   "id": "d19",
+   "group": "kopos-ku68",
+   "supplier": "A",
+   "description": "Krabice přístrojová KU 68-1901",
+   "manufacturer": "KOPOS",
+   "mpn": "KU 68-1901"
+  },
+  {
+   "id": "d20",
+   "group": "kopos-ku68",
+   "supplier": "B",
+   "description": "Krabice KU68 pod omítku",
+   "manufacturer": "Kopos a.s.",
+   "mpn": "KU 68-1901"
+  },
+  {
+   "id": "d21",
+   "group": "oez-ofi40",
+   "supplier": "A",
+   "description": "Proudový chránič OFI-40-2-030AC",
+   "manufacturer": "OEZ",
+   "mpn": "OFI-40-2-030AC"
+  },
+  {
+   "id": "d22",
+   "group": "oez-ofi40",
+   "supplier": "C",
+   "description": "RCCB 40A 2P 30mA type AC",
+   "manufacturer": "OEZ",
+   "mpn": "OFI40-2-030AC",
+   "note": "English"
+  },
+  {
+   "id": "d23",
+   "group": "hager-vs112",
+   "supplier": "A",
+   "description": "Rozvodnice RZA 12 modulů",
+   "manufacturer": "HAGER",
+   "mpn": "VS112PD",
+   "note": "no partner"
+  },
+  {
+   "id": "d24",
+   "group": "lista-40x20",
+   "supplier": "B",
+   "description": "Lišta vkládací 40x20 bílá",
+   "note": "no partner"
+  },
+  {
+   "id": "d25",
+   "group": "wago-221-413",
+   "supplier": "C",
+   "description": "Svorkovnice WAGO 221-413",
+   "manufacturer": "WAGO",
+   "mpn": "221-413",
+   "note": "no partner"
+  },
+  {
+   "id": "d26",
+   "group": "screw-m6x20-a2",
+   "supplier": "A",
+   "description": "Šroub M6x20 nerez A2",
+   "note": "material differs from d27"
+  },
+  {
+   "id": "d27",
+   "group": "screw-m6x20-zn",
+   "supplier": "C",
+   "description": "Šroub M6x20 pozink",
+   "note": "material differs from d26"
+  },
+  {
+   "id": "d28",
+   "group": "kabel-3x1.5-generic",
+   "supplier": "B",
+   "description": "Kabel 3x1,5 bílý",
+   "note": "ambiguous, no type"
+  },
+  {
+   "id": "d29",
+   "group": "wago-221-412",
+   "supplier": "B",
+   "description": "Svorka WAGO 221-412 2-vodičová",
+   "manufacturer": "WAGO",
+   "mpn": "221-412",
+   "note": "near-identical to d25"
+  },
+  {
+   "id": "d30",
+   "group": "oez-ltn16b1",
+   "supplier": "C",
+   "description": "Jistič OEZ LTN-16B-1",
+   "manufacturer": "OEZ",
+   "mpn": "LTN-16B-1",
+   "note": "same as d01, typo-free code"
+  }
+ ]
+}

@@ -1,0 +1,196 @@
+{
+  "split": "heldout",
+  "date": "2026-12-13T14:34:52.600Z",
+  "policy": "identity@2026-12-13.2",
+  "dataset": "eval/matching/heldout.json",
+  "environment": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "node": "v24.15.0"
+  },
+  "note": "Small synthetic dataset: differences of one or two lines are within noise. Latency is a local development measurement.",
+  "results": [
+    {
+      "config": "deterministic",
+      "channels": [
+        "identifier"
+      ],
+      "embeddingModel": null,
+      "lines": 28,
+      "linesWithPartner": 16,
+      "pairs": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 9,
+        "tn": 250
+      },
+      "pairPrecision": 1,
+      "pairRecall": 0.182,
+      "falsePositiveRate": 0,
+      "falseNegativeRate": 0.818,
+      "recallAt1": 0.5,
+      "recallAt5": 0.5,
+      "recallAt10": 0.5,
+      "autoLinked": 4,
+      "autoLinkPrecision": 1,
+      "humanReviewRate": 0.143,
+      "statuses": {
+        "auto_linked": 4,
+        "pending": 4,
+        "distinct": 20,
+        "unmatched": 0
+      },
+      "latency": {
+        "matchingMsPerLine": 2.107,
+        "computeMsPerLine": 0.321,
+        "indexingMsPerLine": 0
+      },
+      "falsePositives": [],
+      "falseNegatives": [
+        "h01~h02",
+        "h01~h25",
+        "h02~h25",
+        "h04~h05",
+        "h04~h28",
+        "h05~h28",
+        "h11~h12",
+        "h14~h15",
+        "h26~h27"
+      ],
+      "pending": [
+        "h04",
+        "h06",
+        "h11",
+        "h12"
+      ]
+    },
+    {
+      "config": "+lexical",
+      "channels": [
+        "identifier",
+        "lexical"
+      ],
+      "embeddingModel": null,
+      "lines": 28,
+      "linesWithPartner": 16,
+      "pairs": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 9,
+        "tn": 250
+      },
+      "pairPrecision": 1,
+      "pairRecall": 0.182,
+      "falsePositiveRate": 0,
+      "falseNegativeRate": 0.818,
+      "recallAt1": 0.75,
+      "recallAt5": 1,
+      "recallAt10": 1,
+      "autoLinked": 4,
+      "autoLinkPrecision": 1,
+      "humanReviewRate": 0.429,
+      "statuses": {
+        "auto_linked": 4,
+        "pending": 12,
+        "distinct": 12,
+        "unmatched": 0
+      },
+      "latency": {
+        "matchingMsPerLine": 1.964,
+        "computeMsPerLine": 0.821,
+        "indexingMsPerLine": 0
+      },
+      "falsePositives": [],
+      "falseNegatives": [
+        "h01~h02",
+        "h01~h25",
+        "h02~h25",
+        "h04~h05",
+        "h04~h28",
+        "h05~h28",
+        "h11~h12",
+        "h14~h15",
+        "h26~h27"
+      ],
+      "pending": [
+        "h01",
+        "h02",
+        "h04",
+        "h05",
+        "h06",
+        "h11",
+        "h12",
+        "h13",
+        "h14",
+        "h15",
+        "h25",
+        "h28"
+      ]
+    },
+    {
+      "config": "+lexical+semantic",
+      "channels": [
+        "identifier",
+        "lexical",
+        "semantic"
+      ],
+      "embeddingModel": "ollama:qwen3-embedding:0.6b:1024",
+      "lines": 28,
+      "linesWithPartner": 16,
+      "pairs": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 9,
+        "tn": 250
+      },
+      "pairPrecision": 1,
+      "pairRecall": 0.182,
+      "falsePositiveRate": 0,
+      "falseNegativeRate": 0.818,
+      "recallAt1": 0.75,
+      "recallAt5": 1,
+      "recallAt10": 1,
+      "autoLinked": 4,
+      "autoLinkPrecision": 1,
+      "humanReviewRate": 0.429,
+      "statuses": {
+        "auto_linked": 4,
+        "pending": 12,
+        "distinct": 12,
+        "unmatched": 0
+      },
+      "latency": {
+        "matchingMsPerLine": 34.821,
+        "computeMsPerLine": 3.964,
+        "indexingMsPerLine": 29.536
+      },
+      "falsePositives": [],
+      "falseNegatives": [
+        "h01~h02",
+        "h01~h25",
+        "h02~h25",
+        "h04~h05",
+        "h04~h28",
+        "h05~h28",
+        "h11~h12",
+        "h14~h15",
+        "h26~h27"
+      ],
+      "pending": [
+        "h01",
+        "h02",
+        "h04",
+        "h05",
+        "h06",
+        "h11",
+        "h12",
+        "h13",
+        "h14",
+        "h15",
+        "h25",
+        "h28"
+      ]
+    }
+  ]
+}

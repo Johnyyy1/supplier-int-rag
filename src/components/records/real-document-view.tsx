@@ -11,6 +11,7 @@ import { formatDate, formatLocator } from "@/lib/format";
 import { ACTIVE_STATUSES, api, useApi, type DocumentDetail, type FieldEvidence } from "@/lib/uploads";
 import { FIELD_LABEL, IssueList, LineItemCard, ReviewLabel } from "./extraction-ui";
 import { Header, pageClass } from "./record-ui";
+import { ReviewQueue } from "./review-queue";
 
 const dateTime = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Prague" });
 const formatDateTime = (value: string | null) => (value ? dateTime.format(new Date(value)) : "—");
@@ -71,6 +72,7 @@ export function RealDocumentView({ id }: { id: string }) {
   const currentRun = runs.find((run) => run.id === version.currentRunId);
   const shown = onlyReview ? items.filter((item) => item.reviewStatus === "needs_review") : items;
   const reviewCount = items.filter((item) => item.reviewStatus === "needs_review").length;
+  const openRecords = data.reviewed.filter((record) => !record.approved).length;
 
   async function reprocess() {
     setBusy(true);
@@ -129,12 +131,12 @@ export function RealDocumentView({ id }: { id: string }) {
         )}
         {version.status === "needs_review" && (
           <p className="text-sm">
-            Extrakce doběhla, ale {reviewCount ? `${reviewCount} z ${items.length} položek` : "údaje nabídky"} vyžaduje kontrolu.
-            Hodnoty jsou návrh modelu ověřený pravidly; nejisté údaje nejsou doplněny.
+            Extrakce doběhla. {openRecords} z {data.reviewed.length} záznamů čeká na lidskou kontrolu.
+            Hodnoty jsou návrh ověřený pravidly; nejisté údaje nejsou doplněny.
           </p>
         )}
         {version.status === "completed" && (
-          <p className="text-sm">Extrakce doběhla bez nálezů. Hodnoty jsou převzaty z citovaných buněk dokumentu.</p>
+          <p className="text-sm">Všechny záznamy jsou zkontrolované a schválené.</p>
         )}
         <ol className="mt-3 grid gap-x-4 gap-y-1 text-table text-muted-foreground sm:grid-cols-5">
           {STEPS.map((step) => (
@@ -152,6 +154,8 @@ export function RealDocumentView({ id }: { id: string }) {
           </ul>
         )}
       </section>
+
+      <ReviewQueue id={id} data={data} reload={reload} />
 
       {offer && (
         <section aria-labelledby="offer-heading" className="rounded-xl border bg-card p-4">

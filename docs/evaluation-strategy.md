@@ -61,17 +61,48 @@ No commercial model is defaulted. To choose the production extraction model:
 5. **Decide on:** quality first (any regression on unknownHandling or price disqualifies), then p50/p95 latency on production-like infrastructure, then cost per document, then data-processing terms.
 6. **Record:** the result files go to `eval/results/`, and the decision with its numbers goes to [roadmap.md](roadmap.md).
 
-## Matching (exists on `2307b7c`, not integrated)
+## Matching
 
-`eval/matching` there measures candidate Recall@10 (10/10) and verified pairs (8/8) on a synthetic set. After integration it runs in the standard suite.
-- Metrics: precision of auto-proposed matches (must stay ~1.0, since a false match corrupts a comparison), recall of candidates, and the share left for human review.
-- Every rule change bumps the policy version and reruns the set.
+`npm run eval:matching -- <dev|heldout> --out eval/results/<file>.json` with `EVAL_DATABASE_URL` set to a disposable migrated database, which is truncated. It runs the real queue, worker and SQL, not a mock.
+
+**Dataset:** `eval/matching/dev.json` has 30 lines in 21 groups; `heldout.json` has 28 lines in 19 groups. Both are synthetic, Czech/English, across three suppliers, and contain near-misses: other packaging, poles, curve, colour, length, material. The held-out split was frozen before any run. Rules were tuned on dev only, and held-out was run **once**, after tuning.
+
+**Metrics:**
+- Pairwise precision, recall, FPR and FNR over cross-supplier line pairs in the same final product.
+- Recall@1/5/10 of a true partner among candidates.
+- Auto-link precision and human review rate.
+- Latency per line for matching and for indexing.
+
+### Results 2026-12-13, policy `identity@2026-12-13.2` (Apple M4, local Ollama `qwen3-embedding:0.6b`)
+
+| Split | Configuration | R@1 | R@5 | R@10 | Pair P | Pair R | FPR | Auto-links (precision) | Review rate | ms/line |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dev | identifiers only | 0.63–0.69 | 0.69 | 0.69 | 1.0 | 0.36 | 0 | 8 (1.0) | 0.17 | 2 |
+| dev | + lexical | 0.81 | 1.0 | 1.0 | 1.0 | 0.36 | 0 | 8 (1.0) | 0.30 | 2 |
+| dev | + lexical + semantic | 0.75 | 1.0 | 1.0 | 1.0 | 0.36 | 0 | 8 (1.0) | 0.30 | 34 (29 indexing) |
+| held-out | identifiers only | 0.50 | 0.50 | 0.50 | 1.0 | 0.18 | 0 | 4 (1.0) | 0.14 | 2 |
+| held-out | + lexical | 0.75 | 1.0 | 1.0 | 1.0 | 0.18 | 0 | 4 (1.0) | 0.43 | 2 |
+| held-out | + lexical + semantic | 0.75 | 1.0 | 1.0 | 1.0 | 0.18 | 0 | 4 (1.0) | 0.43 | 35 (30 indexing) |
+
+Raw files: `eval/results/2026-12-13-matching-{dev,heldout}.json`.
+
+**Reading:**
+- No configuration made a wrong link on either split.
+- Pair recall is low by design. Equivalence needs a trusted identifier **and** complete agreeing specifications, so most true pairs wait in review. On held-out, 8 of 9 missed pairs are pending with the true partner among their candidates (R@5 = 1).
+- One held-out pair was missed entirely: Legrand `069731` vs `69731`. Leading zeros are kept significant on purpose, and the wording differed too much for lexical retrieval.
+- Lexical retrieval is what lifts Recall@5 from about 0.5–0.7 to 1.0.
+- The semantic channel added nothing measurable and costs about 15× the latency, so it stays opt-in.
+- Dev tuning (policy .1 → .2): parse `1-pole` and `60x60 cm`; similarity alone no longer opens a review. This raised dev pair recall from 0.27 to 0.36 and cut the semantic review rate from 0.73 to 0.30.
+
+**Limits:** 58 synthetic lines. One line changes R@1 by about 0.06, and dev R@1 for identifiers-only varied between 0.63 and 0.69 across runs because of tie order. The numbers show direction, not production quality. They need a few hundred real, labelled supplier lines before any threshold or channel decision is final.
+
+**CI gate:** the dev split runs without embeddings, and any auto-link precision below 1.0 fails the build. Every rule change bumps the policy version and re-runs both splits. Held-out results are reported, never tuned on.
 
 ## Comparison (planned, M2.1)
 
 Golden comparisons computed by hand for each regression project: totals, per-unit prices, VAT handling, non-comparable flags. These are exact-match tests, not scores. There is no tolerance on money.
 
-## Retrieval (planned, M3)
+## Retrieval (product candidates measured above; general retrieval planned, M3)
 
 - Labeled query → relevant-unit pairs drawn from real requests: code lookups, descriptive lookups, Czech with and without diacritics, and unit variants.
 - Metrics: Recall@k at the candidate cutoff, MRR, and latency.

@@ -1,0 +1,253 @@
+"use client";
+
+import { CircleAlert, CircleCheck, CircleDashed, History, PencilLine, RefreshCw } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Status } from "@/components/status";
+import { AppDialog, AppDialogBody, AppDialogFooter } from "@/components/ui/app-dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { formatLocator } from "@/lib/format";
+import type { ReviewedField, ReviewedRecord } from "@/lib/review";
+import { api, type DocumentDetail, type FieldEvidence } from "@/lib/uploads";
+import { BASE_UNITS, CURRENCIES } from "@/server/pipeline/units";
+
+/** Field names as the reviewer sees them (review fields are camelCase, evidence keys snake_case). */
+const LABEL: Record<string, string> = {
+  description: "Popis", manufacturer: "Výrobce", mpn: "Obj. číslo výrobce", supplierCode: "Kód dodavatele", ean: "EAN",
+  quantity: "Množství", unit: "Jednotka", packageSize: "Velikost balení", packageUnit: "Jednotka balení",
+  unitPrice: "Cena", priceBasisQuantity: "Cena za počet jednotek", priceBasisUnit: "Cenová jednotka", totalPrice: "Celkem",
+  currency: "Měna", vatRate: "Sazba DPH", priceIncludesVat: "Cena s DPH", minimumOrderQuantity: "Minimální odběr",
+  deliveryTimeText: "Dodání", deliveryDays: "Dodání (dny)",
+  supplierNameText: "Dodavatel v dokumentu", offerDate: "Datum nabídky", validUntil: "Platnost do",
+  pricesIncludeVat: "DPH v cenách", paymentTerms: "Platební podmínky", deliveryTerms: "Dodací podmínky",
+};
+const EVIDENCE: Record<string, string> = {
+  supplierCode: "supplier_code", packageSize: "package_size", packageUnit: "package_size", unitPrice: "unit_price",
+  priceBasisQuantity: "price_unit", priceBasisUnit: "price_unit", totalPrice: "total_price", vatRate: "vat",
+  priceIncludesVat: "price_includes_vat", minimumOrderQuantity: "moq", deliveryTimeText: "delivery_time", deliveryDays: "delivery_time",
+  supplierNameText: "supplier_name", offerDate: "offer_date", validUntil: "valid_until", pricesIncludeVat: "prices_vat",
+  paymentTerms: "payment_terms", deliveryTerms: "delivery_terms",
+};
+const KIND: Record<string, string> = { extracted: "z dokumentu", derived: "vypočteno", inferred: "odvozeno z kontextu", manual: "ruční hodnota", missing: "v dokumentu chybí" };
+const ACTION: Record<string, string> = { correct: "opravil(a)", approve: "potvrdil(a)" };
+const dateTime = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Prague" });
+
+const CHOICES: Record<string, { value: string; label: string }[]> = {
+  ...Object.fromEntries(["unit", "packageUnit", "priceBasisUnit"].map((f) => [f, BASE_UNITS.map((u) => ({ value: u, label: u }))])),
+  currency: CURRENCIES.map((c) => ({ value: c, label: c })),
+  ...Object.fromEntries(["priceIncludesVat", "pricesIncludeVat"].map((f) => [f, [{ value: "excl", label: "Bez DPH" }, { value: "incl", label: "Včetně DPH" }]])),
+};
+const NUMERIC = new Set(["quantity", "packageSize", "unitPrice", "priceBasisQuantity", "totalPrice", "vatRate", "minimumOrderQuantity", "deliveryDays"]);
+const NONE = "__none";
+
+/** The control that fits the field, so reviewers pick valid values instead of typing codes. */
+function ValueInput({ field, value, onChange }: { field: string; value: string; onChange: (value: string) => void }) {
+  const id = `review-${field}`;
+  const choices = CHOICES[field];
+  if (choices)
+    return (
+      <Select value={value || NONE} onValueChange={(v) => onChange(v === NONE ? "" : v)}>
+        <SelectTrigger id={id} className="h-10 w-full"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value={NONE}>V dokumentu chybí</SelectItem>
+          {choices.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+        </SelectContent>
+      </Select>
+    );
+  if (field === "offerDate" || field === "validUntil") return <Input id={id} type="date" value={value} onChange={(e) => onChange(e.target.value)} className="h-10" />;
+  return <Input id={id} autoFocus value={value} inputMode={NUMERIC.has(field) ? "decimal" : undefined} onChange={(e) => onChange(e.target.value)} className="h-10" />;
+}
+
+function FieldState({ field }: { field: ReviewedField }) {
+  if (field.state === "changed") return <Status icon={RefreshCw} tone="warning">Změněno novým zpracováním</Status>;
+  if (field.approved) return <Status icon={CircleCheck} tone="success">{field.carried ? "Schváleno dříve, zdroj beze změny" : "Schváleno"}</Status>;
+  if (field.state === "corrected") return <Status icon={PencilLine} tone="info">Opraveno, čeká na potvrzení</Status>;
+  if (field.state === "missing") return <Status icon={CircleDashed} tone="neutral">Chybí</Status>;
+  return <Status icon={CircleDashed} tone="warning">Návrh</Status>;
+}
+
+function recordSummary(record: ReviewedRecord) {
+  if (record.approved) return <Status icon={CircleCheck} tone="success">Schváleno</Status>;
+  if (record.changed.length) return <Status icon={RefreshCw} tone="warning">Změna zdroje: {record.changed.map((f) => LABEL[f] ?? f).join(", ")}</Status>;
+  if (record.blockers.length) return <Status icon={CircleAlert} tone="danger">Nutná oprava: {record.blockers.map((f) => LABEL[f] ?? f).join(", ")}</Status>;
+  return <Status icon={CircleDashed} tone="warning">Čeká na kontrolu</Status>;
+}
+
+/**
+ * Human review of one document's current extraction run. Every action is an
+ * append-only event; approvals made against unchanged source evidence carry
+ * over to later runs, changed values come back here for a new decision.
+ */
+export function ReviewQueue({ id, data, reload }: { id: string; data: DocumentDetail; reload: () => void }) {
+  const [target, setTarget] = useState<string | null>(null);
+  const [edit, setEdit] = useState<{ field: string; value: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [onlyOpen, setOnlyOpen] = useState(true);
+  const { reviewed, reviewHistory, reviewRevision, version, offer, items } = data;
+  const record = reviewed.find((r) => r.target === target);
+  const locked = ["uploaded", "queued", "parsing", "extracting"].includes(version.status) || !version.currentRunId;
+  const approvedCount = reviewed.filter((r) => r.approved).length;
+  const bulkCount = reviewed.filter((r) => r.bulkEligible && !r.approved).length;
+  const shown = reviewed.filter((r) => !onlyOpen || !r.approved);
+  const machineFor = (r: ReviewedRecord) => (r.target === "offer" ? offer : items.find((i) => i.sourceRowId === r.target));
+  const title = (r: ReviewedRecord) => (r.target === "offer" ? "Údaje nabídky" : r.fields.description?.value ?? `Řádek ${r.target}`);
+
+  async function submit(action: "correct" | "approve" | "approve_record" | "bulk", r?: ReviewedRecord, field?: string, value?: string | null) {
+    setBusy(true);
+    setError("");
+    try {
+      await api.review(id, { runId: version.currentRunId!, revision: reviewRevision, target: r?.target ?? "offer", action, field, value });
+      setEdit(null);
+      if (action === "bulk" || action === "approve_record") setTarget(null);
+      toast(action === "bulk" ? "Způsobilé záznamy schváleny" : "Kontrola uložena");
+      reload();
+    } catch (e) {
+      setError((e as Error).message);
+      // 409 means someone else reviewed meanwhile: show their state before the next attempt.
+      reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!reviewed.length) return null;
+  return (
+    <section aria-labelledby="review-heading" className="rounded-xl border bg-card">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+        <div>
+          <h2 id="review-heading" className="text-base font-medium">Kontrola extrakce</h2>
+          <p className="tabular text-table text-muted-foreground" aria-live="polite">
+            {approvedCount} z {reviewed.length} záznamů schváleno
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="ghost" aria-pressed={onlyOpen} onClick={() => setOnlyOpen((v) => !v)}>
+            {onlyOpen ? "Zobrazit i schválené" : "Jen neschválené"}
+          </Button>
+          <Button variant="outline" disabled={busy || locked || !bulkCount} onClick={() => submit("bulk")}>
+            Schválit bez nálezů ({bulkCount})
+          </Button>
+        </div>
+      </div>
+      <p className="px-4 pt-3 text-table text-muted-foreground">
+        Hromadně se schvalují jen záznamy bez nálezů, s hodnotami přímo z dokumentu. Po novém zpracování zůstává schválení platné jen
+        u hodnot, jejichž zdroj se nezměnil.
+      </p>
+      {error && !record && <p role="alert" className="px-4 pt-2 text-sm text-destructive">{error}</p>}
+      {shown.length === 0 ? (
+        <p className="p-4 text-sm text-muted-foreground">Všechny záznamy jsou schválené.</p>
+      ) : (
+        <ul className="divide-y">
+          {shown.map((r) => (
+            <li key={r.target} className="grid gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+              <div className="min-w-0">
+                <p className="text-sm wrap-anywhere">{title(r)}</p>
+                <div className="mt-0.5">{recordSummary(r)}</div>
+              </div>
+              <Button variant="outline" disabled={locked} onClick={() => { setTarget(r.target); setEdit(null); setError(""); }}>
+                Zkontrolovat<span className="sr-only">: {title(r)}</span>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {reviewHistory.length > 0 && (
+        <details className="border-t px-4 py-3">
+          <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-medium">
+            <History className="size-4" aria-hidden="true" /> Historie kontroly ({reviewHistory.length})
+          </summary>
+          <ol className="mt-2 max-h-72 space-y-1 overflow-y-auto text-table">
+            {[...reviewHistory].reverse().slice(0, 100).map((e) => (
+              <li key={e.id} className="wrap-anywhere">
+                <span className="tabular text-muted-foreground">{dateTime.format(new Date(e.createdAt))}</span> · {e.actor} {ACTION[e.action] ?? e.action}{" "}
+                {LABEL[e.field] ?? e.field}
+                {e.action === "correct" && <> na „{e.value ?? "chybí"}“</>}
+                {e.target !== "offer" && <span className="text-muted-foreground"> · řádek {e.target}</span>}
+                {e.runId !== version.currentRunId && <span className="text-muted-foreground"> · předchozí zpracování</span>}
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+
+      <AppDialog
+        open={!!record}
+        onOpenChange={(open) => { if (!open) { setTarget(null); setEdit(null); setError(""); } }}
+        title={record ? title(record) : "Kontrola"}
+        description="Porovnejte hodnoty s citací z dokumentu. Potvrzení prázdného pole znamená, že údaj v dokumentu opravdu chybí."
+        size="large"
+        loading={busy}
+      >
+        {record && (
+          <>
+            <AppDialogBody>
+              {error && <p role="alert" className="mb-2 text-sm text-destructive">{error}</p>}
+              <dl className="divide-y">
+                {Object.entries(record.fields).map(([field, f]) => {
+                  const evidence = (machineFor(record)?.evidence as Record<string, FieldEvidence> | undefined)?.[EVIDENCE[field] ?? field];
+                  const blocking = record.blockers.includes(field);
+                  return (
+                    <div key={field} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+                      <div className="min-w-0">
+                        <dt className="text-table text-muted-foreground">
+                          {LABEL[field] ?? field}
+                          {blocking && <span className="ml-1.5 text-destructive">· nutné opravit</span>}
+                        </dt>
+                        <dd className="mt-0.5 space-y-1">
+                          <p className="tabular text-sm wrap-anywhere">{f.value ?? <span className="text-muted-foreground">Neuvedeno</span>}</p>
+                          <FieldState field={f} />
+                          <p className="text-xs text-muted-foreground wrap-anywhere">
+                            {KIND[f.kind] ?? f.kind}
+                            {f.machine !== f.value && ` · extrakce: ${f.machine ?? "chybí"}`}
+                            {f.actor && f.reviewedAt && ` · ${f.actor}, ${dateTime.format(new Date(f.reviewedAt))}`}
+                          </p>
+                          {evidence && (evidence.original || evidence.locator || evidence.note) && (
+                            <p className="rounded-md bg-muted px-2 py-1 text-xs wrap-anywhere">
+                              {evidence.original ? <q>{evidence.original}</q> : "Bez původního textu"}
+                              <span className="text-muted-foreground"> · {evidence.locator ? formatLocator(evidence.locator) : evidence.note}</span>
+                            </p>
+                          )}
+                        </dd>
+                      </div>
+                      <div className="flex items-start gap-1">
+                        <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEdit({ field, value: f.value ?? "" })}>
+                          Upravit<span className="sr-only"> {LABEL[field]}</span>
+                        </Button>
+                        <Button size="sm" variant="outline" disabled={busy || f.approved || blocking} onClick={() => submit("approve", record, field)}>
+                          Potvrdit<span className="sr-only"> {LABEL[field]}</span>
+                        </Button>
+                      </div>
+                      {edit?.field === field && (
+                        <form
+                          className="flex flex-wrap items-end gap-2 sm:col-span-2"
+                          onSubmit={(e) => { e.preventDefault(); submit("correct", record, field, edit.value.trim() || null); }}
+                        >
+                          <div className="min-w-48 flex-1 space-y-1">
+                            <Label htmlFor={`review-${field}`}>Nová hodnota: {LABEL[field]?.toLowerCase()} {!CHOICES[field] && "(prázdné = chybí)"}</Label>
+                            <ValueInput field={field} value={edit.value} onChange={(value) => setEdit({ field, value })} />
+                          </div>
+                          <Button type="button" variant="ghost" onClick={() => setEdit(null)}>Zrušit</Button>
+                          <Button type="submit" disabled={busy}>Uložit opravu</Button>
+                        </form>
+                      )}
+                    </div>
+                  );
+                })}
+              </dl>
+            </AppDialogBody>
+            <AppDialogFooter>
+              <Button variant="ghost" disabled={busy} onClick={() => setTarget(null)}>Zavřít</Button>
+              <Button disabled={busy || record.approved || record.blockers.length > 0} onClick={() => submit("approve_record", record)}>
+                {record.approved ? "Záznam je schválený" : record.blockers.length ? "Nejdřív opravte označená pole" : "Schválit celý záznam"}
+              </Button>
+            </AppDialogFooter>
+          </>
+        )}
+      </AppDialog>
+    </section>
+  );
+}
