@@ -111,7 +111,7 @@ export interface Run {
   schemaVersion: string | null;
   errorCode: string | null;
   errorMessage: string | null;
-  diagnostics: Record<string, number>;
+  diagnostics: { llmMs?: number; itemsMethod?: "table" | "model"; [key: string]: unknown };
   warnings: string[];
   startedAt: string;
   finishedAt: string;

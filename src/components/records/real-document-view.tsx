@@ -211,7 +211,8 @@ export function RealDocumentView({ id }: { id: string }) {
                 <span className="block text-xs text-muted-foreground">
                   Parser {run.parser} {run.parserVersion}
                   {run.model && ` · model ${run.provider}/${run.model} · prompt ${run.promptVersion} · schéma ${run.schemaVersion}`}
-                  {run.diagnostics.llmMs !== undefined && ` · extrakce ${Math.round(run.diagnostics.llmMs / 1000)} s`}
+                  {run.diagnostics.itemsMethod === "table" && " · položky přečteny z tabulky bez modelu"}
+                  {run.diagnostics.llmMs !== undefined && ` · model ${Math.round(run.diagnostics.llmMs / 1000)} s`}
                 </span>
               </li>
             ))}

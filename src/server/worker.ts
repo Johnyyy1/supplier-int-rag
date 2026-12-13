@@ -4,7 +4,9 @@
 import { hostname } from "node:os";
 import { closeDb } from "./db/client.ts";
 import { claimJob, completeJob, failJob, recoverStaleJobs, retryJob, setStage, type ClaimedJob } from "./jobs.ts";
-import { ProviderError, providerFromEnv, type ExtractionProvider } from "./pipeline/extract/providers.ts";
+import type { ModelClient } from "./ai/client.ts";
+import { describeWorkload, extractionClientFromEnv, workloadFromEnv } from "./ai/config.ts";
+import { ProviderError } from "./ai/core.ts";
 import { processDocument } from "./pipeline/process.ts";
 import { PermanentError } from "./pipeline/types.ts";
 import { storageFromEnv } from "./storage.ts";
@@ -17,7 +19,7 @@ const workerId = `${hostname()}:${process.pid}`;
 const log = (event: string, fields: Record<string, unknown> = {}) =>
   console.log(JSON.stringify({ time: new Date().toISOString(), worker: workerId, event, ...fields }));
 
-export async function runJob(job: ClaimedJob, provider: ExtractionProvider, storage = storageFromEnv()) {
+export async function runJob(job: ClaimedJob, provider: ModelClient, storage = storageFromEnv()) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(new Error("Job timed out")), JOB_TIMEOUT_MS);
   log("job.start", { job: job.id, version: job.documentVersionId, format: job.format, attempt: job.attempts });
@@ -28,10 +30,13 @@ export async function runJob(job: ClaimedJob, provider: ExtractionProvider, stor
       format: job.format,
       provider,
       signal: controller.signal,
+      traceId: job.id,
       onStage: (stage) => setStage(job, stage),
     });
     await completeJob(job, result);
-    log("job.done", { job: job.id, status: result.status, ...result.diagnostics });
+    const d = result.diagnostics;
+    // Allow-listed fields only: diagnostics also hold table header text, which is document content.
+    log("job.done", { job: job.id, status: result.status, rows: d.rows, items: d.acceptedItems, itemsMethod: d.itemsMethod, parseMs: d.parseMs, llmMs: d.llmMs, validationMs: d.validationMs, ai: d.ai });
   } catch (error) {
     if (error instanceof PermanentError) {
       await failJob(job, { code: error.code, message: error.message });
@@ -55,9 +60,10 @@ export async function runJob(job: ClaimedJob, provider: ExtractionProvider, stor
 }
 
 async function main() {
-  const provider = providerFromEnv();
-  if (!provider) {
-    console.error("EXTRACTION_PROVIDER must be 'anthropic' or 'ollama'. See docs/ingestion-pipeline.md.");
+  const config = workloadFromEnv("extraction");
+  const provider = extractionClientFromEnv();
+  if (!config || !provider) {
+    console.error("Set AI_EXTRACTION_PROVIDER (ollama, openai, anthropic or gemini) and AI_EXTRACTION_MODEL. See docs/ai-infrastructure.md.");
     process.exit(1);
   }
   let stopping = false;
@@ -66,7 +72,7 @@ async function main() {
       stopping = true; // finish the current job; a hard kill is recovered by recoverStaleJobs
       log("worker.stopping", { signal });
     });
-  log("worker.start", { provider: provider.name, model: provider.model });
+  log("worker.start", describeWorkload(config));
   let lastRecovery = 0;
   while (!stopping) {
     try {

@@ -1,0 +1,299 @@
+{
+  "date": "2026-12-13T13:19:17.487Z",
+  "provider": "ollama",
+  "model": "qwen3.5:9b-q4_K_M-jonas-16k",
+  "config": {
+    "workload": "extraction",
+    "provider": "ollama",
+    "model": "qwen3.5:9b-q4_K_M-jonas-16k",
+    "dataBoundary": "local",
+    "fallbacks": [],
+    "timeoutMs": 180000,
+    "maxAttempts": 3,
+    "effort": null
+  },
+  "itemExtraction": "table mapping when recognized (table-map@2026-12-13.1), model otherwise",
+  "datasetVersion": "sha256:5ea768ab661be131",
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin-arm64",
+    "cpu": "Apple M4",
+    "memoryGb": 16,
+    "note": "local development hardware; not a production latency estimate"
+  },
+  "promptVersion": "offer-extract@2026-11-03.4",
+  "schemaVersion": "offer-v3",
+  "summary": {
+    "parsing": {
+      "ok": 5,
+      "total": 5,
+      "rate": 100
+    },
+    "recall": {
+      "ok": 23,
+      "total": 23,
+      "rate": 100
+    },
+    "precision": {
+      "ok": 23,
+      "total": 23,
+      "rate": 100
+    },
+    "price": {
+      "ok": 23,
+      "total": 23,
+      "rate": 100
+    },
+    "unit": {
+      "ok": 23,
+      "total": 23,
+      "rate": 100
+    },
+    "source": {
+      "ok": 23,
+      "total": 23,
+      "rate": 100
+    },
+    "otherFields": {
+      "ok": 19,
+      "total": 19,
+      "rate": 100
+    },
+    "unknownHandling": {
+      "ok": 43,
+      "total": 43,
+      "rate": 100
+    },
+    "offerFields": {
+      "ok": 14,
+      "total": 14,
+      "rate": 100
+    }
+  },
+  "fixtures": [
+    {
+      "file": "elektro-novak-nabidka.pdf",
+      "outcome": "needs_review",
+      "items": 8,
+      "mismatches": [],
+      "ms": 17943,
+      "rows": 18,
+      "chunks": 0,
+      "proposedItems": 8,
+      "acceptedItems": 8,
+      "itemsMethod": "table",
+      "tableMapper": "table-map@2026-12-13.1",
+      "tableMappings": [
+        {
+          "section": "Strana 1",
+          "headerRow": "r7",
+          "columns": {
+            "Č.": "ignored",
+            "Kód": "supplier_code",
+            "Popis": "description",
+            "Výrobce": "manufacturer",
+            "Obj. číslo": "mpn",
+            "Množství": "quantity",
+            "MJ": "unit",
+            "Cena/MJ": "unit_price",
+            "Celkem": "total_price",
+            "Dodání": "delivery_time"
+          }
+        },
+        {
+          "section": "Strana 2",
+          "headerRow": "r14",
+          "columns": {
+            "Č.": "ignored",
+            "Kód": "supplier_code",
+            "Popis": "description",
+            "Výrobce": "manufacturer",
+            "Obj. číslo": "mpn",
+            "Množství": "quantity",
+            "MJ": "unit",
+            "Cena/MJ": "unit_price",
+            "Celkem": "total_price",
+            "Dodání": "delivery_time"
+          }
+        }
+      ],
+      "parseMs": 483,
+      "llmMs": 17442,
+      "offerMs": 17442,
+      "itemsMs": 6,
+      "validationMs": 11,
+      "ai": {
+        "calls": 1,
+        "attempts": 1,
+        "inputTokens": 2424,
+        "cachedInputTokens": 0,
+        "outputTokens": 73,
+        "latencyMs": 17442,
+        "costUsd": "0"
+      },
+      "aiCalls": [
+        {
+          "traceId": "b633c9ce-5a29-44dc-b977-59576d721b7e",
+          "workload": "extraction",
+          "provider": "ollama",
+          "model": "qwen3.5:9b-q4_K_M-jonas-16k",
+          "servedModel": "qwen3.5:9b-q4_K_M-jonas-16k",
+          "dataBoundary": "local",
+          "promptVersion": "offer-extract@2026-11-03.4",
+          "attempts": 1,
+          "outcome": "ok",
+          "latencyMs": 17442,
+          "usage": {
+            "inputTokens": 2424,
+            "outputTokens": 73,
+            "cachedInputTokens": 0
+          },
+          "costUsd": "0",
+          "fallbackFrom": null
+        }
+      ]
+    },
+    {
+      "file": "kabelshop-cenik.xlsx",
+      "outcome": "needs_review",
+      "items": 8,
+      "mismatches": [],
+      "ms": 12443,
+      "rows": 14,
+      "chunks": 0,
+      "proposedItems": 8,
+      "acceptedItems": 8,
+      "itemsMethod": "table",
+      "tableMapper": "table-map@2026-12-13.1",
+      "tableMappings": [
+        {
+          "section": "List Ceník",
+          "headerRow": "r4",
+          "columns": {
+            "Kód": "supplier_code",
+            "Název": "description",
+            "Výrobce": "manufacturer",
+            "Obj. číslo": "mpn",
+            "EAN": "ean",
+            "MJ": "unit",
+            "Cena za MJ": "unit_price",
+            "Cena s DPH": "ignored",
+            "Min. odběr": "moq",
+            "Dostupnost": "delivery_time"
+          }
+        }
+      ],
+      "parseMs": 171,
+      "llmMs": 12270,
+      "offerMs": 12270,
+      "itemsMs": 1,
+      "validationMs": 1,
+      "ai": {
+        "calls": 1,
+        "attempts": 1,
+        "inputTokens": 1534,
+        "cachedInputTokens": 0,
+        "outputTokens": 69,
+        "latencyMs": 12270,
+        "costUsd": "0"
+      },
+      "aiCalls": [
+        {
+          "traceId": "745fcd19-18ea-4b23-bea6-125f9731e689",
+          "workload": "extraction",
+          "provider": "ollama",
+          "model": "qwen3.5:9b-q4_K_M-jonas-16k",
+          "servedModel": "qwen3.5:9b-q4_K_M-jonas-16k",
+          "dataBoundary": "local",
+          "promptVersion": "offer-extract@2026-11-03.4",
+          "attempts": 1,
+          "outcome": "ok",
+          "latencyMs": 12270,
+          "usage": {
+            "inputTokens": 1534,
+            "outputTokens": 69,
+            "cachedInputTokens": 0
+          },
+          "costUsd": "0",
+          "fallbackFrom": null
+        }
+      ]
+    },
+    {
+      "file": "elmat-katalog.csv",
+      "outcome": "needs_review",
+      "items": 7,
+      "mismatches": [],
+      "ms": 10420,
+      "rows": 8,
+      "chunks": 0,
+      "proposedItems": 7,
+      "acceptedItems": 7,
+      "itemsMethod": "table",
+      "tableMapper": "table-map@2026-12-13.1",
+      "tableMappings": [
+        {
+          "section": "CSV",
+          "headerRow": "r1",
+          "columns": {
+            "Kód": "supplier_code",
+            "Popis": "description",
+            "Výrobce": "manufacturer",
+            "Typ": "mpn",
+            "MJ": "unit",
+            "Cena bez DPH": "unit_price",
+            "Měna": "currency",
+            "Dodací lhůta": "delivery_time"
+          }
+        }
+      ],
+      "parseMs": 2,
+      "llmMs": 10413,
+      "offerMs": 10413,
+      "itemsMs": 2,
+      "validationMs": 2,
+      "ai": {
+        "calls": 1,
+        "attempts": 1,
+        "inputTokens": 1057,
+        "cachedInputTokens": 0,
+        "outputTokens": 68,
+        "latencyMs": 10413,
+        "costUsd": "0"
+      },
+      "aiCalls": [
+        {
+          "traceId": "8a43022f-345d-4646-9f0b-4aeabd009793",
+          "workload": "extraction",
+          "provider": "ollama",
+          "model": "qwen3.5:9b-q4_K_M-jonas-16k",
+          "servedModel": "qwen3.5:9b-q4_K_M-jonas-16k",
+          "dataBoundary": "local",
+          "promptVersion": "offer-extract@2026-11-03.4",
+          "attempts": 1,
+          "outcome": "ok",
+          "latencyMs": 10413,
+          "usage": {
+            "inputTokens": 1057,
+            "outputTokens": 68,
+            "cachedInputTokens": 0
+          },
+          "costUsd": "0",
+          "fallbackFrom": null
+        }
+      ]
+    },
+    {
+      "file": "sken-nabidka.pdf",
+      "outcome": "ocr_required",
+      "mismatches": [],
+      "ms": 10
+    },
+    {
+      "file": "poskozeny.pdf",
+      "outcome": "invalid_file",
+      "mismatches": [],
+      "ms": 0
+    }
+  ]
+}

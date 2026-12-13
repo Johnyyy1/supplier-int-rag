@@ -1,0 +1,291 @@
+{
+  "date": "2026-12-13T13:24:26.044Z",
+  "provider": "ollama",
+  "model": "qwen3.5:9b-q4_K_M-jonas-16k",
+  "config": {
+    "workload": "extraction",
+    "provider": "ollama",
+    "model": "qwen3.5:9b-q4_K_M-jonas-16k",
+    "dataBoundary": "local",
+    "fallbacks": [],
+    "timeoutMs": 180000,
+    "maxAttempts": 3,
+    "effort": null
+  },
+  "itemExtraction": "model only (--no-table-mapping)",
+  "datasetVersion": "sha256:5ea768ab661be131",
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin-arm64",
+    "cpu": "Apple M4",
+    "memoryGb": 16,
+    "note": "local development hardware; not a production latency estimate"
+  },
+  "promptVersion": "offer-extract@2026-11-03.4",
+  "schemaVersion": "offer-v3",
+  "summary": {
+    "parsing": {
+      "ok": 5,
+      "total": 5,
+      "rate": 100
+    },
+    "recall": {
+      "ok": 23,
+      "total": 23,
+      "rate": 100
+    },
+    "precision": {
+      "ok": 23,
+      "total": 23,
+      "rate": 100
+    },
+    "price": {
+      "ok": 23,
+      "total": 23,
+      "rate": 100
+    },
+    "unit": {
+      "ok": 23,
+      "total": 23,
+      "rate": 100
+    },
+    "source": {
+      "ok": 23,
+      "total": 23,
+      "rate": 100
+    },
+    "otherFields": {
+      "ok": 19,
+      "total": 19,
+      "rate": 100
+    },
+    "unknownHandling": {
+      "ok": 43,
+      "total": 43,
+      "rate": 100
+    },
+    "offerFields": {
+      "ok": 14,
+      "total": 14,
+      "rate": 100
+    }
+  },
+  "fixtures": [
+    {
+      "file": "elektro-novak-nabidka.pdf",
+      "outcome": "needs_review",
+      "items": 8,
+      "mismatches": [],
+      "ms": 103021,
+      "rows": 18,
+      "chunks": 1,
+      "proposedItems": 8,
+      "acceptedItems": 8,
+      "itemsMethod": "model",
+      "tableMapper": null,
+      "tableMappings": null,
+      "parseMs": 507,
+      "llmMs": 102499,
+      "offerMs": 4351,
+      "itemsMs": 98148,
+      "validationMs": 12,
+      "ai": {
+        "calls": 2,
+        "attempts": 2,
+        "inputTokens": 4996,
+        "cachedInputTokens": 0,
+        "outputTokens": 1507,
+        "latencyMs": 102499,
+        "costUsd": "0"
+      },
+      "aiCalls": [
+        {
+          "traceId": "3afde9c2-b3d4-44ac-9bac-6d8fe03620ac",
+          "workload": "extraction",
+          "provider": "ollama",
+          "model": "qwen3.5:9b-q4_K_M-jonas-16k",
+          "servedModel": "qwen3.5:9b-q4_K_M-jonas-16k",
+          "dataBoundary": "local",
+          "promptVersion": "offer-extract@2026-11-03.4",
+          "attempts": 1,
+          "outcome": "ok",
+          "latencyMs": 4351,
+          "usage": {
+            "inputTokens": 2424,
+            "outputTokens": 73,
+            "cachedInputTokens": 0
+          },
+          "costUsd": "0",
+          "fallbackFrom": null
+        },
+        {
+          "traceId": "e25ab03e-0114-404a-af40-ccfc8191a1db",
+          "workload": "extraction",
+          "provider": "ollama",
+          "model": "qwen3.5:9b-q4_K_M-jonas-16k",
+          "servedModel": "qwen3.5:9b-q4_K_M-jonas-16k",
+          "dataBoundary": "local",
+          "promptVersion": "offer-extract@2026-11-03.4",
+          "attempts": 1,
+          "outcome": "ok",
+          "latencyMs": 98148,
+          "usage": {
+            "inputTokens": 2572,
+            "outputTokens": 1434,
+            "cachedInputTokens": 0
+          },
+          "costUsd": "0",
+          "fallbackFrom": null
+        }
+      ]
+    },
+    {
+      "file": "kabelshop-cenik.xlsx",
+      "outcome": "needs_review",
+      "items": 8,
+      "mismatches": [],
+      "ms": 105615,
+      "rows": 14,
+      "chunks": 1,
+      "proposedItems": 8,
+      "acceptedItems": 8,
+      "itemsMethod": "model",
+      "tableMapper": null,
+      "tableMappings": null,
+      "parseMs": 213,
+      "llmMs": 105392,
+      "offerMs": 4484,
+      "itemsMs": 100909,
+      "validationMs": 9,
+      "ai": {
+        "calls": 2,
+        "attempts": 2,
+        "inputTokens": 3216,
+        "cachedInputTokens": 0,
+        "outputTokens": 1446,
+        "latencyMs": 105392,
+        "costUsd": "0"
+      },
+      "aiCalls": [
+        {
+          "traceId": "6e07ec1c-3207-47ee-b903-9b312262f4a3",
+          "workload": "extraction",
+          "provider": "ollama",
+          "model": "qwen3.5:9b-q4_K_M-jonas-16k",
+          "servedModel": "qwen3.5:9b-q4_K_M-jonas-16k",
+          "dataBoundary": "local",
+          "promptVersion": "offer-extract@2026-11-03.4",
+          "attempts": 1,
+          "outcome": "ok",
+          "latencyMs": 4484,
+          "usage": {
+            "inputTokens": 1534,
+            "outputTokens": 69,
+            "cachedInputTokens": 0
+          },
+          "costUsd": "0",
+          "fallbackFrom": null
+        },
+        {
+          "traceId": "a40feefd-2e69-42fc-9576-8b60aa448caf",
+          "workload": "extraction",
+          "provider": "ollama",
+          "model": "qwen3.5:9b-q4_K_M-jonas-16k",
+          "servedModel": "qwen3.5:9b-q4_K_M-jonas-16k",
+          "dataBoundary": "local",
+          "promptVersion": "offer-extract@2026-11-03.4",
+          "attempts": 1,
+          "outcome": "ok",
+          "latencyMs": 100908,
+          "usage": {
+            "inputTokens": 1682,
+            "outputTokens": 1377,
+            "cachedInputTokens": 0
+          },
+          "costUsd": "0",
+          "fallbackFrom": null
+        }
+      ]
+    },
+    {
+      "file": "elmat-katalog.csv",
+      "outcome": "needs_review",
+      "items": 7,
+      "mismatches": [],
+      "ms": 92724,
+      "rows": 8,
+      "chunks": 1,
+      "proposedItems": 7,
+      "acceptedItems": 7,
+      "itemsMethod": "model",
+      "tableMapper": null,
+      "tableMappings": null,
+      "parseMs": 3,
+      "llmMs": 92713,
+      "offerMs": 4601,
+      "itemsMs": 88113,
+      "validationMs": 6,
+      "ai": {
+        "calls": 2,
+        "attempts": 2,
+        "inputTokens": 2262,
+        "cachedInputTokens": 0,
+        "outputTokens": 1220,
+        "latencyMs": 92713,
+        "costUsd": "0"
+      },
+      "aiCalls": [
+        {
+          "traceId": "213298fb-f23e-454b-a4d8-1ee1975f7e5d",
+          "workload": "extraction",
+          "provider": "ollama",
+          "model": "qwen3.5:9b-q4_K_M-jonas-16k",
+          "servedModel": "qwen3.5:9b-q4_K_M-jonas-16k",
+          "dataBoundary": "local",
+          "promptVersion": "offer-extract@2026-11-03.4",
+          "attempts": 1,
+          "outcome": "ok",
+          "latencyMs": 4600,
+          "usage": {
+            "inputTokens": 1057,
+            "outputTokens": 68,
+            "cachedInputTokens": 0
+          },
+          "costUsd": "0",
+          "fallbackFrom": null
+        },
+        {
+          "traceId": "2c878792-3dc3-4687-9a2d-806e1775fe26",
+          "workload": "extraction",
+          "provider": "ollama",
+          "model": "qwen3.5:9b-q4_K_M-jonas-16k",
+          "servedModel": "qwen3.5:9b-q4_K_M-jonas-16k",
+          "dataBoundary": "local",
+          "promptVersion": "offer-extract@2026-11-03.4",
+          "attempts": 1,
+          "outcome": "ok",
+          "latencyMs": 88113,
+          "usage": {
+            "inputTokens": 1205,
+            "outputTokens": 1152,
+            "cachedInputTokens": 0
+          },
+          "costUsd": "0",
+          "fallbackFrom": null
+        }
+      ]
+    },
+    {
+      "file": "sken-nabidka.pdf",
+      "outcome": "ocr_required",
+      "mismatches": [],
+      "ms": 8
+    },
+    {
+      "file": "poskozeny.pdf",
+      "outcome": "invalid_file",
+      "mismatches": [],
+      "ms": 0
+    }
+  ]
+}
