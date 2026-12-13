@@ -4,7 +4,7 @@
 import type { BaseUnit } from "../../server/pipeline/units.ts";
 import { CALCULATION_POLICY, standardScenarios } from "./engine.ts";
 import { SOLVER_VERSION } from "./solver.ts";
-import type { Charge, Currency, EngineInput, MatchState, OfferLine, Provenance, SupplierOffer, Term } from "./terms.ts";
+import type { Charge, ComparisonResult, Currency, EngineInput, MatchState, OfferLine, Provenance, SupplierOffer, Term } from "./terms.ts";
 
 type ChargeSpec = string | { amount: string; vat: "excl" | "incl"; vatRate?: string } | null | "?";
 export interface CaseLine {
@@ -95,4 +95,60 @@ export function caseInput(c: Case): EngineInput {
     scenarios: standardScenarios(payload, c.extraExcluded ?? []),
     solver: { timeLimitMs: 5000, nodeLimit: 5_000_000, maxAlternatives: 5, version: SOLVER_VERSION },
   };
+}
+
+const offerLineOf = (key: string) => key.split("|")[1];
+
+/** Checks only the keys a case states. Returns a list of mismatches (empty = pass). */
+export function check(c: Case, result: ComparisonResult): string[] {
+  const errors: string[] = [];
+  const eq = (path: string, actual: unknown, expected: unknown) => {
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) errors.push(`${c.id} ${path}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+  };
+  const exp = c.expected as Record<string, Record<string, Record<string, unknown> | null>>;
+  for (const [lineId, e] of Object.entries(exp.lines ?? {})) {
+    const line = result.lines.find((l) => l.requestLineId === lineId)!;
+    if (!e) continue;
+    if ("lowest" in e) eq(`lines.${lineId}.lowest`, line.lowest.state, e.lowest);
+    if ("lowestTotal" in e) eq(`lines.${lineId}.lowestTotal`, "total" in line.lowest ? line.lowest.total : null, e.lowestTotal);
+    if ("lowestOffers" in e) eq(`lines.${lineId}.lowestOffers`, "optionKeys" in line.lowest ? line.lowest.optionKeys.map(offerLineOf).sort() : [], e.lowestOffers);
+    if ("lowestUnitPrice" in e) eq(`lines.${lineId}.lowestUnitPrice`, line.lowestUnitPrice.map(offerLineOf).sort(), e.lowestUnitPrice);
+    for (const [ol, total] of Object.entries((e.options ?? {}) as Record<string, string>)) {
+      const o = line.options.find((x) => x.offerLineId === ol);
+      eq(`lines.${lineId}.options.${ol}`, o?.total.state === "known" ? o.total.value : o?.total.state ?? "absent", total);
+    }
+    for (const [ol, q] of Object.entries((e.quantities ?? {}) as Record<string, string>)) eq(`lines.${lineId}.quantities.${ol}`, line.options.find((x) => x.offerLineId === ol)?.quantity, q);
+    for (const [ol, codes] of Object.entries((e.excluded ?? {}) as Record<string, string[]>))
+      eq(`lines.${lineId}.excluded.${ol}`, [...new Set(line.excluded.find((x) => x.offerLineId === ol)?.reasons.map((r) => r.code) ?? [])], codes);
+    if ("unknownTotals" in e) eq(`lines.${lineId}.unknownTotals`, line.options.filter((o) => o.total.state === "unknown").map((o) => o.offerLineId).sort(), e.unknownTotals);
+  }
+  for (const [id, e] of Object.entries(exp.scenarios ?? {})) {
+    const s = result.scenarios.find((x) => x.id === id);
+    if (!s) { errors.push(`${c.id} scenario ${id} missing`); continue; }
+    if (!e) continue;
+    if ("status" in e) eq(`scenarios.${id}.status`, s.status, e.status);
+    if ("verification" in e) eq(`scenarios.${id}.verification`, s.verification, e.verification);
+    if ("total" in e) eq(`scenarios.${id}.total`, s.totals?.total ?? null, e.total);
+    for (const part of ["goods", "delivery", "fees"] as const) if (part in e) eq(`scenarios.${id}.${part}`, s.totals?.[part] ?? null, e[part]);
+    if ("allocation" in e) eq(`scenarios.${id}.allocation`, Object.fromEntries(s.allocation.map((a) => [a.requestLineId, offerLineOf(a.optionKey)])), e.allocation);
+    if ("alternatives" in e) eq(`scenarios.${id}.alternatives`, s.solver.alternatives.length, e.alternatives);
+    if ("optimistic" in e) eq(`scenarios.${id}.optimistic`, s.optimistic?.total ?? null, e.optimistic);
+    if ("unboundedOptions" in e) eq(`scenarios.${id}.unboundedOptions`, s.unboundedOptions, e.unboundedOptions);
+    if ("conditions" in e) eq(`scenarios.${id}.conditions`, [...new Set(s.conditions.map((m) => m.code))], e.conditions);
+  }
+  for (const [offerId, e] of Object.entries(exp.suppliers ?? {})) {
+    const s = result.suppliers.find((x) => x.offerId === offerId)!;
+    if (!e) continue;
+    if ("category" in e) eq(`suppliers.${offerId}.category`, s.category, e.category);
+    if ("total" in e) eq(`suppliers.${offerId}.total`, s.total.state === "known" ? s.total.value : null, e.total);
+    if ("knownTotal" in e) eq(`suppliers.${offerId}.knownTotal`, s.knownTotal, e.knownTotal);
+    if ("rank" in e) eq(`suppliers.${offerId}.rank`, s.rank, e.rank);
+    if ("missingLines" in e) eq(`suppliers.${offerId}.missingLines`, s.missingLineIds, e.missingLines);
+  }
+  for (const [baseline, e] of Object.entries(exp.savings ?? {})) {
+    const s = result.savings.find((x) => x.baseline === baseline)!;
+    if (e === null) { eq(`savings.${baseline}.available`, s.available, false); continue; }
+    eq(`savings.${baseline}`, { absolute: s.absolute, percent: s.percent }, e);
+  }
+  return errors;
 }

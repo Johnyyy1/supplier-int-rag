@@ -13,7 +13,8 @@ const projectId = process.env.E2E_PROJECT;
 if (!projectId) throw new Error("E2E_PROJECT is required");
 const shots = process.env.E2E_SCREENSHOTS;
 const browser = await chromium.launch({ channel: "chrome" });
-const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "cs-CZ", acceptDownloads: true });
+const auth = process.env.E2E_AUTH_USERNAME ? { httpCredentials: { username: process.env.E2E_AUTH_USERNAME, password: process.env.E2E_AUTH_PASSWORD ?? "" } } : {};
+const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "cs-CZ", acceptDownloads: true, ...auth });
 const page = await context.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
@@ -124,7 +125,7 @@ try {
   });
 
   await step("mobile layout has no page-level horizontal overflow", async () => {
-    const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "cs-CZ", isMobile: true, hasTouch: true });
+    const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "cs-CZ", isMobile: true, hasTouch: true, ...auth });
     const m = await mobile.newPage();
     m.on("pageerror", (e) => errors.push(e.message));
     await m.goto(page.url());

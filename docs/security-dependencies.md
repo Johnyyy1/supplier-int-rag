@@ -1,12 +1,21 @@
 # Dependency audit
 
-Status as of 2026-12-13 (`npm audit`, branch `feat/m2-product-intelligence`): **10 moderate, 0 high, 0 critical.** None of the vulnerable code paths is reachable from the application. Re-check when any of these packages changes.
+Status as of 2026-12-13 (`npm audit`, branch `feat/m2.1-procurement-engine`): **10 moderate, 0 high, 0 critical** (production dependencies alone: 6 moderate). None of the vulnerable code paths is reachable from the application. Re-check when any of these packages changes.
+
+M2.1 adds an XLSX **export** written with exceljs, which changes the earlier "read-only" assumption. The actual write path was traced in `node_modules/exceljs` 4.4.0: `Workbook.xlsx.writeBuffer()` → `lib/xlsx/xlsx.js` `write()` → `lib/utils/zip-stream.js` `ZipWriter`, which uses **JSZip 3.10.2**. `archiver` is required only by `lib/stream/xlsx/workbook-writer.js` (the streaming `WorkbookWriter`), which the app never imports. The export writes no conditional formatting, so exceljs' only `uuid` call (`cf-rule-ext-xform.js`, `v4()` without a buffer) is not reached either.
 
 | Advisory | Comes in through | Vulnerable path | Do we reach it? |
 | --- | --- | --- | --- |
-| [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g): `glob` ignore pattern bypass when `root`/`cwd` contains braces | `exceljs` → `archiver` → `archiver-utils`, `zip-stream` | `archiver.glob()` / `directory()` while *writing* zip files | **No.** `archiver` is required only by exceljs' streaming `WorkbookWriter`. The app only *reads* XLSX (`src/server/pipeline/parse/xlsx.ts`, `workbook.xlsx.load`). The comparison export is CSV built in the browser (`src/lib/domain/export.ts`). Nothing calls `glob` with a user-controlled root. |
-| [GHSA-w5hq-g745-h8pq](https://github.com/advisories/GHSA-w5hq-g745-h8pq): `uuid` missing bounds check in v3/v5/v6 when `buf` is passed | `exceljs` → `uuid` | `v3`/`v5`/`v6` with a `buf` argument | **No.** exceljs calls only `uuidv4()` without a buffer, in conditional-formatting writing. |
-| [GHSA-67mh-4wv8-2f99](https://github.com/advisories/GHSA-67mh-4wv8-2f99): `esbuild` dev server answers cross-origin requests | `drizzle-kit` (dev dependency) → `@esbuild-kit/*` → `esbuild` 0.18 | `esbuild serve` | **No.** drizzle-kit uses esbuild to load `drizzle.config.ts` for `npm run db:generate`; it never starts esbuild's dev server. It is a dev dependency, absent from the production build. |
+| [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g): `glob` ignore pattern bypass when `root`/`cwd` contains braces | `exceljs` → `archiver` → `archiver-utils`, `zip-stream` | `archiver.glob()` / `directory()` | **No.** Reading uses `workbook.xlsx.load`; writing (`src/server/procurement/export.ts`) uses `workbook.xlsx.writeBuffer`, i.e. JSZip. `archiver` is never loaded, and nothing calls `glob`. |
+| [GHSA-w5hq-g745-h8pq](https://github.com/advisories/GHSA-w5hq-g745-h8pq): `uuid` missing bounds check in v3/v5/v6 when `buf` is passed | `exceljs` → `uuid` | `v3`/`v5`/`v6` with a `buf` argument | **No.** exceljs calls only `uuidv4()` without a buffer, and only when writing conditional formatting, which the export does not use. |
+| [GHSA-67mh-4wv8-2f99](https://github.com/advisories/GHSA-67mh-4wv8-2f99): `esbuild` dev server answers cross-origin requests | `drizzle-kit` (dev dependency) → `@esbuild-kit/*` → `esbuild` 0.18 | `esbuild serve` | **No.** drizzle-kit uses esbuild to load `drizzle.config.ts` for `npm run db:generate`; it never starts esbuild's dev server. Absent from the production build. |
+
+## Export hardening
+
+- No formulas are written; the test asserts that no cell of any sheet is a formula.
+- Text starting with `=`, `+`, `-`, `@`, tab or CR is prefixed with `'` (OWASP formula-injection guidance), because supplier text and request names are untrusted and users re-save XLSX as CSV.
+- Amounts are written as numbers only when the double reads back to the identical decimal; otherwise as text. `export.test.ts` reads every amount of every dataset case back.
+- The download is `attachment`, `nosniff`, `private, no-store`, behind the same auth and workspace check as the API.
 
 ## Why not `npm audit fix --force`
 
@@ -14,7 +23,8 @@ npm's proposed fixes are downgrades across a major version: `exceljs` 4.4.0 → 
 
 ## What would change this assessment
 
-- Any XLSX **export** written with exceljs (the M2.1 export plan). Then either generate XLSX without `WorkbookWriter`'s archiver path or pin a patched `archiver`/`glob` through `overrides` and test the output.
+- Switching the export to exceljs' streaming `WorkbookWriter` (that loads `archiver`). Then pin patched `archiver`/`glob` through `overrides` and test the output, or keep the buffered writer.
+- Writing conditional formatting with exceljs (reaches `uuid`, still only `v4()` without a buffer).
 - Running `drizzle-kit studio` or any esbuild server on a shared network.
 - A new exceljs or drizzle-kit release that drops these transitive versions: upgrade then.
 

@@ -6,10 +6,26 @@ pgvector is required, not optional: there is no in-memory fallback. Without the 
 
 ## Local setup
 
+Compatibility: PostgreSQL 15 + pgvector 0.8.6 (`pgvector/pgvector:0.8.6-pg15`, pinned in `docker-compose.yml`), `pg_trgm` from contrib. CI uses the same image.
+
 ```sh
-docker compose up -d postgres    # pgvector/pgvector:0.8.6-pg15 on 127.0.0.1:54329, credentials only for local use
+npm run db:up                    # docker compose up -d --wait postgres; 127.0.0.1:54329, credentials only for local use
 DATABASE_URL=postgresql://si:si-local-only@127.0.0.1:54329/supplier_intelligence npm run db:migrate
+DATABASE_URL=… npm run db:check  # read-only: server version, extensions, applied migrations, problems (JSON)
+npm run db:down                  # docker compose stop postgres; data stays in the named volume
 ```
+
+Data persists in the named volume `supplier-intelligence_pgdata`. `docker compose down` keeps it; only `docker compose down -v` deletes it.
+
+### Backup and restore
+
+```sh
+docker compose exec -T postgres pg_dump -U si -Fc <db> > backup.dump
+docker compose exec -T postgres createdb -U si <new_db>
+docker compose exec -T postgres pg_restore -U si -d <new_db> --no-owner < backup.dump
+```
+
+Verified 2026-12-13 on the disposable `si_e2e`: restored into a scratch database, row counts of procurement, review and matching tables and an md5 over stored comparison results were identical; the scratch database was dropped. Restore into a **new** database and switch `DATABASE_URL`; never restore over a live one. For the Homebrew server use the same commands without `docker compose exec -T postgres`.
 
 On an existing Homebrew PostgreSQL install pgvector for that server version (`brew install pgvector`, then restart). Managed hosts (RDS, Cloud SQL, Azure, Supabase, Neon) offer `vector` as an allow-listed extension. Check this for the chosen host before deploying.
 
@@ -21,13 +37,15 @@ On an existing Homebrew PostgreSQL install pgvector for that server version (`br
 | 0001–0003 | From `2307b7c`, verbatim (some databases already have them): review events, matching runs and events | `0001_review.down.sql`, `0003_matching.down.sql` |
 | 0004 | `pg_trgm`; canonical `products`, `supplier_products` (identity key, normalized attributes, versioned representation), `match_candidates`, `match_decisions`; matching queue columns `run_after`, `locked_at`, `locked_by`, `last_error`, `cursor` | `0004_m2_product_identity.down.sql` |
 | 0005 | `vector`; `product_embeddings` keyed by (supplier product, model key), with a `CHECK` that the vector has the declared dimensions | `0005_pgvector_embeddings.down.sql` |
+| 0006 | M2.1: `procurement_requests`, `procurement_request_versions`, `offer_terms`, `procurement_comparisons` (additive; see [procurement.md](procurement.md)) | `0006_m21_procurement.down.sql` |
 
-Rollbacks run newest first and are tested to return the schema to 0003 (`src/server/db/migrations.test.ts`). They drop M2 data: back up first.
+Rollbacks run newest first and are tested to return the schema to 0005 and then 0003 (`src/server/db/migrations.test.ts`). They drop M2/M2.1 data: back up first.
 
 ### Verified upgrade paths (2026-12-13)
 
 - **Fresh database → 0005:** in CI and in `migrations.test.ts`.
 - **M1-only database (0000) with data → 0005:** same schema as a fresh install; the M1 rows are unchanged (md5 per table) and re-running is a no-op (`migrations.test.ts`).
+- **M2 database (0005) with matching data → 0006:** all M2 tables unchanged (md5 per table), procurement tables empty (`migrations.test.ts`).
 - **Copy of the local development database (has 0000–0003) → 0005:** restored from `pg_dump` into an isolated server. 11 tables are byte-identical to the original and `matching_runs` keeps its original columns; the schema afterwards equals a fresh install. The real development database was not migrated.
 
 ## Embeddings
@@ -39,4 +57,16 @@ Rollbacks run newest first and are tested to return the schema to 0003 (`src/ser
 
 ## Tests use their own databases
 
-Integration tests (`TEST_DATABASE_URL`) and the matching evaluation (`EVAL_DATABASE_URL`) **truncate** their database. Point them only at disposable databases, never at one with real data. `migrations.test.ts` creates and drops `si_mig_*` databases on the test server.
+Integration tests (`TEST_DATABASE_URL`), the matching evaluation (`EVAL_DATABASE_URL`) and the procurement browser seed (`e2e/seed-procurement.ts`) **truncate** their database. They refuse to run unless the database carries the marker `COMMENT ON DATABASE … IS 'si:disposable'` (`src/server/db/disposable.ts`); a database with real data is never marked. `npm run db:test:create` creates, marks and migrates `si_test`, `si_eval` and `si_e2e` on the Docker server (`DB_ADMIN_URL` to override). CI marks its database the same way. `migrations.test.ts` creates and drops `si_mig_*` databases, only on a server whose test database is marked.
+
+### Inventory of the local Docker server (2026-12-13)
+
+| Database | Purpose | Marked disposable |
+| --- | --- | --- |
+| `supplier_intelligence` | default dev database of the compose file | no |
+| `si_test`, `si_eval` | integration tests, matching evaluation | yes |
+| `si_e2e` | procurement browser check (created in the M2.1 cycle) | yes |
+| `si_ci`, `si_ui`, `si_fresh03`, `si_fresh_all` | leftovers of earlier verification cycles (CI rehearsal, UI checks, fresh-install checks) | no |
+| `si_localcopy` | restored copy of the real development data from the M2 upgrade check | no; **contains real data, delete when no longer needed** |
+
+The leftovers were not created in this cycle and were left untouched. The real development database is the Homebrew PostgreSQL 15.20 `supplier_intelligence` on the default port (no pgvector, migrations 0000–0003); it was only read, never migrated. The Homebrew server also hosts older `supplier_intelligence_test`, `_m15_test` and `_m2_test` databases.

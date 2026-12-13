@@ -78,6 +78,9 @@ jobs:
         env:
           EVAL_DATABASE_URL: ${{ env.PG }}/si_eval
 
+      - name: Procurement evaluation (synthetic, hand-computed; any failed check fails)
+        run: node eval/procurement/run.ts --out "$RUNNER_TEMP/procurement.json"
+
       - name: Build
         run: npm run build
         env:
@@ -95,6 +98,9 @@ jobs:
           npx next start -p 3123 > "$RUNNER_TEMP/server.log" 2>&1 &
           timeout 60 bash -c 'until curl -sf -o /dev/null -u ci:ci-password-not-secret localhost:3123/dashboard; do sleep 1; done'
           npm run test:e2e || { tail -50 "$RUNNER_TEMP/server.log"; exit 1; }
+          # Procurement workflow on a seeded disposable database (truncates si_e2e, so it runs last).
+          PROJECT=$(node e2e/seed-procurement.ts | node -e 'let s="";process.stdin.on("data",(d)=>s+=d).on("end",()=>console.log(JSON.parse(s).projectId))')
+          E2E_PROJECT=$PROJECT node e2e/procurement.mjs || { tail -50 "$RUNNER_TEMP/server.log"; exit 1; }
 
       - name: Dependency audit (high and critical fail; moderate tracked in docs/security-dependencies.md)
         run: npm audit --audit-level=high
