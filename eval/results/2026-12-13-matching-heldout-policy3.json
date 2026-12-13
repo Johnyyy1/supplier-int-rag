@@ -1,0 +1,288 @@
+{
+  "split": "heldout",
+  "date": "2026-12-13T17:12:28.151Z",
+  "policy": "identity@2026-12-13.3",
+  "dataset": "eval/matching/heldout.json",
+  "environment": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "node": "v24.15.0"
+  },
+  "note": "Small synthetic dataset: differences of one or two lines are within noise. Latency is a local development measurement.",
+  "results": [
+    {
+      "config": "deterministic",
+      "channels": [
+        "identifier"
+      ],
+      "embeddingModel": null,
+      "lines": 28,
+      "linesWithPartner": 16,
+      "pairs": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 9,
+        "tn": 250
+      },
+      "pairPrecision": 1,
+      "pairRecall": 0.182,
+      "falsePositiveRate": 0,
+      "falseNegativeRate": 0.818,
+      "recallAt1": 0.5,
+      "recallAt5": 0.5,
+      "recallAt10": 0.5,
+      "autoLinked": 4,
+      "autoLinkPrecision": 1,
+      "humanReviewRate": 0.214,
+      "statuses": {
+        "auto_linked": 4,
+        "pending": 6,
+        "distinct": 18,
+        "unmatched": 0
+      },
+      "latency": {
+        "matchingMsPerLine": 2.071,
+        "computeMsPerLine": 0.393,
+        "indexingMsPerLine": 0
+      },
+      "denominators": {
+        "recallAtK": 16,
+        "crossSupplierPairs": 261,
+        "goldPairs": 11,
+        "autoLinked": 4,
+        "reviewRate": 28
+      },
+      "falsePositives": [],
+      "falseNegatives": [
+        "h01~h02",
+        "h01~h25",
+        "h02~h25",
+        "h04~h05",
+        "h04~h28",
+        "h05~h28",
+        "h11~h12",
+        "h14~h15",
+        "h26~h27"
+      ],
+      "missedPairs": [
+        {
+          "pair": "h01~h02",
+          "cause": "pending_review",
+          "bestRank": 1,
+          "verdicts": [
+            "needs_review"
+          ]
+        },
+        {
+          "pair": "h01~h25",
+          "cause": "not_retrieved",
+          "bestRank": null,
+          "verdicts": []
+        },
+        {
+          "pair": "h02~h25",
+          "cause": "not_retrieved",
+          "bestRank": null,
+          "verdicts": []
+        },
+        {
+          "pair": "h04~h05",
+          "cause": "not_retrieved",
+          "bestRank": null,
+          "verdicts": []
+        },
+        {
+          "pair": "h04~h28",
+          "cause": "not_retrieved",
+          "bestRank": null,
+          "verdicts": []
+        },
+        {
+          "pair": "h05~h28",
+          "cause": "not_retrieved",
+          "bestRank": null,
+          "verdicts": []
+        },
+        {
+          "pair": "h11~h12",
+          "cause": "pending_review",
+          "bestRank": 1,
+          "verdicts": [
+            "needs_review"
+          ]
+        },
+        {
+          "pair": "h14~h15",
+          "cause": "not_retrieved",
+          "bestRank": null,
+          "verdicts": []
+        },
+        {
+          "pair": "h26~h27",
+          "cause": "not_retrieved",
+          "bestRank": null,
+          "verdicts": []
+        }
+      ],
+      "pending": [
+        "h01",
+        "h02",
+        "h04",
+        "h06",
+        "h11",
+        "h12"
+      ]
+    },
+    {
+      "config": "+lexical",
+      "channels": [
+        "identifier",
+        "lexical"
+      ],
+      "embeddingModel": null,
+      "lines": 28,
+      "linesWithPartner": 16,
+      "pairs": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 9,
+        "tn": 250
+      },
+      "pairPrecision": 1,
+      "pairRecall": 0.182,
+      "falsePositiveRate": 0,
+      "falseNegativeRate": 0.818,
+      "recallAt1": 0.75,
+      "recallAt5": 1,
+      "recallAt10": 1,
+      "autoLinked": 4,
+      "autoLinkPrecision": 1,
+      "humanReviewRate": 0.5,
+      "statuses": {
+        "auto_linked": 4,
+        "pending": 14,
+        "distinct": 10,
+        "unmatched": 0
+      },
+      "latency": {
+        "matchingMsPerLine": 1.929,
+        "computeMsPerLine": 0.75,
+        "indexingMsPerLine": 0
+      },
+      "denominators": {
+        "recallAtK": 16,
+        "crossSupplierPairs": 261,
+        "goldPairs": 11,
+        "autoLinked": 4,
+        "reviewRate": 28
+      },
+      "falsePositives": [],
+      "falseNegatives": [
+        "h01~h02",
+        "h01~h25",
+        "h02~h25",
+        "h04~h05",
+        "h04~h28",
+        "h05~h28",
+        "h11~h12",
+        "h14~h15",
+        "h26~h27"
+      ],
+      "missedPairs": [
+        {
+          "pair": "h01~h02",
+          "cause": "pending_review",
+          "bestRank": 1,
+          "verdicts": [
+            "needs_review"
+          ]
+        },
+        {
+          "pair": "h01~h25",
+          "cause": "pending_review",
+          "bestRank": 1,
+          "verdicts": [
+            "needs_review"
+          ]
+        },
+        {
+          "pair": "h02~h25",
+          "cause": "pending_review",
+          "bestRank": 2,
+          "verdicts": [
+            "needs_review"
+          ]
+        },
+        {
+          "pair": "h04~h05",
+          "cause": "pending_review",
+          "bestRank": 3,
+          "verdicts": [
+            "needs_review"
+          ]
+        },
+        {
+          "pair": "h04~h28",
+          "cause": "pending_review",
+          "bestRank": 1,
+          "verdicts": [
+            "needs_review"
+          ]
+        },
+        {
+          "pair": "h05~h28",
+          "cause": "pending_review",
+          "bestRank": 2,
+          "verdicts": [
+            "needs_review"
+          ]
+        },
+        {
+          "pair": "h11~h12",
+          "cause": "pending_review",
+          "bestRank": 1,
+          "verdicts": [
+            "needs_review"
+          ]
+        },
+        {
+          "pair": "h14~h15",
+          "cause": "pending_review",
+          "bestRank": 2,
+          "verdicts": [
+            "needs_review"
+          ]
+        },
+        {
+          "pair": "h26~h27",
+          "cause": "pending_review",
+          "bestRank": 1,
+          "verdicts": [
+            "needs_review"
+          ]
+        }
+      ],
+      "pending": [
+        "h01",
+        "h02",
+        "h04",
+        "h05",
+        "h06",
+        "h11",
+        "h12",
+        "h13",
+        "h14",
+        "h15",
+        "h25",
+        "h26",
+        "h27",
+        "h28"
+      ]
+    },
+    {
+      "config": "+lexical+semantic",
+      "skipped": "AI_EMBEDDINGS_* not configured"
+    }
+  ]
+}
