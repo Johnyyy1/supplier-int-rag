@@ -1,0 +1,185 @@
+{
+  "split": "dev",
+  "date": "2026-12-13T14:34:43.159Z",
+  "policy": "identity@2026-12-13.2",
+  "dataset": "eval/matching/dev.json",
+  "environment": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "node": "v24.15.0"
+  },
+  "note": "Small synthetic dataset: differences of one or two lines are within noise. Latency is a local development measurement.",
+  "results": [
+    {
+      "config": "deterministic",
+      "channels": [
+        "identifier"
+      ],
+      "embeddingModel": null,
+      "lines": 30,
+      "linesWithPartner": 16,
+      "pairs": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 7,
+        "tn": 288
+      },
+      "pairPrecision": 1,
+      "pairRecall": 0.364,
+      "falsePositiveRate": 0,
+      "falseNegativeRate": 0.636,
+      "recallAt1": 0.625,
+      "recallAt5": 0.688,
+      "recallAt10": 0.688,
+      "autoLinked": 8,
+      "autoLinkPrecision": 1,
+      "humanReviewRate": 0.167,
+      "statuses": {
+        "auto_linked": 8,
+        "pending": 5,
+        "distinct": 17,
+        "unmatched": 0
+      },
+      "latency": {
+        "matchingMsPerLine": 2.167,
+        "computeMsPerLine": 0.367,
+        "indexingMsPerLine": 0
+      },
+      "falsePositives": [],
+      "falseNegatives": [
+        "d01~d03",
+        "d01~d30",
+        "d02~d03",
+        "d02~d30",
+        "d06~d07",
+        "d13~d14",
+        "d16~d17"
+      ],
+      "pending": [
+        "d06",
+        "d08",
+        "d13",
+        "d14",
+        "d30"
+      ]
+    },
+    {
+      "config": "+lexical",
+      "channels": [
+        "identifier",
+        "lexical"
+      ],
+      "embeddingModel": null,
+      "lines": 30,
+      "linesWithPartner": 16,
+      "pairs": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 7,
+        "tn": 288
+      },
+      "pairPrecision": 1,
+      "pairRecall": 0.364,
+      "falsePositiveRate": 0,
+      "falseNegativeRate": 0.636,
+      "recallAt1": 0.813,
+      "recallAt5": 1,
+      "recallAt10": 1,
+      "autoLinked": 8,
+      "autoLinkPrecision": 1,
+      "humanReviewRate": 0.3,
+      "statuses": {
+        "auto_linked": 8,
+        "pending": 9,
+        "distinct": 13,
+        "unmatched": 0
+      },
+      "latency": {
+        "matchingMsPerLine": 1.7,
+        "computeMsPerLine": 0.733,
+        "indexingMsPerLine": 0
+      },
+      "falsePositives": [],
+      "falseNegatives": [
+        "d01~d03",
+        "d01~d30",
+        "d02~d03",
+        "d02~d30",
+        "d06~d07",
+        "d13~d14",
+        "d16~d17"
+      ],
+      "pending": [
+        "d03",
+        "d06",
+        "d07",
+        "d08",
+        "d13",
+        "d14",
+        "d16",
+        "d17",
+        "d30"
+      ]
+    },
+    {
+      "config": "+lexical+semantic",
+      "channels": [
+        "identifier",
+        "lexical",
+        "semantic"
+      ],
+      "embeddingModel": "ollama:qwen3-embedding:0.6b:1024",
+      "lines": 30,
+      "linesWithPartner": 16,
+      "pairs": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 7,
+        "tn": 288
+      },
+      "pairPrecision": 1,
+      "pairRecall": 0.364,
+      "falsePositiveRate": 0,
+      "falseNegativeRate": 0.636,
+      "recallAt1": 0.75,
+      "recallAt5": 1,
+      "recallAt10": 1,
+      "autoLinked": 8,
+      "autoLinkPrecision": 1,
+      "humanReviewRate": 0.3,
+      "statuses": {
+        "auto_linked": 8,
+        "pending": 9,
+        "distinct": 13,
+        "unmatched": 0
+      },
+      "latency": {
+        "matchingMsPerLine": 34.133,
+        "computeMsPerLine": 3.967,
+        "indexingMsPerLine": 29.033
+      },
+      "falsePositives": [],
+      "falseNegatives": [
+        "d01~d03",
+        "d01~d30",
+        "d02~d03",
+        "d02~d30",
+        "d06~d07",
+        "d13~d14",
+        "d16~d17"
+      ],
+      "pending": [
+        "d03",
+        "d06",
+        "d07",
+        "d08",
+        "d13",
+        "d14",
+        "d16",
+        "d17",
+        "d30"
+      ]
+    }
+  ]
+}
