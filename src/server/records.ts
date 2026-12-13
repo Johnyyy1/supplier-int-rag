@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
-import { getDb, schema } from "./db/client.ts";
+import { applicableEvents, fieldBasis, reviewedRecord, type ReviewEvent } from "../lib/review.ts";
+import { getDb, pgCode, schema } from "./db/client.ts";
 import { LIMITS } from "./pipeline/parse/limits.ts";
 import { checkSignature } from "./pipeline/parse/signature.ts";
 import type { DocumentFormat } from "./pipeline/types.ts";
@@ -13,7 +14,10 @@ import { storageFromEnv, storageKey, type ObjectStorage } from "./storage.ts";
  */
 
 const { projects, suppliers, documents, documentVersions: versions, processingJobs: jobs, extractionRuns: runs } = schema;
-const { extractedOffers: offers, extractedLineItems: items } = schema;
+const { extractedOffers: offers, extractedLineItems: items, reviewEvents } = schema;
+
+/** Plain reads only. Writers pass their transaction so they see their own state; nothing here locks. */
+type Reader = Pick<ReturnType<typeof getDb>, "select">;
 
 export class RequestError extends Error {
   status: number;
@@ -119,11 +123,11 @@ export async function getProject(workspaceId: string, projectId: string) {
   return {
     project,
     documents: docs,
-    offers: projectOffers.map((offer) => ({
-      ...offer,
-      documentId: docs.find((d) => d.currentRunId === offer.runId)?.id ?? null,
-      supplierName: docs.find((d) => d.currentRunId === offer.runId)?.supplierName ?? null,
-    })),
+    offers: projectOffers.map((offer) => {
+      const doc = docs.find((d) => d.currentRunId === offer.runId);
+      // Review state, not the extraction flag, decides whether an offer is approved.
+      return { ...offer, reviewStatus: doc?.status === "completed" ? ("ok" as const) : ("needs_review" as const), reviewCount: doc?.reviewCount ?? offer.reviewCount, documentId: doc?.id ?? null, supplierName: doc?.supplierName ?? null };
+    }),
   };
 }
 
@@ -222,9 +226,9 @@ export async function createUpload(
 }
 
 /** Latest version of each document, with item counts from its current run. */
-export async function listDocuments(workspaceId: string, filter: { projectId?: string; documentId?: string } = {}) {
+export async function listDocuments(workspaceId: string, filter: { projectId?: string; documentId?: string } = {}, db: Reader = getDb()) {
   const latest = sql`${versions.version} = (select max(v2.version) from ${versions} v2 where v2.document_id = ${documents.id})`;
-  return getDb()
+  const docs = await db
     .select({
       id: documents.id,
       filename: documents.filename,
@@ -257,12 +261,55 @@ export async function listDocuments(workspaceId: string, filter: { projectId?: s
       ),
     )
     .orderBy(desc(documents.createdAt));
+  const review = await reviewOverlay(db, workspaceId, docs.map((d) => ({ versionId: d.versionId, runId: d.currentRunId })));
+  // Extraction alone never completes a document: it is complete when every record is approved.
+  return docs.map((doc) => {
+    const state = review.get(doc.versionId);
+    if (!state?.records.length || !["completed", "needs_review"].includes(doc.status)) return doc;
+    const pending = state.records.filter((r) => r.target !== "offer" && !r.approved).length;
+    const approved = state.records.length > 1 && state.records.every((r) => r.approved);
+    return { ...doc, reviewCount: pending, status: approved ? ("completed" as const) : ("needs_review" as const) };
+  });
 }
 
-export async function getDocumentDetail(workspaceId: string, documentId: string) {
+/**
+ * Review decisions for the current run of each version. Decisions made on
+ * earlier runs carry over field by field while their basis (machine value,
+ * source text, cited cell) is unchanged; others are reported as superseded.
+ */
+export async function reviewOverlay(db: Reader, workspaceId: string, rows: { versionId: string; runId: string | null }[]) {
+  const result = new Map<string, { records: ReturnType<typeof reviewedRecord>[]; history: (ReviewEvent & { sequence: number; id: string })[]; superseded: ReviewEvent[]; revision: number; offer: typeof offers.$inferSelect; items: (typeof items.$inferSelect)[] }>();
+  const current = rows.filter((r): r is { versionId: string; runId: string } => !!r.runId);
+  if (!current.length) return result;
+  const events = await db.select().from(reviewEvents)
+    .where(and(eq(reviewEvents.workspaceId, workspaceId), inArray(reviewEvents.documentVersionId, current.map((r) => r.versionId))))
+    .orderBy(asc(reviewEvents.sequence));
+  const runIds = [...new Set([...current.map((r) => r.runId), ...events.map((e) => e.runId)])];
+  const runOffers = await db.select().from(offers).where(and(eq(offers.workspaceId, workspaceId), inArray(offers.runId, runIds)));
+  const runItems = runOffers.length
+    ? await db.select().from(items).where(and(eq(items.workspaceId, workspaceId), inArray(items.offerId, runOffers.map((o) => o.id)))).orderBy(asc(items.position))
+    : [];
+  const machine = (runId: string, target: string): Record<string, unknown> | undefined => {
+    const offer = runOffers.find((o) => o.runId === runId);
+    if (!offer) return undefined;
+    return target === "offer" ? offer : runItems.find((i) => i.offerId === offer.id && i.sourceRowId === target);
+  };
+  for (const { versionId, runId } of current) {
+    const offer = runOffers.find((o) => o.runId === runId);
+    if (!offer) continue;
+    const history = events.filter((e) => e.documentVersionId === versionId)
+      .map((e) => ({ ...e, basis: e.runId === runId ? null : fieldBasis(machine(e.runId, e.target), e.field) }));
+    const { applied, superseded } = applicableEvents(history, runId, (target) => machine(runId, target));
+    const lines = runItems.filter((i) => i.offerId === offer.id);
+    const records = [reviewedRecord("offer", offer, applied, superseded), ...lines.map((item) => reviewedRecord(item.sourceRowId, item, applied, superseded))];
+    result.set(versionId, { records, history, superseded, revision: history.length, offer, items: lines });
+  }
+  return result;
+}
+
+export async function getDocumentDetail(workspaceId: string, documentId: string, db: Reader = getDb()) {
   if (!isUuid(documentId)) return null;
-  const db = getDb();
-  const [doc] = await listDocuments(workspaceId, { documentId });
+  const [doc] = await listDocuments(workspaceId, { documentId }, db);
   if (!doc) return null;
   // Storage key and hash stay server-side.
   const [version] = await db
@@ -311,7 +358,18 @@ export async function getDocumentDetail(workspaceId: string, documentId: string)
   const lineItems = offer
     ? await db.select().from(items).where(and(eq(items.workspaceId, workspaceId), eq(items.offerId, offer.id))).orderBy(asc(items.position))
     : [];
-  return { document: doc, version, runs: runList, activeJob: activeJob ?? null, offer: offer ?? null, items: lineItems };
+  const review = (await reviewOverlay(db, workspaceId, [{ versionId: version.id, runId: version.currentRunId }])).get(version.id);
+  return {
+    document: doc,
+    version: { ...version, status: doc.status },
+    runs: runList,
+    activeJob: activeJob ?? null,
+    offer: offer ?? null,
+    items: lineItems,
+    reviewed: review?.records ?? [],
+    reviewHistory: review?.history ?? [],
+    reviewRevision: review?.revision ?? 0,
+  };
 }
 
 /**
@@ -332,7 +390,7 @@ export async function reprocessDocument(workspaceId: string, documentId: string)
         .where(eq(versions.id, detail.version.id));
     });
   } catch (error) {
-    if ((error as { code?: string }).code === "23505") throw new RequestError(409, "Dokument se už zpracovává.");
+    if (pgCode(error) === "23505") throw new RequestError(409, "Dokument se už zpracovává.");
     throw error;
   }
 }
