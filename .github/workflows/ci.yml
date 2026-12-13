@@ -53,7 +53,8 @@ jobs:
 
       - name: Create isolated databases
         run: |
-          for db in si_test si_eval si_e2e; do psql "$PG/postgres" -qc "create database $db"; done
+          # Tests and evals truncate their database and refuse one without this mark (src/server/db/disposable.ts).
+          for db in si_test si_eval si_e2e; do psql "$PG/postgres" -qc "create database $db" -c "comment on database $db is 'si:disposable'"; done
       - name: Migrate (fails fast if pg_trgm, unaccent or vector is missing)
         run: |
           DATABASE_URL=$PG/si_test npm run db:migrate

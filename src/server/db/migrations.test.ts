@@ -12,6 +12,8 @@ import postgres from "postgres";
 
 const url = process.env.TEST_DATABASE_URL;
 const skip = !url && "TEST_DATABASE_URL not set";
+// Creates its own si_mig_* databases, but only on a server whose test database is marked disposable.
+if (url) await (await import("./disposable.ts")).assertDisposable(url);
 const created: string[] = [];
 const temps: string[] = [];
 

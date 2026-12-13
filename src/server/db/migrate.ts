@@ -28,6 +28,16 @@ async function main() {
   const sql = postgres(url, { max: 1, onnotice: () => {} });
   try {
     const problems = await extensionProblems(sql);
+    if (process.argv.includes("--check")) {
+      // Read-only: server version, extension availability and applied migrations. Changes nothing.
+      const [{ version }] = await sql<{ version: string }[]>`select current_setting('server_version') as version`;
+      const extensions = await sql<{ name: string; default_version: string; installed_version: string | null }[]>`select name, default_version, installed_version from pg_available_extensions where name in ${sql(Object.keys(REQUIRED_EXTENSIONS))} order by name`;
+      const [applied] = await sql<{ count: number }[]>`select count(*)::int as count from information_schema.tables where table_schema = 'drizzle' and table_name = '__drizzle_migrations'`;
+      const migrations = applied.count ? (await sql<{ count: number }[]>`select count(*)::int as count from drizzle.__drizzle_migrations`)[0].count : 0;
+      console.log(JSON.stringify({ server: version, extensions, migrationsApplied: migrations, problems }, null, 2));
+      process.exitCode = problems.length ? 1 : 0;
+      return;
+    }
     if (problems.length) {
       console.error(`${problems.join("\n")}\nSee docs/database.md (docker compose up -d postgres gives a ready server). Nothing was migrated.`);
       process.exitCode = 1;

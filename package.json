@@ -13,6 +13,10 @@
     "worker": "node --env-file-if-exists=.env.local --max-old-space-size=1536 src/server/worker.ts",
     "db:generate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs generate",
     "db:migrate": "node --env-file-if-exists=.env.local src/server/db/migrate.ts",
+    "db:check": "node --env-file-if-exists=.env.local src/server/db/migrate.ts --check",
+    "db:up": "docker compose up -d --wait postgres",
+    "db:down": "docker compose stop postgres",
+    "db:test:create": "node src/server/db/disposable.ts",
     "eval": "node --env-file-if-exists=.env.local eval/run.ts",
     "eval:matching": "node --no-warnings eval/matching/run.ts"
   },

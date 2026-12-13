@@ -13,6 +13,7 @@ import { arch, cpus, platform } from "node:os";
 const url = process.env.EVAL_DATABASE_URL;
 if (!url) throw new Error("Set EVAL_DATABASE_URL to a disposable, migrated database (it is truncated).");
 process.env.DATABASE_URL = url;
+await (await import("../../src/server/db/disposable.ts")).assertDisposable(url);
 
 const { sql } = await import("drizzle-orm");
 const { getDb, closeDb } = await import("../../src/server/db/client.ts");
