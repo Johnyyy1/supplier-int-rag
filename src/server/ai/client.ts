@@ -70,44 +70,61 @@ const abortableSleep = (ms: number, signal?: AbortSignal) =>
     signal?.addEventListener("abort", onAbort, { once: true });
   });
 
-export function createModelClient(config: WorkloadConfig, deps: ClientDeps = {}): ModelClient {
-  if (config.workload === "embeddings") throw new ProviderError("The embedding client is part of Milestone 3; only generative workloads have a client.", "unsupported");
+export interface RetryPolicy { timeoutMs: number; maxAttempts: number }
+
+/**
+ * One provider, several attempts: a timeout per attempt, exponential backoff
+ * with full jitter (or the provider's Retry-After), no retry on non-retryable
+ * codes, and cancellation that is never retried. Shared by every workload.
+ */
+export async function withRetries<T>(
+  call: (signal: AbortSignal) => Promise<T>,
+  policy: RetryPolicy,
+  record: { attempts: number; outcome: AiCallRecord["outcome"] },
+  provider: string,
+  signal: AbortSignal | undefined,
+  deps: ClientDeps = {},
+): Promise<T> {
   const sleep = deps.sleep ?? abortableSleep;
-  const prices = deps.prices ?? DEFAULT_PRICES;
   const baseDelayMs = deps.baseDelayMs ?? 1000;
   const maxDelayMs = deps.maxDelayMs ?? 60_000;
-
-  async function attemptAll<T>(provider: ModelProvider, request: ClientRequest<T>, record: AiCallRecord): Promise<T> {
-    let lastError: ProviderError | undefined;
-    for (let attempt = 1; attempt <= config.maxAttempts; attempt++) {
-      record.attempts = attempt;
-      const timeout = AbortSignal.timeout(config.timeoutMs);
-      const signal = request.signal ? AbortSignal.any([request.signal, timeout]) : timeout;
+  let lastError: ProviderError | undefined;
+  for (let attempt = 1; attempt <= policy.maxAttempts; attempt++) {
+    record.attempts = attempt;
+    const timeout = AbortSignal.timeout(policy.timeoutMs);
+    try {
+      const result = await call(signal ? AbortSignal.any([signal, timeout]) : timeout);
+      record.outcome = "ok";
+      return result;
+    } catch (error) {
+      if (signal?.aborted) throw new ProviderError("Request cancelled", "cancelled", { provider });
+      if (timeout.aborted) lastError = new ProviderError(`${provider} timed out after ${policy.timeoutMs} ms`, "timeout", { provider });
+      else if (error instanceof ProviderError) lastError = error;
+      else throw error; // programming errors are not provider failures and must not be retried away
+      record.outcome = lastError.code;
+      if (!lastError.retryable || attempt === policy.maxAttempts) break;
+      if ((lastError.retryAfterMs ?? 0) > maxDelayMs) break;
+      const delay = lastError.retryAfterMs ?? Math.round(Math.random() * Math.min(maxDelayMs, baseDelayMs * 2 ** (attempt - 1)));
       try {
-        const result = await provider.call({ ...request, signal });
-        record.outcome = "ok";
-        record.servedModel = result.servedModel;
-        record.usage = result.usage;
-        record.costUsd = estimateCost(provider.name, provider.model, result.usage, prices);
-        return result.output;
-      } catch (error) {
-        if (request.signal?.aborted) throw new ProviderError("Request cancelled", "cancelled", { provider: provider.name });
-        if (timeout.aborted) lastError = new ProviderError(`${provider.name} timed out after ${config.timeoutMs} ms`, "timeout", { provider: provider.name });
-        else if (error instanceof ProviderError) lastError = error;
-        else throw error; // programming errors are not provider failures and must not be retried away
-        record.outcome = lastError.code;
-        if (!lastError.retryable || attempt === config.maxAttempts) break;
-        if ((lastError.retryAfterMs ?? 0) > maxDelayMs) break;
-        // Exponential backoff with full jitter, or the provider's Retry-After when it sent one.
-        const delay = lastError.retryAfterMs ?? Math.round(Math.random() * Math.min(maxDelayMs, baseDelayMs * 2 ** (attempt - 1)));
-        try {
-          await sleep(delay, request.signal);
-        } catch {
-          throw new ProviderError("Request cancelled", "cancelled", { provider: provider.name });
-        }
+        await sleep(delay, signal);
+      } catch {
+        throw new ProviderError("Request cancelled", "cancelled", { provider });
       }
     }
-    throw lastError!;
+  }
+  throw lastError!;
+}
+
+export function createModelClient(config: WorkloadConfig, deps: ClientDeps = {}): ModelClient {
+  if (config.workload === "embeddings") throw new ProviderError("Embeddings use createEmbedder (embeddings.ts), not the generative client.", "unsupported");
+  const prices = deps.prices ?? DEFAULT_PRICES;
+
+  async function attemptAll<T>(provider: ModelProvider, request: ClientRequest<T>, record: AiCallRecord): Promise<T> {
+    const result = await withRetries((signal) => provider.call({ ...request, signal }), config, record, provider.name, request.signal, deps);
+    record.servedModel = result.servedModel;
+    record.usage = result.usage;
+    record.costUsd = estimateCost(provider.name, provider.model, result.usage, prices);
+    return result.output;
   }
 
   return {

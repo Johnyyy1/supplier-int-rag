@@ -1,6 +1,9 @@
 import { mul, parseNumber } from "./numbers.ts";
 
-export type BaseUnit = "ks" | "m" | "kg" | "bal";
+export const BASE_UNITS = ["ks", "m", "kg", "bal"] as const;
+export type BaseUnit = (typeof BASE_UNITS)[number];
+/** ISO codes parseCurrency can return; the only currencies a reviewer may enter. */
+export const CURRENCIES = ["CZK", "EUR", "USD", "PLN", "GBP"] as const;
 
 /** Recognized unit spellings → base unit and multiplier. Unknown units stay unknown, never guessed. */
 const UNITS: Record<string, { unit: BaseUnit; factor: string }> = {};

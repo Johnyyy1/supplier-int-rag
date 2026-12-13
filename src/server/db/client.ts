@@ -27,3 +27,7 @@ export async function closeDb() {
 
 export type Db = ReturnType<typeof getDb>;
 export { schema };
+
+/** PostgreSQL error code (e.g. "23505"), also when drizzle wraps the driver error. */
+export const pgCode = (error: unknown): string | undefined =>
+  (error as { code?: string })?.code ?? (error as { cause?: { code?: string } })?.cause?.code;
