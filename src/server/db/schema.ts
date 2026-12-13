@@ -400,3 +400,69 @@ export const productEmbeddings = pgTable("product_embeddings", {
   index("product_embeddings_model_idx").on(t.workspaceId, t.modelKey),
   check("product_embeddings_dims", sql`vector_dims(${t.embedding}) = ${t.dimensions}`),
 ]);
+
+// --- Procurement decisions (Milestone 2.1) ----------------------------------
+// A request is edited by appending immutable versions; a comparison stores the
+// exact engine input and result, so it never changes when offers change later.
+
+export const REQUEST_STATUSES = ["draft", "ready", "archived"] as const;
+export const procurementRequests = pgTable("procurement_requests", {
+  id: id(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  projectId: uuid("project_id").notNull().references(() => projects.id),
+  name: text("name").notNull(),
+  status: text("status", { enum: REQUEST_STATUSES }).notNull().default("draft"),
+  /** Latest version number; edits append a version and bump it under a row lock. */
+  currentVersion: integer("current_version").notNull().default(1),
+  duplicatedFrom: uuid("duplicated_from"),
+  createdBy: text("created_by").notNull(),
+  createdAt: createdAt(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+  archivedAt: ts("archived_at"),
+}, (t) => [index("procurement_requests_project_idx").on(t.workspaceId, t.projectId)]);
+
+export const procurementRequestVersions = pgTable("procurement_request_versions", {
+  id: id(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  requestId: uuid("request_id").notNull().references(() => procurementRequests.id),
+  version: integer("version").notNull(),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  payload: jsonb("payload").$type<import("../../lib/procurement/terms.ts").RequestPayload>().notNull(),
+  createdBy: text("created_by").notNull(),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("procurement_request_versions_uq").on(t.requestId, t.version)]);
+
+/** Order-level and line-level commercial terms a reviewer recorded for one offer document. Append-only; the latest row applies. */
+export const offerTerms = pgTable("offer_terms", {
+  sequence: bigserial("sequence", { mode: "number" }).notNull(),
+  id: id(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  documentVersionId: uuid("document_version_id").notNull().references(() => documentVersions.id),
+  terms: jsonb("terms").$type<import("../procurement/offer-terms.ts").OfferTermsPayload>().notNull(),
+  note: text("note").notNull(),
+  actor: text("actor").notNull(),
+  createdAt: createdAt(),
+}, (t) => [index("offer_terms_version_idx").on(t.workspaceId, t.documentVersionId)]);
+
+export const procurementComparisons = pgTable("procurement_comparisons", {
+  id: id(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  requestId: uuid("request_id").notNull().references(() => procurementRequests.id),
+  requestVersionId: uuid("request_version_id").notNull().references(() => procurementRequestVersions.id),
+  /** sha256 of the canonical engine input; the same input on the same request version is computed once. */
+  inputHash: text("input_hash").notNull(),
+  policy: text("policy").notNull(),
+  solverVersion: text("solver_version").notNull(),
+  status: text("status"),
+  verification: text("verification"),
+  input: jsonb("input").$type<import("../../lib/procurement/terms.ts").EngineInput>().notNull(),
+  result: jsonb("result").$type<import("../../lib/procurement/terms.ts").ComparisonResult>().notNull(),
+  /** Timings and sizes; not part of the reproducible result. */
+  diagnostics: jsonb("diagnostics").$type<Record<string, unknown>>().notNull().default({}),
+  createdBy: text("created_by").notNull(),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex("procurement_comparisons_input_uq").on(t.workspaceId, t.requestVersionId, t.inputHash),
+  index("procurement_comparisons_request_idx").on(t.workspaceId, t.requestId),
+]);
