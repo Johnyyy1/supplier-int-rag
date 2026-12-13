@@ -19,8 +19,8 @@ const records = await import("./records.ts");
 const jobs = await import("./jobs.ts");
 const { runJob } = await import("./worker.ts");
 const { localStorage } = await import("./storage.ts");
-const { ProviderError } = await import("./pipeline/extract/providers.ts");
-import type { ExtractionProvider } from "./pipeline/extract/providers.ts";
+const { ProviderError } = await import("./ai/core.ts");
+import type { ModelClient } from "./ai/client.ts";
 
 const fixture = (name: string) => new Uint8Array(readFileSync(new URL(`../../eval/fixtures/${name}`, import.meta.url)));
 const A = "00000000-0000-4000-8000-00000000000a";
@@ -29,7 +29,7 @@ let dir: string;
 let storage: ReturnType<typeof localStorage>;
 
 /** Cites the CSV fixture's cells the way a model would. */
-const csvProvider: ExtractionProvider = {
+const csvProvider: ModelClient = {
   name: "test",
   model: "fixed-citations",
   async generate({ schema: outputSchema }) {
@@ -120,7 +120,8 @@ test("a job is processed once, results persist, and reprocessing keeps history",
 
   let detail = await records.getDocumentDetail(A, doc.id);
   assert.equal(detail?.version.status, "needs_review"); // row 7 has an ambiguous price
-  assert.equal(detail?.items.length, 3);
+  assert.equal(detail?.items.length, 7, "the recognized CSV table yields every row, not only the stub's citations");
+  assert.equal(detail?.runs[0].diagnostics.itemsMethod, "table");
   assert.equal(detail?.offer?.currency, "CZK");
   const ambiguous = detail!.items.find((item) => item.sourceRowId === "r7")!;
   assert.equal(ambiguous.unitPrice, null);
@@ -133,9 +134,9 @@ test("a job is processed once, results persist, and reprocessing keeps history",
   await runJob(again!, csvProvider, storage);
   detail = await records.getDocumentDetail(A, doc.id);
   assert.equal(detail?.runs.length, 2, "previous run is kept");
-  assert.equal(detail?.items.length, 3, "current run shows its own items, no duplicates");
+  assert.equal(detail?.items.length, 7, "current run shows its own items, no duplicates");
   const [{ total }] = await getDb().execute<{ total: number }>(sql`select count(*)::int as total from extracted_line_items`);
-  assert.equal(total, 6);
+  assert.equal(total, 14);
 });
 
 test("permanent failures fail at once; transient ones back off and retry", { skip }, async () => {
@@ -149,7 +150,7 @@ test("permanent failures fail at once; transient ones back off and retry", { ski
   assert.equal(detail?.runs[0].status, "failed");
 
   const xlsx = await upload(A, project.id, "cenik.xlsx", fixture("kabelshop-cenik.xlsx"), "KabelShop");
-  const flaky: ExtractionProvider = { ...csvProvider, generate: async () => Promise.reject(new ProviderError("timeout", true)) };
+  const flaky: ModelClient = { ...csvProvider, generate: async () => Promise.reject(new ProviderError("timeout", true)) };
   await runJob((await jobs.claimJob("w1"))!, flaky, storage);
   detail = await records.getDocumentDetail(A, xlsx.id);
   assert.equal(detail?.version.status, "queued");
@@ -187,7 +188,7 @@ test("a reclaimed attempt cannot change the new attempt or commit duplicate resu
   const after = await records.getDocumentDetail(A, doc.id);
   assert.equal(after?.version.currentRunId, before?.version.currentRunId);
   assert.equal(after?.runs.length, 1);
-  assert.equal(after?.items.length, 3);
+  assert.equal(after?.items.length, 7);
   assert.equal(after?.version.status, "needs_review");
 });
 
@@ -199,5 +200,5 @@ test("project counts include only their own documents and extracted items", { sk
   const listed = (await records.listProjects(A)).find((p) => p.id === project.id)!;
   assert.equal(listed.documentCount, 1);
   assert.equal(listed.supplierCount, 1);
-  assert.equal((await records.getProject(A, project.id))!.offers[0].itemCount, 3);
+  assert.equal((await records.getProject(A, project.id))!.offers[0].itemCount, 7);
 });

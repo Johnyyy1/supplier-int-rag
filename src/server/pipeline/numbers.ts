@@ -104,6 +104,11 @@ export function sub(a: string, b: string): string {
   return str({ n: x - y, scale });
 }
 
+export function add(a: string, b: string): string {
+  const [x, y, scale] = align(dec(a), dec(b));
+  return str({ n: x + y, scale });
+}
+
 export function compare(a: string, b: string): -1 | 0 | 1 {
   const [x, y] = align(dec(a), dec(b));
   return x < y ? -1 : x > y ? 1 : 0;

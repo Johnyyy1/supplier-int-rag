@@ -1,9 +1,17 @@
-// Runs the real pipeline (parse → model → validate) on the fixture corpus and
-// scores it against hand-written ground truth. No mocks: it needs a configured
-// provider. Usage: npm run eval [-- --out eval/results/name.json]
+// Runs the real pipeline (parse → table mapping or model → validate) on the
+// fixture corpus and scores it against hand-written ground truth. No mocks: it
+// needs a configured extraction provider (AI_EXTRACTION_*), which always reads
+// the offer header. Usage:
+//   npm run eval [-- --out eval/results/name.json] [--no-table-mapping]
+// --no-table-mapping forces model extraction of items, for comparison.
+// Timings on local hardware are development measurements, not production estimates.
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { arch, cpus, platform, totalmem } from "node:os";
 import { PROMPT_VERSION } from "../src/server/pipeline/extract/prompt.ts";
-import { providerFromEnv, ProviderError } from "../src/server/pipeline/extract/providers.ts";
+import { ProviderError } from "../src/server/ai/core.ts";
+import { describeWorkload, extractionClientFromEnv, workloadFromEnv } from "../src/server/ai/config.ts";
+import { TABLE_MAPPER_VERSION } from "../src/server/pipeline/extract/table.ts";
 import { SCHEMA_VERSION } from "../src/server/pipeline/extract/schema.ts";
 import { compare, trim } from "../src/server/pipeline/numbers.ts";
 import { processDocument, type ProcessResult } from "../src/server/pipeline/process.ts";
@@ -32,8 +40,13 @@ interface ExpectedFixture {
 
 const dir = new URL(".", import.meta.url).pathname;
 const expected: { fixtures: ExpectedFixture[] } = JSON.parse(readFileSync(`${dir}expected.json`, "utf8"));
-const provider = providerFromEnv();
-if (!provider) throw new Error("Set EXTRACTION_PROVIDER (and its model settings) to run the evaluation.");
+const provider = extractionClientFromEnv();
+const workload = workloadFromEnv("extraction");
+if (!provider || !workload) throw new Error("Set AI_EXTRACTION_PROVIDER (and its model settings) to run the evaluation.");
+const tableMapping = !process.argv.includes("--no-table-mapping");
+// Dataset version: hash of the ground truth and every fixture, so results are tied to exact inputs.
+const datasetHash = createHash("sha256").update(readFileSync(`${dir}expected.json`));
+for (const fixture of expected.fixtures) datasetHash.update(readFileSync(`${dir}fixtures/${fixture.file}`));
 
 const sameDecimal = (a: string | null, b: string | null) => (a === null || b === null ? a === b : compare(a, b) === 0);
 const basisOf = (item: NormalizedItem) =>
@@ -78,7 +91,7 @@ for (const fixture of expected.fixtures) {
   let result: ProcessResult | null = null;
   let failure: string | null = null;
   try {
-    result = await processDocument({ bytes, format: fixture.format, provider, onStage: (stage) => { if (stage === "extracting") parsedSuccessfully = true; } });
+    result = await processDocument({ bytes, format: fixture.format, provider, tableMapping, onStage: (stage) => { if (stage === "extracting") parsedSuccessfully = true; } });
   } catch (error) {
     if (error instanceof PermanentError) failure = error.code;
     else if (error instanceof ProviderError) failure = "extraction_failed";
@@ -153,13 +166,17 @@ const output = {
   date: new Date().toISOString(),
   provider: provider.name,
   model: provider.model,
+  config: describeWorkload(workload),
+  itemExtraction: tableMapping ? `table mapping when recognized (${TABLE_MAPPER_VERSION}), model otherwise` : "model only (--no-table-mapping)",
+  datasetVersion: `sha256:${datasetHash.digest("hex").slice(0, 16)}`,
+  environment: { node: process.version, platform: `${platform()}-${arch()}`, cpu: cpus()[0]?.model, memoryGb: Math.round(totalmem() / 2 ** 30), note: "local development hardware; not a production latency estimate" },
   promptVersion: PROMPT_VERSION,
   schemaVersion: SCHEMA_VERSION,
   summary,
   fixtures: report,
 };
 for (const entry of report) {
-  console.log(`\n${entry.file}: ${entry.outcome} (${Math.round(Number(entry.ms) / 1000)} s)`);
+  console.log(`\n${entry.file}: ${entry.outcome} (${Math.round(Number(entry.ms) / 1000)} s${entry.itemsMethod ? `, items via ${entry.itemsMethod}, parse ${entry.parseMs} ms, model ${entry.llmMs} ms, validation ${entry.validationMs} ms` : ""})`);
   for (const mismatch of entry.mismatches as string[]) console.log(`  ✗ ${mismatch}`);
 }
 console.log("\nmetric            ok/total   rate");

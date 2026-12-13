@@ -25,7 +25,7 @@ const ok = (v, m) => {
   if (!v) throw new Error(m);
 };
 
-const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "cs-CZ", acceptDownloads: true });
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "cs-CZ", acceptDownloads: true, ...(process.env.E2E_AUTH_USERNAME ? { httpCredentials: { username: process.env.E2E_AUTH_USERNAME, password: process.env.E2E_AUTH_PASSWORD ?? "" } } : {}) });
 const page = await ctx.newPage();
 const errors = [];
 page.on("console", (m) => {
@@ -390,7 +390,7 @@ await t("no console errors during the desktop run", async () => {
 });
 await ctx.close();
 
-const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: "cs-CZ" });
+const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: "cs-CZ", ...(process.env.E2E_AUTH_USERNAME ? { httpCredentials: { username: process.env.E2E_AUTH_USERNAME, password: process.env.E2E_AUTH_PASSWORD ?? "" } } : {}) });
 const m = await mobile.newPage();
 
 await t("mobile: navigation sheet navigates and closes", async () => {
@@ -431,7 +431,7 @@ await t("mobile: sort control works", async () => {
 });
 
 await t("reduced motion: hero entrance is off, closed panel does not slide", async () => {
-  const reduced = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", locale: "cs-CZ" });
+  const reduced = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", locale: "cs-CZ", ...(process.env.E2E_AUTH_USERNAME ? { httpCredentials: { username: process.env.E2E_AUTH_USERNAME, password: process.env.E2E_AUTH_PASSWORD ?? "" } } : {}) });
   const r = await reduced.newPage();
   await r.goto(`${B}/`);
   eq(await r.locator(".si-hero-heroCopy").evaluate((el) => getComputedStyle(el).animationName), "none", "hero");
