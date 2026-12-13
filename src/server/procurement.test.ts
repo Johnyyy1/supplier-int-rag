@@ -19,6 +19,8 @@ const requests = await import("./procurement/requests.ts");
 const comparisons = await import("./procurement/comparisons.ts");
 const { recordOfferTerms } = await import("./procurement/offer-terms.ts");
 const { compareOffers } = await import("../lib/procurement/engine.ts");
+const { runProcurementTool } = await import("./procurement/tools.ts");
+const { procurementCatalog } = await import("./procurement/catalog.ts");
 
 const A = "00000000-0000-4000-8000-0000000000a2";
 const B = "00000000-0000-4000-8000-0000000000b2";
@@ -119,7 +121,23 @@ test("a request compares reviewed offers, is idempotent, reproducible and never 
   await assert.rejects(comparisons.runComparison(A, "buyer", copy.id, { expectedVersion: 1 }), { status: 409 });
   assert.equal((await comparisons.listComparisons(A, id)).length, 2);
 
+  // Builder catalog: the canonical product, verifiably offered by both suppliers.
+  const catalog = (await procurementCatalog(A, projectId))!;
+  assert.deepEqual(catalog.products.map((p) => [p.id, p.suppliers, p.unconfirmedSuppliers]), [[productId, 2, 0]]);
+  assert.equal(catalog.offers.filter((o) => o.terms).length, 2);
+
+  // Copilot tools read stored results or run the engine; they never take a workspace argument.
+  const tool = (name: string, args: unknown, ws = A) => runProcurementTool(ws, name, args);
+  const custom = await tool("calculateScenarios", { comparisonId: second.id, scenarios: [{ id: "no-oez", label: "Bez OEZ", maxSuppliers: null, onlySupplierIds: null, excludeSupplierIds: [oez.supplierId] }] }) as { totals: { total: string } }[];
+  assert.equal(custom[0].totals.total, "1000.00", "engine, not the caller, computes the alternative");
+  assert.equal((await tool("getSourceEvidence", { comparisonId: second.id, requestLineId: "l1" }) as unknown[]).length, 2);
+  await assert.rejects(tool("getEligibleOffers", { comparisonId: second.id }, B), { status: 404 });
+  await assert.rejects(tool("getProcurementRequest", { requestId: id }, B), { status: 404 });
+  await assert.rejects(tool("getProcurementRequest", { requestId: id, workspaceId: A }), { status: 400 }, "extra arguments are refused");
+  await assert.rejects(tool("constructor", {}), { status: 400 });
+
   // --- workspace isolation: B sees nothing of A and cannot reference A's data ---
+  assert.equal(await procurementCatalog(B, projectId), null);
   assert.equal(await requests.getRequest(B, id), null);
   assert.equal(await comparisons.getComparison(B, first.id), null);
   assert.deepEqual(await comparisons.listComparisons(B, id), []);
