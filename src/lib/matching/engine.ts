@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
  * retrieval only proposes candidates; this module decides whether evidence
  * establishes equivalence. Change POLICY whenever a rule changes.
  */
-export const POLICY = "identity@2026-12-13.2";
+export const POLICY = "identity@2026-12-13.3";
 export const REPRESENTATION_VERSION = "supplier-product@2026-12-13.1";
 
 /** Identity-relevant fields of a supplier's product, as reviewed. `trusted` = human-approved or read from a cited cell without issues. */
@@ -53,10 +53,63 @@ export const gtinKey = (value: string) => value.replace(/\s/g, "").padStart(14, 
 
 const COLORS: [RegExp, string][] = [[/\b(bil[aeyi]?|white)\b/, "white"], [/\b(cern[aeyi]?|black)\b/, "black"], [/\b(sed[aeyi]?|gr[ae]y)\b/, "grey"], [/\b(cerven[aeyi]?|red)\b/, "red"], [/\b(modr[aeyi]?|blue)\b/, "blue"], [/\b(zelen[aeyi]?|green)\b/, "green"], [/\b(zlut[aeyi]?|yellow)\b/, "yellow"], [/\b(hned[aeyi]?|brown)\b/, "brown"]];
 const MATERIALS: [RegExp, string][] = [[/\bnerez\w*|\bstainless|\ba2\b|\ba4\b/, "stainless"], [/\bpozink\w*|\bzinc\w*|\bgalvan\w*/, "zinc"], [/\bmosaz\w*|\bbrass/, "brass"], [/\b(cu|med|copper)\b/, "cu"], [/\b(al|hlinik\w*|alumin\w*)\b/, "al"], [/\bpvc\b/, "pvc"], [/\b(plast\w*|nylon\w*|pa6)\b/, "plastic"], [/\bocel\w*|\bsteel\b/, "steel"]];
-const REQUIRED: Record<string, string[]> = { cable: ["type", "conductors", "section"], breaker: ["current", "poles", "curve", "capacity"], other: [] };
 /** Differences in these do not prove different products: one product has several package sizes and package-level GTINs. */
 const SOFT = new Set(["packaging", "ean"]);
 const NUMERIC = new Set(["section", "current", "capacity", "conductors", "poles", "packaging", "voltage", "power"]);
+
+/**
+ * Category-specific identity rules as data. A category says how to recognise it,
+ * which attributes it reads from the text and which of them must be present,
+ * trusted and equal before two products can be verified as the same. Adding a
+ * category means adding a policy here (and bumping POLICY); the classifier is generic.
+ */
+export interface CategoryPolicy {
+  category: string;
+  detect: (text: string) => boolean;
+  required: string[];
+  extract: (text: string, add: (key: string, value: string | undefined | null) => void) => void;
+}
+const CABLE = /\b(cyky|cysy|ayky|cykyle|cyh|h05vv|h07rn)[ -]?([jo])?\b/;
+export const CATEGORY_POLICIES: CategoryPolicy[] = [
+  {
+    category: "cable",
+    detect: (text) => CABLE.test(text),
+    required: ["type", "conductors", "section"],
+    extract(text, add) {
+      const cable = text.match(CABLE)!;
+      add("type", cable[2] ? `${cable[1]}-${cable[2]}` : cable[1]);
+      const size = text.match(/\b(\d+)x(\d+(?:\.\d+)?)\b/);
+      add("conductors", size?.[1]);
+      add("section", size?.[2]);
+    },
+  },
+  {
+    category: "breaker",
+    detect: (text) => /\bjistic\w*|\bcircuit breaker|\bmcb\b|\b[bcd]\d+\s*\/\s*[1-4]\b/.test(text),
+    required: ["current", "poles", "curve", "capacity"],
+    extract(text, add) {
+      const short = text.match(/\b([bcd])\s*(\d+)\s*\/\s*([1-4])\b/);
+      const compact = text.match(/\b([bcd])(\d+)\b/);
+      add("current", short?.[2] ?? compact?.[2] ?? text.match(/\b(\d+(?:\.\d+)?)\s*a\b/)?.[1]);
+      add("poles", short?.[3] ?? text.match(/\b([1-4])[\s-]*(?:p|pol\w*|poles?)\b/)?.[1]);
+      add("curve", short?.[1] ?? compact?.[1] ?? text.match(/\b(?:char|charakteristika|curve)\.?\s*([bcd])\b/)?.[1]);
+      add("capacity", text.match(/\b(\d+(?:\.\d+)?)\s*ka\b/)?.[1]);
+    },
+  },
+];
+/** Everything else: generic dimensions and diameter; nothing is required beyond the attributes either side states. */
+const OTHER: CategoryPolicy = {
+  category: "other",
+  detect: () => true,
+  required: [],
+  extract(text, add) {
+    const dims = text.match(/\b(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)(?:x(\d+(?:\.\d+)?))?\b(\s*cm\b)?/);
+    // Dimensions are compared in millimetres: "60x60 cm" is "600x600".
+    if (dims) add("dimensions", dims.slice(1, 4).filter(Boolean).map((d) => String(Number(d) * (dims[4] ? 10 : 1))).join("x"));
+    add("diameter", text.match(/\b(?:o|prumer|dn|d)\s*(\d+(?:\.\d+)?)\s*(?:mm)?\b/)?.[1]);
+  },
+};
+const requiredFor = (category: string) => (CATEGORY_POLICIES.find((p) => p.category === category) ?? OTHER).required;
 
 export function normalizeProduct(input: ProductInput): NormalizedProduct {
   const text = normalize(input.description);
@@ -71,29 +124,9 @@ export function normalizeProduct(input: ProductInput): NormalizedProduct {
   const ean = input.ean?.replace(/\s/g, "");
   if (ean && validGtin(ean)) add("ean", gtinKey(ean), !!input.trusted.ean, "field");
 
-  const cable = text.match(/\b(cyky|cysy|ayky|cykyle|cyh|h05vv|h07rn)[ -]?([jo])?\b/);
-  const breaker = /\bjistic\w*|\bcircuit breaker|\bmcb\b|\b[bcd]\d+\s*\/\s*[1-4]\b/.test(text);
-  const category = cable ? "cable" : breaker ? "breaker" : "other";
-  if (cable) {
-    add("type", cable[2] ? `${cable[1]}-${cable[2]}` : cable[1]);
-    const size = text.match(/\b(\d+)x(\d+(?:\.\d+)?)\b/);
-    add("conductors", size?.[1]);
-    add("section", size?.[2]);
-  }
-  if (breaker) {
-    const short = text.match(/\b([bcd])\s*(\d+)\s*\/\s*([1-4])\b/);
-    const compact = text.match(/\b([bcd])(\d+)\b/);
-    add("current", short?.[2] ?? compact?.[2] ?? text.match(/\b(\d+(?:\.\d+)?)\s*a\b/)?.[1]);
-    add("poles", short?.[3] ?? text.match(/\b([1-4])[\s-]*(?:p|pol\w*|poles?)\b/)?.[1]);
-    add("curve", short?.[1] ?? compact?.[1] ?? text.match(/\b(?:char|charakteristika|curve)\.?\s*([bcd])\b/)?.[1]);
-    add("capacity", text.match(/\b(\d+(?:\.\d+)?)\s*ka\b/)?.[1]);
-  }
-  if (category === "other") {
-    const dims = text.match(/\b(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)(?:x(\d+(?:\.\d+)?))?\b(\s*cm\b)?/);
-    // Dimensions are compared in millimetres: "60x60 cm" is "600x600".
-    if (dims) add("dimensions", dims.slice(1, 4).filter(Boolean).map((d) => String(Number(d) * (dims[4] ? 10 : 1))).join("x"));
-    add("diameter", text.match(/\b(?:o|prumer|dn|d)\s*(\d+(?:\.\d+)?)\s*(?:mm)?\b/)?.[1]);
-  }
+  const policy = CATEGORY_POLICIES.find((p) => p.detect(text)) ?? OTHER;
+  policy.extract(text, (key, value) => add(key, value));
+  const category = policy.category;
   add("material", MATERIALS.find(([pattern]) => pattern.test(text))?.[1]);
   add("color", COLORS.find(([pattern]) => pattern.test(text))?.[1]);
   add("voltage", text.match(/\b(\d+(?:\/\d+)?)\s*v\b/)?.[1]);
@@ -134,17 +167,22 @@ export interface Classification { verdict: Verdict; method: "identifier+attribut
 
 /** Evidence-based comparison of two supplier products. Never uses a similarity score. */
 export function classifyPair(a: NormalizedProduct, b: NormalizedProduct): Classification {
-  const names = new Set([...REQUIRED[a.category], ...REQUIRED[b.category], ...Object.keys(a.attributes), ...Object.keys(b.attributes)]);
+  const names = new Set([...requiredFor(a.category), ...requiredFor(b.category), ...Object.keys(a.attributes), ...Object.keys(b.attributes)]);
   const comparisons: Comparison[] = [...names].map((attribute) => {
     const x = a.attributes[attribute], y = b.attributes[attribute];
-    const outcome: Outcome = !x && !y ? "missing" : !x || !y ? "uncertain" : x.value === y.value ? "equal" : SOFT.has(attribute) ? "compatible" : "different";
+    let outcome: Outcome = !x && !y ? "missing" : !x || !y ? "uncertain" : x.value === y.value ? "equal" : SOFT.has(attribute) ? "compatible" : "different";
+    // "069731" vs "69731": leading zeros may or may not be significant for a manufacturer, so this is
+    // neither proof of identity (keys stay different, no auto-link) nor a conflict: a person decides.
+    if (outcome === "different" && attribute === "mpn" && x!.value.replace(/^0+/, "") === y!.value.replace(/^0+/, "")) outcome = "uncertain";
+    // "SCHNEIDER" vs "SCHNEIDER ELECTRIC": a shortened brand name is not evidence of a different manufacturer.
+    if (outcome === "different" && attribute === "manufacturer" && (x!.value.startsWith(y!.value) || y!.value.startsWith(x!.value))) outcome = "uncertain";
     return { attribute, left: x?.value ?? null, right: y?.value ?? null, outcome, trusted: !!x?.trusted && !!y?.trusted };
   });
   const conflicts = comparisons.filter((c) => c.outcome === "different");
   const categoryConflict = a.category !== b.category && a.category !== "other" && b.category !== "other";
   const sharedKey = a.keys.find((k) => b.keys.includes(k));
   const strong = !!sharedKey && (sharedKey.startsWith("gtin:") ? a.attributes.ean.trusted && b.attributes.ean.trusted : a.attributes.manufacturer.trusted && b.attributes.manufacturer.trusted && a.attributes.mpn.trusted && b.attributes.mpn.trusted);
-  const identity = [...REQUIRED[a.category], ...["material", "color", "voltage", "dimensions", "diameter", "power", "ip"].filter((n) => a.attributes[n] || b.attributes[n])];
+  const identity = [...requiredFor(a.category), ...["material", "color", "voltage", "dimensions", "diameter", "power", "ip"].filter((n) => a.attributes[n] || b.attributes[n])];
   const complete = a.category === b.category && identity.every((n) => comparisons.some((c) => c.attribute === n && c.outcome === "equal" && c.trusted));
   const packaging = comparisons.find((c) => c.attribute === "packaging" && c.outcome === "compatible");
   const missing = comparisons.filter((c) => identity.includes(c.attribute) && (c.outcome !== "equal" || !c.trusted)).map((c) => c.attribute);
@@ -154,8 +192,11 @@ export function classifyPair(a: NormalizedProduct, b: NormalizedProduct): Classi
     return { verdict: "incompatible", method, comparisons, policy: POLICY, explanation: `Technický rozpor: ${categoryConflict ? "kategorie" : conflicts.filter((c) => c.trusted).map((c) => c.attribute).join(", ")}.` };
   if (strong && complete && !conflicts.length && !packaging)
     return { verdict: "verified", method, comparisons, policy: POLICY, explanation: "Shodný ověřený identifikátor a všechny určující parametry souhlasí." };
+  const zeros = comparisons.find((c) => c.attribute === "mpn" && c.outcome === "uncertain" && c.left && c.right);
   const reasons = [
     !strong && "chybí shodný ověřený identifikátor (GTIN nebo výrobce + typové číslo)",
+    zeros && `typová čísla se liší jen úvodními nulami (${zeros.left} / ${zeros.right}), jejich význam nelze ověřit`,
+    comparisons.some((c) => c.attribute === "manufacturer" && c.outcome === "uncertain" && c.left && c.right) && "výrobce je uveden v různé délce názvu",
     missing.length && `neověřené nebo chybějící parametry: ${missing.join(", ")}`,
     conflicts.length && `nepotvrzený rozpor: ${conflicts.map((c) => c.attribute).join(", ")}`,
     packaging && `jiné balení (${packaging.left} / ${packaging.right}) – nabídky nejsou automaticky zaměnitelné`,

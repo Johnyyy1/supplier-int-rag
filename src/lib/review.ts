@@ -113,7 +113,9 @@ export function reviewedRecord(target: string, machine: Machine, events: (Review
       blockers.push("totalPrice");
   } else if (!v("currency")) blockers.push("currency");
   const issues = machine.issues as unknown[] | undefined;
-  const bulkEligible = blockers.length === 0 && !changed.length && !issues?.length && Object.values(fields).every((f) => f.value === null || f.kind === "extracted" || f.kind === "derived");
+  // Inferred values (price basis, VAT basis, currency) are financially material: they enter bulk
+  // approval only after a person confirmed that specific assumption (see `inferredAssumptions`).
+  const bulkEligible = blockers.length === 0 && !changed.length && !issues?.length && Object.values(fields).every((f) => f.value === null || f.kind === "extracted" || f.kind === "derived" || f.approved);
   const basis = v("priceBasisQuantity");
   return {
     target,
@@ -124,4 +126,32 @@ export function reviewedRecord(target: string, machine: Machine, events: (Review
     approved: blockers.length === 0 && Object.values(fields).every((f) => f.approved),
     pricePerBaseUnit: v("unitPrice") !== null && basis && compare(basis, "0") > 0 ? div(v("unitPrice")!, basis, 6) : null,
   };
+}
+
+/**
+ * Document-wide assumptions the pipeline made, grouped so a reviewer can confirm
+ * one of them deliberately (e.g. "prices are per the line's own unit: 1 ks" on
+ * 40 rows) instead of approving each row. Fields sharing one piece of evidence
+ * (price basis quantity and unit) are confirmed together. Records with a
+ * blocker in the group are left out: they need a correction, not a confirmation.
+ */
+export function inferredAssumptions(records: ReviewedRecord[]) {
+  const groups = new Map<string, { evidence: string; fields: string[]; value: string; targets: string[] }>();
+  for (const record of records) {
+    const byEvidence = new Map<string, string[]>();
+    for (const [field, f] of Object.entries(record.fields))
+      if (f.kind === "inferred" && !f.approved && f.state !== "changed" && f.value !== null) {
+        const key = EVIDENCE_FIELD[field] ?? field;
+        byEvidence.set(key, [...(byEvidence.get(key) ?? []), field]);
+      }
+    for (const [evidence, fields] of byEvidence) {
+      if (fields.some((f) => record.blockers.includes(f))) continue;
+      const value = fields.map((f) => record.fields[f].value).join(" ");
+      const key = JSON.stringify([record.target === "offer", evidence, fields, value]);
+      const group = groups.get(key) ?? { evidence, fields, value, targets: [] };
+      group.targets.push(record.target);
+      groups.set(key, group);
+    }
+  }
+  return [...groups.values()];
 }

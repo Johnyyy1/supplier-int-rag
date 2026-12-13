@@ -1,0 +1,469 @@
+{
+  "summary": {
+    "kind": "synthetic",
+    "note": "Hand-computed expectations, synthetic offers. Not an empirical result on real supplier documents.",
+    "policy": "procurement@2026-12-13.1",
+    "solver": "bnb@2026-12-13.2",
+    "date": "2026-12-13",
+    "cases": 25,
+    "casesPassed": 25,
+    "checks": 235,
+    "checksFailed": 0,
+    "deterministic": true,
+    "maxCaseMs": 6.33,
+    "covered": [
+      "approval status",
+      "availability",
+      "different currencies",
+      "different package sizes",
+      "expired offers",
+      "identical products with different prices",
+      "incompatible units",
+      "infeasible procurement requests",
+      "lowest item price is not lowest total",
+      "minimum order quantities",
+      "missing VAT information",
+      "multiple equally optimal purchasing scenarios",
+      "multiple equally optimal scenarios",
+      "net and gross pricing",
+      "optimality where provable",
+      "order-level fees",
+      "package price basis",
+      "partial supplier coverage",
+      "quantity discounts",
+      "required delivery dates",
+      "required specifications",
+      "rounding",
+      "savings",
+      "scenario analysis",
+      "supplier minimum order values",
+      "supplier preferences and exclusions",
+      "supplier-level delivery fees",
+      "unapproved product matches",
+      "unknown shipping costs",
+      "unknown-value propagation"
+    ]
+  },
+  "cases": [
+    {
+      "id": "P01",
+      "title": "Identical product, different prices",
+      "covers": [
+        "identical products with different prices"
+      ],
+      "checks": 21,
+      "errors": [],
+      "deterministic": true,
+      "ms": 6.33,
+      "statuses": {
+        "lowest": "optimal/verified",
+        "single": "optimal/verified",
+        "max2": "optimal/verified"
+      }
+    },
+    {
+      "id": "P02",
+      "title": "Different currencies with and without an exchange rate",
+      "covers": [
+        "different currencies"
+      ],
+      "checks": 10,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.3,
+      "statuses": {
+        "lowest": "optimal/verified",
+        "single": "optimal/verified",
+        "max2": "optimal/verified"
+      }
+    },
+    {
+      "id": "P03",
+      "title": "Net and gross prices on a net comparison",
+      "covers": [
+        "net and gross pricing",
+        "rounding"
+      ],
+      "checks": 6,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.26,
+      "statuses": {
+        "lowest": "optimal/verified",
+        "single": "optimal/verified",
+        "max2": "optimal/verified"
+      }
+    },
+    {
+      "id": "P04",
+      "title": "Incompatible and convertible units",
+      "covers": [
+        "incompatible units",
+        "package price basis"
+      ],
+      "checks": 8,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.18,
+      "statuses": {
+        "lowest": "optimal/verified",
+        "single": "optimal/verified",
+        "max2": "optimal/verified"
+      }
+    },
+    {
+      "id": "P05",
+      "title": "Package sizes: lowest unit price is not the lowest total",
+      "covers": [
+        "different package sizes",
+        "lowest item price is not lowest total"
+      ],
+      "checks": 10,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.11,
+      "statuses": {
+        "lowest": "optimal/verified",
+        "single": "optimal/verified",
+        "max2": "optimal/verified"
+      }
+    },
+    {
+      "id": "P06",
+      "title": "Minimum order quantities and an exact tie",
+      "covers": [
+        "minimum order quantities",
+        "multiple equally optimal scenarios"
+      ],
+      "checks": 13,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.17,
+      "statuses": {
+        "lowest": "optimal/verified",
+        "single": "optimal/verified",
+        "max2": "optimal/verified"
+      }
+    },
+    {
+      "id": "P07",
+      "title": "Quantity discount tier",
+      "covers": [
+        "quantity discounts"
+      ],
+      "checks": 8,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.13,
+      "statuses": {
+        "lowest": "optimal/verified",
+        "single": "optimal/verified",
+        "max2": "optimal/verified"
+      }
+    },
+    {
+      "id": "P08",
+      "title": "Delivery fees decide the allocation",
+      "covers": [
+        "supplier-level delivery fees",
+        "lowest item price is not lowest total",
+        "savings"
+      ],
+      "checks": 23,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.2,
+      "statuses": {
+        "lowest": "optimal/verified",
+        "single": "optimal/verified",
+        "max2": "optimal/verified"
+      }
+    },
+    {
+      "id": "P09",
+      "title": "Free-delivery threshold favours a dearer line",
+      "covers": [
+        "supplier-level delivery fees",
+        "lowest item price is not lowest total"
+      ],
+      "checks": 10,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.19,
+      "statuses": {
+        "lowest": "optimal/verified",
+        "single": "optimal/verified",
+        "max2": "optimal/verified"
+      }
+    },
+    {
+      "id": "P10",
+      "title": "Partial supplier coverage is never ranked against complete offers",
+      "covers": [
+        "partial supplier coverage",
+        "savings"
+      ],
+      "checks": 12,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.1,
+      "statuses": {
+        "lowest": "optimal/verified",
+        "single": "optimal/verified",
+        "max2": "optimal/verified"
+      }
+    },
+    {
+      "id": "P11",
+      "title": "Missing VAT rate on a gross price (net comparison)",
+      "covers": [
+        "missing VAT information",
+        "unknown-value propagation"
+      ],
+      "checks": 8,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.13,
+      "statuses": {
+        "lowest": "optimal/conditional",
+        "single": "optimal/conditional",
+        "max2": "optimal/conditional"
+      }
+    },
+    {
+      "id": "P12",
+      "title": "Unknown shipping could reverse the ranking",
+      "covers": [
+        "unknown shipping costs",
+        "unknown-value propagation"
+      ],
+      "checks": 14,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.15,
+      "statuses": {
+        "lowest": "optimal/conditional",
+        "single": "optimal/conditional",
+        "max2": "optimal/conditional"
+      }
+    },
+    {
+      "id": "P13",
+      "title": "Unknown shipping that cannot change the ranking",
+      "covers": [
+        "unknown shipping costs",
+        "optimality where provable"
+      ],
+      "checks": 4,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.08,
+      "statuses": {
+        "lowest": "optimal/verified",
+        "single": "optimal/verified",
+        "max2": "optimal/verified"
+      }
+    },
+    {
+      "id": "P14",
+      "title": "Expired and undated offers",
+      "covers": [
+        "expired offers"
+      ],
+      "checks": 7,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.08,
+      "statuses": {
+        "lowest": "optimal/conditional",
+        "single": "optimal/conditional",
+        "max2": "optimal/conditional"
+      }
+    },
+    {
+      "id": "P15",
+      "title": "Unapproved matches and unreviewed lines never enter the comparison",
+      "covers": [
+        "unapproved product matches",
+        "approval status"
+      ],
+      "checks": 9,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.11,
+      "statuses": {
+        "lowest": "optimal/verified",
+        "single": "optimal/verified",
+        "max2": "optimal/verified"
+      }
+    },
+    {
+      "id": "P16",
+      "title": "Infeasible: one supplier allowed, none covers everything",
+      "covers": [
+        "infeasible procurement requests"
+      ],
+      "checks": 5,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.06,
+      "statuses": {
+        "lowest": "infeasible",
+        "single": "infeasible"
+      }
+    },
+    {
+      "id": "P17",
+      "title": "Minimum order value not met",
+      "covers": [
+        "supplier minimum order values",
+        "infeasible procurement requests"
+      ],
+      "checks": 9,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.07,
+      "statuses": {
+        "lowest": "optimal/verified",
+        "single": "optimal/verified",
+        "max2": "optimal/verified"
+      }
+    },
+    {
+      "id": "P18",
+      "title": "Equally optimal single-supplier offers",
+      "covers": [
+        "multiple equally optimal purchasing scenarios"
+      ],
+      "checks": 10,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.1,
+      "statuses": {
+        "lowest": "optimal/verified",
+        "single": "optimal/verified",
+        "max2": "optimal/verified"
+      }
+    },
+    {
+      "id": "P19",
+      "title": "Required specifications",
+      "covers": [
+        "required specifications"
+      ],
+      "checks": 5,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.07,
+      "statuses": {
+        "lowest": "optimal/verified",
+        "single": "optimal/verified",
+        "max2": "optimal/verified"
+      }
+    },
+    {
+      "id": "P20",
+      "title": "Required delivery date",
+      "covers": [
+        "required delivery dates"
+      ],
+      "checks": 6,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.79,
+      "statuses": {
+        "lowest": "optimal/conditional",
+        "single": "optimal/conditional",
+        "max2": "optimal/conditional"
+      }
+    },
+    {
+      "id": "P21",
+      "title": "Gross comparison with a missing VAT rate: bounded unknown",
+      "covers": [
+        "net and gross pricing",
+        "missing VAT information"
+      ],
+      "checks": 8,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.11,
+      "statuses": {
+        "lowest": "optimal/conditional",
+        "single": "optimal/conditional",
+        "max2": "optimal/conditional"
+      }
+    },
+    {
+      "id": "P22",
+      "title": "Preferred suppliers, excluded suppliers",
+      "covers": [
+        "supplier preferences and exclusions",
+        "scenario analysis"
+      ],
+      "checks": 7,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.09,
+      "statuses": {
+        "lowest": "optimal/verified",
+        "single": "optimal/verified",
+        "max2": "optimal/verified",
+        "preferred": "optimal/verified",
+        "excluded": "optimal/verified"
+      }
+    },
+    {
+      "id": "P23",
+      "title": "Savings against every baseline",
+      "covers": [
+        "savings"
+      ],
+      "checks": 9,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.17,
+      "statuses": {
+        "lowest": "optimal/verified",
+        "single": "optimal/verified",
+        "max2": "optimal/verified"
+      }
+    },
+    {
+      "id": "P24",
+      "title": "Availability limits and tiers above availability",
+      "covers": [
+        "availability",
+        "quantity discounts",
+        "different package sizes"
+      ],
+      "checks": 4,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.06,
+      "statuses": {
+        "lowest": "optimal/verified",
+        "single": "optimal/verified",
+        "max2": "optimal/verified"
+      }
+    },
+    {
+      "id": "P25",
+      "title": "Foreign-currency order terms and half-away rounding",
+      "covers": [
+        "different currencies",
+        "order-level fees",
+        "rounding"
+      ],
+      "checks": 9,
+      "errors": [],
+      "deterministic": true,
+      "ms": 0.07,
+      "statuses": {
+        "lowest": "optimal/verified",
+        "single": "infeasible",
+        "max2": "optimal/verified"
+      }
+    }
+  ]
+}

@@ -13,6 +13,7 @@ import { sql } from "drizzle-orm";
 const url = process.env.TEST_DATABASE_URL;
 const skip = !url && "TEST_DATABASE_URL not set";
 if (url) process.env.DATABASE_URL = url;
+if (url) await (await import("./db/disposable.ts")).assertDisposable(url);
 
 const { getDb, closeDb, schema } = await import("./db/client.ts");
 const records = await import("./records.ts");

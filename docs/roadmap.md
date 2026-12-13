@@ -40,19 +40,28 @@ Integrates the useful parts of `2307b7c` (migrations 0001–0003 verbatim) and f
 
 - **Review workflow:** a review queue in the document view with per-field correction, approval and history ("Schváleno dříve, zdroj beze změny"). Decimal commas are accepted. Values the pipeline inferred (price basis, VAT) are never bulk-approved.
 - **Canonical product model:** `products` (canonical identity) and `supplier_products` (one supplier's line, versioned price-free representation). `match_decisions` records human decisions. `match_candidates` records similarity, which is never itself treated as equivalence.
-- **Layered matching (`identity@2026-12-13.2`):** identifiers (GTIN check digit, manufacturer + MPN) → normalization → attribute rules → lexical (`pg_trgm`) → semantic (pgvector, opt-in) → evidence classification (verified / needs review / incompatible, complete linkage) → human review. Each candidate shows its channels, attribute comparisons and explanation.
+- **Layered matching (`identity@2026-12-13.3`):** identifiers (GTIN check digit, manufacturer + MPN) → normalization → attribute rules → lexical (`pg_trgm`) → semantic (pgvector, opt-in) → evidence classification (verified / needs review / incompatible, complete linkage) → human review. Each candidate shows its channels, attribute comparisons and explanation.
 - **UI:** a matching section in the project view with a decision dialog (reason required) and incompatible candidates collapsed. Checked at desktop and 390 px.
 - **Evaluation:** see [evaluation-strategy.md](evaluation-strategy.md#matching). Held-out: no false links, auto-link precision 1.0, pair recall 0.18; the rest goes to review.
 
-**Not done / limits:** bulk approval finds no eligible records for CSVs whose price basis is inferred. The item card's status label still shows the machine status, not the review status. Provisional product names are the first member's description. Category-specific attribute rules exist only for cables and breakers; other products use generic attributes (dimensions, material, colour, power, voltage, IP). The labelled set is small and synthetic.
+**Not done / limits (after the M2.1 cycle):** provisional product names are the first member's description. Category rules exist only for cables and breakers, now as an extensible `CATEGORY_POLICIES` table; other products use generic attributes. The labelled set is small and synthetic. Resolved in M2.1: item cards show the human review state; inferred price basis / VAT basis can be confirmed once per assumption group and then bulk-approved; leading-zero and shortened-manufacturer variants go to review instead of a hard conflict (policy `.3`).
 
-## Milestone 2.1: structured requests and comparison of real offers (Planned)
+## Milestone 2.1: procurement decision engine (Implemented on `feat/m2.1-procurement-engine`, not pushed, not merged)
 
-- Structured procurement request: required items, quantities, units, target delivery, allowed substitutions. Entered or imported from XLSX/CSV. Versioned.
-- Comparison engine over extracted offers and confirmed matches. It reuses the decimal arithmetic in `numbers.ts` and replaces the demo engine's fixed 21% VAT with the offer's stated VAT treatment. Unit conversion only where `units.ts` defines it; otherwise "not comparable".
-- Every compared number links to the offer cell or review event behind it. Missing prices stay missing, never zero.
-- Export to XLSX/CSV with provenance columns.
-- **Acceptance:** golden comparisons computed by hand for the regression corpus; no model involvement in any figure.
+Details: [procurement.md](procurement.md).
+
+- **Requests:** versioned procurement requests per project (create, edit as new version, duplicate, archive/restore) with lines bound to canonical products, quantities, units, required dates, specifications, supplier preferences/exclusions, supplier limit, documented exchange rates and savings baselines.
+- **Commercial terms:** reviewer-entered delivery fee, free-delivery threshold, order fee, MOV, availability and quantity breaks per offer, append-only with source note. Unknown is explicit and never zero.
+- **Engine:** eligibility with explicit exclusion reasons (confirmed match, approval, validity, units, packaging, MOQ, currency rate, specs, dates, availability); exact decimal normalization; product- and supplier-level comparison; exact branch-and-bound optimization with honest statuses; scenarios (lowest, single, max two, preferred, without excluded); savings against explicit baselines only.
+- **Reproducibility:** stored input snapshot + input hash; idempotent reruns; stale flag instead of silent change.
+- **UI:** procurement section on the project page, request builder and comparison workspace (`/procurement/[id]`), checked in a real browser on desktop and 390 px (`e2e/procurement.mjs`).
+- **Export:** 8-sheet XLSX reconciled exactly with stored results; no formulas; formula-injection guard.
+- **Copilot preparation:** typed read-only tools over the engine and stored comparisons.
+- **Evaluation:** synthetic, hand-computed dataset (25 cases, 235 checks, all pass), solver oracle and property tests. **No empirical evaluation yet** ([protocol](procurement-evaluation-protocol.md)).
+
+**Release gates still open:** first GitHub CI run (needs authorization to push); empirical evaluation on real offers; production auth beyond Basic Auth.
+
+**Recommended next milestone (M2.2): real-offer pilot readiness.** Extract delivery/fee/MOV terms as cited, reviewable fields; run the evaluation protocol on 300–500 real lines; quantity splitting across suppliers if pilots need it (MILP backend behind the solver interface); then M3 retrieval for the copilot.
 
 ## Milestone 3: hybrid retrieval (Partial: foundations for product matching)
 

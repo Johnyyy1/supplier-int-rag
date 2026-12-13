@@ -13,6 +13,7 @@ import type { ModelClient } from "./ai/client.ts";
 const url = process.env.TEST_DATABASE_URL;
 const skip = !url && "TEST_DATABASE_URL not set";
 if (url) process.env.DATABASE_URL = url;
+if (url) await (await import("./db/disposable.ts")).assertDisposable(url);
 
 const { getDb, closeDb, schema } = await import("./db/client.ts");
 const records = await import("./records.ts");
@@ -95,6 +96,41 @@ const csvProvider: ModelClient = {
     return { supplier_name: null, offer_date: null, valid_until: null, currency: null, prices_vat: "r1c6", payment_terms: null, delivery_terms: null } as never;
   },
 };
+
+test("inferred price basis and VAT basis are never bulk-approved until a person confirms that assumption", { skip }, async () => {
+  await parkJobs();
+  const projectId = await project(A, "Assumptions");
+  const bytes = new Uint8Array(readFileSync(new URL("../../eval/fixtures/elmat-katalog.csv", import.meta.url)));
+  const { id: docId } = await records.createUpload(A, { projectId, supplierName: "ELMAT", filename: "assumptions.csv", bytes }, storage);
+  await runJob((await docJobs.claimJob("w"))!, csvProvider, storage);
+  let detail = (await records.getDocumentDetail(A, docId))!;
+  const review = (body: Record<string, unknown>) => reviewDocument(A, "reviewer", docId, { runId: detail.version.currentRunId, revision: detail.reviewRevision, ...body });
+  const { inferredAssumptions } = await import("../lib/review.ts");
+
+  // The CSV has no price-unit column (basis = the line's own unit) and states "bez DPH" only in the header.
+  const groups = inferredAssumptions(detail.reviewed);
+  const basis = groups.find((g) => g.fields.includes("priceBasisUnit") && g.value.endsWith(" ks"))!;
+  const vat = groups.find((g) => g.fields.includes("priceIncludesVat"))!;
+  assert.ok(basis && vat, "both assumptions are offered for confirmation");
+  assert.deepEqual(basis.targets, ["r4", "r5", "r6", "r7", "r8"], "one group per distinct inferred value (the bm rows form their own)");
+  assert.equal(detail.reviewed.filter((r) => r.bulkEligible).length, 0, "nothing with an unconfirmed inferred value is bulk-eligible");
+  await assert.rejects(review({ target: "offer", action: "bulk" }), { status: 400 });
+
+  await review({ target: "offer", action: "confirm_assumption", field: "priceBasisUnit", value: basis.value });
+  detail = (await records.getDocumentDetail(A, docId))!;
+  assert.ok(basis.targets.every((t) => detail.reviewed.find((r) => r.target === t)!.fields.priceBasisQuantity.approved), "both basis fields confirmed together");
+  assert.equal(detail.reviewed.filter((r) => r.bulkEligible).length, 0, "VAT basis is still unconfirmed");
+  await review({ target: "offer", action: "confirm_assumption", field: "priceIncludesVat", value: vat.value });
+  detail = (await records.getDocumentDetail(A, docId))!;
+  const eligible = detail.reviewed.filter((r) => r.bulkEligible && !r.approved).map((r) => r.target);
+  assert.ok(eligible.includes("r5"), "a clean ks row becomes bulk-eligible after both confirmations");
+  assert.ok(!eligible.includes("r7") && !eligible.includes("r8"), "rows with findings stay out of bulk approval");
+  await review({ target: "offer", action: "bulk" });
+  detail = (await records.getDocumentDetail(A, docId))!;
+  const events = detail.reviewHistory.filter((e) => e.field === "priceIncludesVat" && e.action === "approve");
+  assert.ok(events.length >= vat.targets.length && events.every((e) => e.actor === "reviewer"), "every confirmation is an attributed event");
+  await assert.rejects(review({ target: "offer", action: "confirm_assumption", field: "priceIncludesVat", value: vat.value }), { status: 409 }, "a confirmed assumption cannot be confirmed twice");
+});
 
 test("review decisions survive reprocessing when evidence is unchanged and are re-opened when it changes", { skip }, async () => {
   await parkJobs();

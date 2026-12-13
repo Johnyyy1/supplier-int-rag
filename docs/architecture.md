@@ -24,7 +24,7 @@ browser ── Next.js route handlers (auth, origin check, workspace scoping)
 
 | Layer | Responsibility | Where | Status |
 | --- | --- | --- | --- |
-| Deterministic | Parsing, table mapping, number/unit/date parsing, VAT and price-basis derivation, consistency checks, comparison arithmetic, identity rules | `src/server/pipeline/{parse,numbers,units,validate}.ts`, `extract/table.ts`, `src/lib/domain/comparison.ts` (demo data only) | Implemented for ingestion. Comparison of real offers: Planned (M2.1) |
+| Deterministic | Parsing, table mapping, number/unit/date parsing, VAT and price-basis derivation, consistency checks, identity rules, procurement eligibility, normalization and exact optimization | `src/server/pipeline/{parse,numbers,units,validate}.ts`, `extract/table.ts`, `src/lib/matching/engine.ts`, `src/lib/procurement/{engine,solver}.ts` | Implemented (procurement engine: M2.1, see [procurement.md](procurement.md)). `src/lib/domain/comparison.ts` remains for demo data only |
 | Retrieval | Identifier, lexical and vector search with metadata filters, rank fusion, context assembly | — | Planned (M3). `2307b7c` has an in-memory identifier + lexical candidate index for matching |
 | Generative | Citing cells for free-text and unrecognized layouts, later explanation and conversational access | `src/server/ai`, `extract/prompt.ts` | Implemented for extraction. Copilot: Planned (M4) |
 
@@ -58,7 +58,15 @@ On `feat/m2-product-intelligence` (migrations 0001–0005, see [database.md](dat
 | `match_candidates`, `match_decisions` | Similarity (candidates, channels, classification) is kept apart from equivalence (human or rule decisions with reason and policy) |
 | `product_embeddings` | pgvector rows per supplier product and model key, content-hashed |
 
-Planned: structured procurement requests (M2.1; interfaces in `src/lib/procurement/terms.ts`), document chunks for the copilot (M3/M4, see [RAG architecture](rag-architecture.md)).
+On `feat/m2.1-procurement-engine` (migration 0006, see [procurement.md](procurement.md)):
+
+| Table | Purpose |
+| --- | --- |
+| `procurement_requests`, `procurement_request_versions` | Request header and immutable versions (lines, quantities, units, dates, specifications, supplier preferences/exclusions, limits, exchange rates, baselines) |
+| `offer_terms` | Append-only reviewer-entered delivery, fees, minimum order value, availability and quantity breaks per offer version |
+| `procurement_comparisons` | Stored engine input and result, keyed by request version and input hash (idempotent, never rewritten) |
+
+Planned: document chunks for the copilot (M3/M4, see [RAG architecture](rag-architecture.md)). Typed read-only tool interfaces for it exist (`src/server/procurement/tools.ts`).
 
 ## Tenancy and security
 
@@ -75,6 +83,7 @@ Planned: structured procurement requests (M2.1; interfaces in `src/lib/procureme
 | Provider-neutral AI client, fetch-based adapters except Anthropic (official SDK) | No new dependencies. Uniform retry/timeout/telemetry. Provider SDK retries disabled so behavior is the same everywhere | A provider feature needs its SDK (streaming tool use for the copilot) |
 | Commercial models never defaulted | Production model choice must come from the benchmark in [evaluation-strategy.md](evaluation-strategy.md) | — |
 | pgvector in the same PostgreSQL (implemented for product embeddings) | Authorization, filters and transactions stay in one place. Embeddings are derived data | Measured recall/latency limits at real catalog sizes |
+| Exact branch and bound in TypeScript instead of a MILP library | Realistic requests solve exactly in milliseconds; no native dependency or service; exhaustive-enumeration oracle in tests. Interface `Problem → SolverResult` is the seam for HiGHS or similar | Quantity splitting, capacity across lines, or requests where the node limit is hit |
 | Node pdf.js parsing, no OCR | Text PDFs parse well enough. OCR quality must be evaluated before scans are accepted | Real supplier corpus shows scanned offers are common |
 
 ## Technical debt
@@ -83,7 +92,8 @@ Planned: structured procurement requests (M2.1; interfaces in `src/lib/procureme
 | --- | --- | --- |
 | Upload hash index not unique; parallel identical uploads untested | Possible duplicate documents | M2, with an idempotency test |
 | CI workflow added but not yet run on GitHub | Local runs of each step pass; the hosted runner is unverified | Push the branch (needs authorization) and fix anything runner-specific |
-| Remaining moderate `npm audit` items: exceljs writer chain (archiver, glob, uuid), drizzle-kit's esbuild | Not on executed paths: XLSX is only read, and drizzle-kit is a dev tool. Analysis in [security-dependencies.md](security-dependencies.md) | Replace when exceljs ships updated deps, or move to a read-only XLSX parser |
-| Demo comparison assumes a fixed 21% VAT | Demo only, not used for real offers | Replaced by the M2.1 engine |
+| Remaining moderate `npm audit` items: exceljs' archiver chain (archiver, glob), uuid, drizzle-kit's esbuild | Not on executed paths: the XLSX export uses exceljs' buffered writer (JSZip), not the archiver-based streaming writer; drizzle-kit is a dev tool. Analysis in [security-dependencies.md](security-dependencies.md) | Replace when exceljs ships updated deps |
+| Demo comparison assumes a fixed 21% VAT | Demo projects only; real projects use the M2.1 engine | Remove with the demo data |
+| Delivery and fee terms entered by hand | Reviewer effort per offer | Extract them as cited fields, still reviewed |
 | Offer header always uses the model | One model call per document, even for fully tabular files | Evaluate deterministic key/value detection for currency and VAT statements |
 | `MODULE_TYPELESS_PACKAGE_JSON` warnings when running TS directly | Noise only | Set `"type": "module"` after checking Next/ESLint config compatibility |

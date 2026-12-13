@@ -1,23 +1,23 @@
 "use client";
 
-import { FolderSearch, Info, Plus } from "lucide-react";
+import { CircleCheck, CircleDashed, FolderSearch, Info, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { AddOffersDialog } from "@/components/app/add-offers-dialog";
 import { formatFileSize } from "@/components/app/offer-file-fields";
-import { ReviewLabel } from "@/components/records/extraction-ui";
 import { StateMessage } from "@/components/state-message";
-import { DocumentStatusLabel } from "@/components/status";
+import { DocumentStatusLabel, Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
 import { ACTIVE_STATUSES, useApi, type ProjectDetail } from "@/lib/uploads";
 import { FormatIcon } from "./evidence-panel";
 import { ProductMatching } from "./product-matching";
+import { ProcurementSection } from "@/components/procurement/procurement-section";
 
 /**
  * A purchasing project with real uploads. Shows processing status and the
- * extracted offers and product matching; price comparison is a later
- * milestone, so nothing here is compared or recommended yet.
+ * extracted offers, product matching and procurement requests, whose
+ * comparisons use only reviewed lines and confirmed product matches.
  */
 export function RealProjectView({ id }: { id: string }) {
   const { data, error, loading, reload } = useApi<ProjectDetail>(`/api/projects/${id}`, (d) =>
@@ -63,10 +63,12 @@ export function RealProjectView({ id }: { id: string }) {
 
       <p className="flex gap-2 rounded-lg bg-muted p-3 text-sm leading-normal text-muted-foreground">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        Položky jsou extrahované z vašich souborů. Párování používá hodnoty po vaší kontrole, ruční opravy mají přednost. Porovnání cen dodavatelů zatím není k dispozici.
+        Položky jsou extrahované z vašich souborů. Párování používá hodnoty po vaší kontrole, ruční opravy mají přednost. Porovnání dodavatelů počítá jen se schválenými řádky a potvrzenými shodami produktů.
       </p>
 
       <ProductMatching projectId={id} />
+
+      <ProcurementSection projectId={id} />
 
       <section aria-labelledby="offers-heading" className="overflow-hidden rounded-xl border bg-card">
         <h2 id="offers-heading" className="border-b px-4 py-3 text-sm font-medium">Extrahované nabídky</h2>
@@ -88,7 +90,10 @@ export function RealProjectView({ id }: { id: string }) {
                     {offer.deliveryTerms && ` · ${offer.deliveryTerms}`}
                   </p>
                 </div>
-                <ReviewLabel status={offer.reviewStatus === "ok" && offer.reviewCount === 0 ? "ok" : "needs_review"} />
+                {/* reviewStatus here is the human review state (server/records.ts getProject), not the extraction flag. */}
+                {offer.reviewStatus === "ok" && offer.reviewCount === 0
+                  ? <Status icon={CircleCheck} tone="success">Schváleno</Status>
+                  : <Status icon={CircleDashed} tone="warning">Čeká na kontrolu</Status>}
               </li>
             ))}
           </ul>

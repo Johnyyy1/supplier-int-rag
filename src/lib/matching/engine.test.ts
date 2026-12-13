@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { classifyAgainstMembers, classifyPair, gtinKey, identityKey, manufacturerKey, mpnKey, normalize, normalizeProduct, validGtin, type ProductInput } from "./engine.ts";
+import { CATEGORY_POLICIES, classifyAgainstMembers, classifyPair, gtinKey, identityKey, manufacturerKey, mpnKey, normalize, normalizeProduct, validGtin, type ProductInput } from "./engine.ts";
 
 const all = { description: true, manufacturer: true, mpn: true, ean: true };
 const p = (description: string, extra: Partial<ProductInput> = {}, trusted = all) => normalizeProduct({ supplierId: "s", description, trusted, ...extra });
@@ -58,4 +58,33 @@ test("identity key ignores packaging and prices but tracks identity fields", () 
   assert.equal(identityKey({ ...base, packaging: "100 m" }), identityKey(base));
   assert.notEqual(identityKey({ ...base, mpn: "1" }), identityKey(base));
   assert.notEqual(identityKey({ ...base, supplierId: "t" }), identityKey(base));
+});
+
+test("part numbers differing only by leading zeros go to a person: not equal, not a conflict", () => {
+  const a = p("Zásuvka Plexo šedá IP55", { manufacturer: "Legrand", mpn: "069731" });
+  const b = p("Legrand Plexo socket grey IP55", { manufacturer: "LEGRAND", mpn: "69731" });
+  const result = classifyPair(a, b);
+  assert.equal(result.verdict, "needs_review", "a human may confirm it (an incompatible verdict could never be confirmed)");
+  assert.match(result.explanation, /úvodními nulami/);
+  assert.notDeepEqual(a.keys, b.keys, "leading zeros stay significant in identity keys: no automatic link");
+  // A real difference is still a conflict.
+  assert.equal(classifyPair(a, p("Legrand Plexo socket grey IP55", { manufacturer: "LEGRAND", mpn: "069732" })).verdict, "incompatible");
+});
+
+test("category rules are data: every policy declares its required attributes and extracts them", () => {
+  const byCategory = Object.fromEntries(CATEGORY_POLICIES.map((policy) => [policy.category, policy]));
+  assert.deepEqual(byCategory.cable.required, ["type", "conductors", "section"]);
+  assert.deepEqual(byCategory.breaker.required, ["current", "poles", "curve", "capacity"]);
+  for (const [description, category] of [["Kabel CYKY-J 3x2,5", "cable"], ["Jistič B16/1 10kA", "breaker"], ["Krabice KU 68", "other"]] as const) {
+    const product = normalizeProduct({ supplierId: "s", description, trusted: {} });
+    assert.equal(product.category, category);
+    for (const attribute of byCategory[category]?.required ?? []) assert.ok(product.attributes[attribute], `${description}: ${attribute}`);
+  }
+});
+
+test("a shortened manufacturer name is uncertain, a different one is a conflict", () => {
+  const id = { mpn: "A9F04110", ean: "3308970001100" };
+  const long = p("Jistič iC60N C10 1P", { ...id, manufacturer: "Schneider Electric" });
+  assert.equal(classifyPair(long, p("Schneider circuit breaker iC60N 1P C 10A", { ...id, manufacturer: "Schneider" })).verdict, "needs_review");
+  assert.equal(classifyPair(long, p("Jistič iC60N C10 1P", { ...id, manufacturer: "Hager" })).verdict, "incompatible");
 });

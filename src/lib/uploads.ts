@@ -193,6 +193,8 @@ export const api = {
   reprocess: (documentId: string) => request(`/api/documents/${documentId}/reprocess`, { method: "POST" }),
   review: (documentId: string, input: { runId: string; revision: number; target: string; action: string; field?: string; value?: string | null }) =>
     request<{ revision: number }>(`/api/documents/${documentId}/review`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) }),
+  send: <T,>(url: string, method: "POST" | "PUT", input: unknown) =>
+    request<T>(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(input) }),
   matching: <T,>(projectId: string, input: Record<string, unknown>) =>
     request<T>(`/api/projects/${projectId}/matching`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) }),
 };

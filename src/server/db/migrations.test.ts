@@ -12,6 +12,8 @@ import postgres from "postgres";
 
 const url = process.env.TEST_DATABASE_URL;
 const skip = !url && "TEST_DATABASE_URL not set";
+// Creates its own si_mig_* databases, but only on a server whose test database is marked disposable.
+if (url) await (await import("./disposable.ts")).assertDisposable(url);
 const created: string[] = [];
 const temps: string[] = [];
 
@@ -72,12 +74,31 @@ test("an M1 database with data upgrades to the same schema as a fresh install, d
   await Promise.all([fresh.end(), m1.end()]);
 });
 
-test("the M2 rollback scripts return the schema to migration 0003", { skip }, async () => {
+test("the M2 and M2.1 rollback scripts return the schema to migration 0003", { skip }, async () => {
   const at3 = await database("at3");
   await migrateTo(at3, 4);
+  const at5 = await database("at5");
+  await migrateTo(at5, 6);
   const full = await database("down");
   await migrateTo(full);
+  await full.unsafe(await readFile("drizzle/rollback/0006_m21_procurement.down.sql", "utf8"));
+  assert.deepEqual(await shape(full), await shape(at5), "0006 rollback returns to 0005");
   for (const file of ["0005_pgvector_embeddings", "0004_m2_product_identity"]) await full.unsafe(await readFile(`drizzle/rollback/${file}.down.sql`, "utf8"));
   assert.deepEqual(await shape(full), await shape(at3));
-  await Promise.all([at3.end(), full.end()]);
+  await Promise.all([at3.end(), at5.end(), full.end()]);
+});
+
+test("an M2 database (0005) with matching data upgrades to 0006 unchanged", { skip }, async () => {
+  const fresh = await database("fresh6");
+  await migrateTo(fresh);
+  const m2 = await database("m2");
+  await migrateTo(m2, 6);
+  await m2`insert into workspaces (id, name) values ('00000000-0000-4000-8000-000000000001', 'W')`;
+  await m2`insert into products (workspace_id, name, category, created_by) values ('00000000-0000-4000-8000-000000000001', 'CYKY-J 3x2,5', 'cable', 'system')`;
+  const fingerprint = () => m2`select (select md5(string_agg(t::text, '|' order by t::text)) from products t) as p, (select md5(string_agg(t::text, '|' order by t::text)) from workspaces t) as w`;
+  const before = await fingerprint();
+  await migrateTo(m2);
+  assert.deepEqual(await shape(m2), await shape(fresh));
+  assert.deepEqual(await fingerprint(), before);
+  await Promise.all([fresh.end(), m2.end()]);
 });

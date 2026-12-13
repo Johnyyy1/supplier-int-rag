@@ -13,6 +13,7 @@ import { arch, cpus, platform } from "node:os";
 const url = process.env.EVAL_DATABASE_URL;
 if (!url) throw new Error("Set EVAL_DATABASE_URL to a disposable, migrated database (it is truncated).");
 process.env.DATABASE_URL = url;
+await (await import("../../src/server/db/disposable.ts")).assertDisposable(url);
 
 const { sql } = await import("drizzle-orm");
 const { getDb, closeDb } = await import("../../src/server/db/client.ts");
@@ -93,6 +94,13 @@ async function evaluate(config: Config, embedder: ReturnType<typeof embedderFrom
     const partnerIn = (product: string) => membersOf(product).some((m) => m.group === i.group && m.id !== i.id);
     return partnerIn(sp.product) || cands.some((c) => c.sp === sp.id && c.rank <= k && partnerIn(c.product));
   }).length / withPartner.length;
+  // Why each missed pair was missed: retrieval never proposed the partner, the classifier rejected it, or it waits in review.
+  const missedPairs = falseNegatives.map((pair) => {
+    const [x, y] = pair.split("~").map((id) => byRow.get(id)!);
+    const found = cands.filter((c) => (c.sp === x.id && c.product === y.product) || (c.sp === y.id && c.product === x.product));
+    const cause = !found.length ? "not_retrieved" : found.every((c) => c.verdict === "incompatible") ? "classified_incompatible" : [x, y].some((r) => r.status === "pending") ? "pending_review" : "retrieved_not_linked";
+    return { pair, cause, bestRank: found.length ? Math.min(...found.map((c) => c.rank)) : null, verdicts: [...new Set(found.map((c) => c.verdict))] };
+  });
   const autoLinked = rows.filter((r) => r.status === "auto_linked");
   const wrongAuto = autoLinked.filter((r) => membersOf(r.product).some((m) => m.group !== gold.get(r.row)!.group));
   const totals = runs.reduce<{ totalMs: number; computeMs: number; indexMs: number }>((t, r) => ({
@@ -109,7 +117,11 @@ async function evaluate(config: Config, embedder: ReturnType<typeof embedderFrom
     humanReviewRate: ratio(rows.filter((r) => r.status === "pending").length, rows.length),
     statuses: Object.fromEntries(["auto_linked", "pending", "distinct", "unmatched"].map((s) => [s, rows.filter((r) => r.status === s).length])),
     latency: { matchingMsPerLine: ratio(totals.totalMs, items.length), computeMsPerLine: ratio(totals.computeMs, items.length), indexingMsPerLine: ratio(totals.indexMs, items.length) },
-    falsePositives, falseNegatives,
+    // Denominators. Recall@K is per line: lines with at least one cross-supplier gold partner; a hit means the partner's
+    // product is the line's own product or among its first K candidates, whatever the verdict. It measures retrieval,
+    // not decisions: a retrieved partner the classifier rejects still counts. Pair metrics count cross-supplier pairs.
+    denominators: { recallAtK: withPartner.length, crossSupplierPairs: tp + fp + fn + tn, goldPairs: tp + fn, autoLinked: autoLinked.length, reviewRate: rows.length },
+    falsePositives, falseNegatives, missedPairs,
     pending: rows.filter((r) => r.status === "pending").map((r) => r.row).sort(),
   };
 }

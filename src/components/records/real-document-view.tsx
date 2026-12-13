@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { formatFileSize } from "@/components/app/offer-file-fields";
 import { formatDate, formatLocator } from "@/lib/format";
 import { ACTIVE_STATUSES, api, useApi, type DocumentDetail, type FieldEvidence } from "@/lib/uploads";
-import { FIELD_LABEL, IssueList, LineItemCard, ReviewLabel } from "./extraction-ui";
+import { FIELD_LABEL, IssueList, LineItemCard, ReviewStateLabel } from "./extraction-ui";
 import { Header, pageClass } from "./record-ui";
 import { ReviewQueue } from "./review-queue";
 
@@ -70,8 +70,11 @@ export function RealDocumentView({ id }: { id: string }) {
   const { document: doc, version, offer, items, runs, activeJob } = data;
   const active = ACTIVE_STATUSES.includes(version.status);
   const currentRun = runs.find((run) => run.id === version.currentRunId);
-  const shown = onlyReview ? items.filter((item) => item.reviewStatus === "needs_review") : items;
-  const reviewCount = items.filter((item) => item.reviewStatus === "needs_review").length;
+  // Review state, not the extraction flag: an item with machine findings that a person approved is done.
+  const recordOf = (sourceRowId: string) => data.reviewed.find((r) => r.target === sourceRowId);
+  const open = (item: (typeof items)[number]) => !recordOf(item.sourceRowId)?.approved;
+  const shown = onlyReview ? items.filter(open) : items;
+  const reviewCount = items.filter(open).length;
   const openRecords = data.reviewed.filter((record) => !record.approved).length;
 
   async function reprocess() {
@@ -161,7 +164,7 @@ export function RealDocumentView({ id }: { id: string }) {
         <section aria-labelledby="offer-heading" className="rounded-xl border bg-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="offer-heading" className="text-base font-medium">Údaje nabídky</h2>
-            <ReviewLabel status={offer.reviewStatus} />
+            <ReviewStateLabel record={data.reviewed.find((r) => r.target === "offer")} />
           </div>
           <dl className="mt-2 divide-y">
             <OfferField field="supplier_name" value={offer.supplierNameText} evidence={offer.evidence.supplier_name} />
@@ -195,7 +198,7 @@ export function RealDocumentView({ id }: { id: string }) {
           {!items.length && <p className="text-sm text-muted-foreground">V dokumentu nebyly nalezeny žádné položky.</p>}
           <div className="space-y-3">
             {shown.map((item) => (
-              <LineItemCard key={item.id} item={item} offerCurrency={offer?.currency} />
+              <LineItemCard key={item.id} item={item} record={recordOf(item.sourceRowId)} offerCurrency={offer?.currency} />
             ))}
           </div>
         </section>

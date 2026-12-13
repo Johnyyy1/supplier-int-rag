@@ -43,6 +43,13 @@
       "when": 1797170426835,
       "tag": "0005_pgvector_embeddings",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797182684400,
+      "tag": "0006_m21_procurement",
+      "breakpoints": true
     }
   ]
 }

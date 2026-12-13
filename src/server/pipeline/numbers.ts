@@ -126,3 +126,30 @@ export function trim(a: string): string {
 export function within(a: string, b: string, tolerance: string): boolean {
   return compare(abs(sub(a, b)), tolerance) <= 0;
 }
+
+/** Smallest integer n ≥ a / b, for positive a and b ("how many packages"). */
+export function ceilDiv(a: string, b: string): string {
+  const [x, y] = align(dec(a), dec(b));
+  if (y <= 0n || x < 0n) throw new Error("ceilDiv needs a ≥ 0 and b > 0");
+  const q = x / y;
+  return String(q * y < x ? q + 1n : q);
+}
+
+/** Exactly `places` fractional digits, rounding half away from zero: fixed("18.5", 2) → "18.50". */
+export function fixed(a: string, places = 2): string {
+  const r = div(a, "1", places);
+  if (!places) return r;
+  const [i, f = ""] = r.split(".");
+  return `${i}.${f.padEnd(places, "0")}`;
+}
+
+/** Decimal with at most 2 places → integer minor units, exact. */
+export function toMinor(a: string): bigint {
+  const { n, scale } = dec(a);
+  if (scale > 2) throw new Error(`More than 2 decimal places: ${a}`);
+  return n * 10n ** BigInt(2 - scale);
+}
+
+export function fromMinor(n: bigint): string {
+  return str({ n, scale: 2 });
+}

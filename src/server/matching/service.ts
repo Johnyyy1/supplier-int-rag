@@ -79,6 +79,8 @@ export async function projectSources(db: Reader, workspaceId: string, projectId:
   const stamp = docs.map((d) => [d.id, d.versionId, d.currentRunId, d.status, overlay.get(d.versionId)?.revision ?? 0]).sort();
   return {
     lines,
+    docs,
+    overlay,
     fingerprint: createHash("sha256").update(JSON.stringify([POLICY, stamp])).digest("hex"),
     processing: docs.some((d) => ["uploaded", "queued", "parsing", "extracting"].includes(d.status)),
   };

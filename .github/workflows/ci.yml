@@ -53,7 +53,8 @@ jobs:
 
       - name: Create isolated databases
         run: |
-          for db in si_test si_eval si_e2e; do psql "$PG/postgres" -qc "create database $db"; done
+          # Tests and evals truncate their database and refuse one without this mark (src/server/db/disposable.ts).
+          for db in si_test si_eval si_e2e; do psql "$PG/postgres" -qc "create database $db" -c "comment on database $db is 'si:disposable'"; done
       - name: Migrate (fails fast if pg_trgm, unaccent or vector is missing)
         run: |
           DATABASE_URL=$PG/si_test npm run db:migrate
@@ -77,6 +78,9 @@ jobs:
         env:
           EVAL_DATABASE_URL: ${{ env.PG }}/si_eval
 
+      - name: Procurement evaluation (synthetic, hand-computed; any failed check fails)
+        run: node eval/procurement/run.ts --out "$RUNNER_TEMP/procurement.json"
+
       - name: Build
         run: npm run build
         env:
@@ -94,6 +98,9 @@ jobs:
           npx next start -p 3123 > "$RUNNER_TEMP/server.log" 2>&1 &
           timeout 60 bash -c 'until curl -sf -o /dev/null -u ci:ci-password-not-secret localhost:3123/dashboard; do sleep 1; done'
           npm run test:e2e || { tail -50 "$RUNNER_TEMP/server.log"; exit 1; }
+          # Procurement workflow on a seeded disposable database (truncates si_e2e, so it runs last).
+          PROJECT=$(node e2e/seed-procurement.ts | node -e 'let s="";process.stdin.on("data",(d)=>s+=d).on("end",()=>console.log(JSON.parse(s).projectId))')
+          E2E_PROJECT=$PROJECT node e2e/procurement.mjs || { tail -50 "$RUNNER_TEMP/server.log"; exit 1; }
 
       - name: Dependency audit (high and critical fail; moderate tracked in docs/security-dependencies.md)
         run: npm audit --audit-level=high
