@@ -1,0 +1,1 @@
+ALTER TABLE "review_events" ADD COLUMN "sequence" bigserial NOT NULL;

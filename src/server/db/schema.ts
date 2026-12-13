@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  bigserial,
   check,
   date,
   index,
@@ -230,3 +231,37 @@ export const extractedLineItems = pgTable(
     check("extracted_line_items_price_nonneg", sql`${t.unitPrice} is null or ${t.unitPrice} >= 0`),
   ],
 );
+
+/** Append-only decisions. Machine rows and evidence are never edited. */
+export const reviewEvents = pgTable("review_events", {
+  sequence: bigserial("sequence", {mode: "number"}).notNull(),
+  id: id(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  documentVersionId: uuid("document_version_id").notNull().references(() => documentVersions.id),
+  runId: uuid("run_id").notNull().references(() => extractionRuns.id),
+  target: text("target").notNull(), // offer or stable parsed row id
+  field: text("field").notNull(),
+  value: text("value"),
+  action: text("action", { enum: ["correct", "approve", "select_run"] }).notNull(),
+  actor: text("actor").notNull(),
+  createdAt: createdAt(),
+}, (t) => [index("review_events_version_idx").on(t.documentVersionId)]);
+
+export const matchingRuns = pgTable('matching_runs', {
+  id: id(), workspaceId: uuid('workspace_id').notNull().references(()=>workspaces.id),
+  projectId: uuid('project_id').notNull().references(()=>projects.id),
+  status: text('status', {enum:['queued','succeeded','failed']}).notNull().default('queued'),
+  attempts: integer('attempts').notNull().default(0),
+  fingerprint: text('fingerprint'), revision: integer('revision').notNull().default(0),
+  policy: text('policy').notNull(), topK: integer('top_k').notNull().default(10),
+  result: jsonb('result').$type<import('../matching/service.ts').MatchingResult>(),
+  createdAt: createdAt(), finishedAt: ts('finished_at'),
+}, t=>[index('matching_runs_project_idx').on(t.workspaceId,t.projectId),uniqueIndex('matching_runs_queued_uq').on(t.projectId).where(sql`${t.status} = 'queued'`)]);
+export const matchingEvents = pgTable('matching_events', {
+  sequence: bigserial('sequence',{mode:'number'}).notNull(), id:id(),
+  workspaceId: uuid('workspace_id').notNull().references(()=>workspaces.id),
+  runId: uuid('run_id').notNull().references(()=>matchingRuns.id),
+  proposalId: text('proposal_id').notNull(),
+  action:text('action',{enum:['confirm','reject','unresolved']}).notNull(),
+  reason:text('reason').notNull(), actor:text('actor').notNull(), createdAt:createdAt(),
+},t=>[index('matching_events_run_idx').on(t.workspaceId,t.runId)]);

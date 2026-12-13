@@ -8,6 +8,27 @@
       "when": 1793732340770,
       "tag": "0000_ingestion_pipeline",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793736114068,
+      "tag": "0001_fair_joystick",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793736159346,
+      "tag": "0002_certain_black_tarantula",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793741379043,
+      "tag": "0003_thick_revanche",
+      "breakpoints": true
     }
   ]
 }
