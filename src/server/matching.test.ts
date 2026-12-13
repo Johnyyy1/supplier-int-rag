@@ -322,11 +322,15 @@ test("verified identifiers auto-link; lexical similarity and packaging need revi
   if (conflict) await assert.rejects(decide(b3, "confirm", conflict.productId), { status: 409 });
   await assert.rejects(decide(c2, "reopen"), { status: 409 }, "stale expected state");
   await q.enqueueMatching(db(), A, projectId);
-  await work();
+  await work(svc.matchingConfig(createEmbedder(mockEmbeddings(16), { timeoutMs: 1000, maxAttempts: 1 })));
   const after = await svc.getMatching(A, projectId);
   const c2after = after.items.find((i) => i.id === c2.id)!;
   assert.equal(c2after.status, "confirmed", "human decision is not recomputed");
   assert.equal(c2after.history.at(-1)!.actor, "buyer@example");
+  const c1after = after.items.find((i) => i.supplier === "Id 1" && i.description.startsWith("CYKY"))!;
+  assert.equal(c1after.status, "confirmed", "the pending member confirmed against is settled by the same decision, not evicted by the next run");
+  assert.equal(c1after.productId, c2after.productId);
+  assert.match(c1after.history.at(-1)!.reason, /Potvrzeno spolu s/);
   const s2after = after.items.find((i) => i.id === s2.id)!;
   assert.ok(s2after.candidates.find((c) => c.productId === s2.candidates[0].productId)!.rejected);
 });

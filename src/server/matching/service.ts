@@ -159,7 +159,8 @@ export async function computeMatches(db: Reader, workspaceId: string, targets: T
     const byProduct = new Map<string, (typeof ranked)[number]>();
     for (const hit of ranked) {
       const productId = membership.get(hit.supplierProductId);
-      if (!productId || byProduct.has(productId) || !membersOf(productId, target.id).length) continue;
+      // "new:…" products only exist once this batch commits; they cannot be candidates yet.
+      if (!productId || productId.startsWith("new:") || byProduct.has(productId) || !membersOf(productId, target.id).length) continue;
       byProduct.set(productId, hit);
     }
     const candidates: Candidate[] = [...byProduct].slice(0, config.topK).map(([productId, hit], index) => ({
@@ -338,7 +339,11 @@ export async function decideMatch(workspaceId: string, actor: string, projectId:
   return db.transaction(async (tx) => {
     const [project] = await tx.select({ id: projects.id }).from(projects).where(and(eq(projects.workspaceId, workspaceId), eq(projects.id, projectId)));
     if (!project) throw new RequestError(404, "Projekt neexistuje.");
-    const [row] = await tx.select().from(sp).where(and(eq(sp.workspaceId, workspaceId), eq(sp.id, input.supplierProductId))).for("update");
+    // A confirmation also settles the target product's pending members, so their rows are locked
+    // together with this one, in ascending id order like the matching commit.
+    const memberIds = input.action === "confirm" ? (await tx.select({ id: sp.id }).from(sp).where(and(eq(sp.workspaceId, workspaceId), eq(sp.productId, input.productId!)))).map((r) => r.id) : [];
+    await tx.select({ id: sp.id }).from(sp).where(and(eq(sp.workspaceId, workspaceId), inArray(sp.id, [input.supplierProductId, ...memberIds]))).orderBy(sp.id).for("update");
+    const [row] = await tx.select().from(sp).where(and(eq(sp.workspaceId, workspaceId), eq(sp.id, input.supplierProductId)));
     if (!row) throw new RequestError(404, "Produkt neexistuje.");
     if (row.matchStatus !== input.expected.status || row.productId !== input.expected.productId) throw new RequestError(409, "Párování se mezitím změnilo. Obnovte stránku.");
     const decision = { workspaceId, supplierProductId: row.id, actor, policy: POLICY, reason: input.reason };
@@ -349,13 +354,20 @@ export async function decideMatch(workspaceId: string, actor: string, projectId:
     }
     if (input.action === "confirm") {
       await tx.select({ id: products.id }).from(products).where(eq(products.id, input.productId!)).for("update");
-      const members = await tx.select({ normalized: sp.normalized }).from(sp).where(and(eq(sp.productId, input.productId!), sql`${sp.id} <> ${row.id}`));
+      const members = await tx.select({ id: sp.id, normalized: sp.normalized, matchStatus: sp.matchStatus }).from(sp).where(and(eq(sp.productId, input.productId!), sql`${sp.id} <> ${row.id}`));
       if (!members.length) throw new RequestError(409, "Produkt už nemá žádné nabídky. Obnovte stránku.");
       const check = classifyAgainstMembers(row.normalized, members.map((m) => m.normalized));
       // People may resolve missing or unverified evidence, never a verified technical conflict.
       if (check.verdict === "incompatible") throw new RequestError(409, `${check.explanation} Opravte nejprve zdrojové údaje.`);
       await tx.update(sp).set({ productId: input.productId!, matchStatus: "confirmed", matchedBy: actor, matchPolicy: POLICY, matchedAt: new Date(), updatedAt: new Date() }).where(eq(sp.id, row.id));
       await tx.insert(md).values({ ...decision, productId: input.productId!, action: "confirm", evidence: { comparisons: check.comparisons, channels: candidate!.channels, members: members.length } });
+      // The reviewer confirmed equivalence with every member shown; members still waiting for a
+      // decision are settled with it (otherwise the next run would move them out of their own product).
+      const settled = members.filter((m) => memberIds.includes(m.id) && (m.matchStatus === "pending" || m.matchStatus === "unmatched"));
+      if (settled.length) {
+        await tx.update(sp).set({ matchStatus: "confirmed", matchedBy: actor, matchPolicy: POLICY, matchedAt: new Date(), updatedAt: new Date() }).where(inArray(sp.id, settled.map((m) => m.id)));
+        await tx.insert(md).values(settled.map((m) => ({ ...decision, supplierProductId: m.id, productId: input.productId!, action: "confirm" as const, reason: `Potvrzeno spolu s „${row.description}“: ${input.reason}`, evidence: { confirmedWith: row.id } })));
+      }
     } else if (input.action === "reject") {
       await tx.insert(md).values({ ...decision, productId: input.productId!, action: "reject", evidence: { comparisons: candidate!.comparisons, channels: candidate!.channels } });
       if (row.productId === input.productId) {

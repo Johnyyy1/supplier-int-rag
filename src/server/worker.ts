@@ -71,7 +71,8 @@ export async function runMatching(run: MatchingRun, embedder: Embedder | null) {
     log("matching.done", { run: run.id, outcome });
   } catch (error) {
     await failRun(run, error instanceof ProviderError ? error.message : "Interní chyba párování");
-    log("matching.failed", { run: run.id, code: error instanceof ProviderError ? error.code : "internal_error" });
+    // The detail stays in the operator log; users see the generic message stored on the run.
+    log("matching.failed", { run: run.id, code: error instanceof ProviderError ? error.code : "internal_error", error: String((error as Error)?.stack ?? error).slice(0, 2000) });
   }
 }
 
