@@ -19,15 +19,22 @@ const NUMERIC = new Set(["quantity", "packageSize", "unitPrice", "priceBasisQuan
 const UNIT_FIELDS = new Set(["unit", "packageUnit", "priceBasisUnit"]);
 
 /** Trust boundary for reviewer input: only values the extraction pipeline itself could have produced. */
+/** Validates a reviewer value and returns it in canonical form (decimal comma and spaced thousands accepted). */
 export function validateCorrection(field: string, value: string | null) {
-  if (value === null) return;
+  if (value === null) return null;
+  if (NUMERIC.has(field)) {
+    const compact = value.replace(/[\s\u00a0]/g, "");
+    // "1.234,5" or "1,234.5" are ambiguous between locales: refuse rather than guess.
+    if (!(compact.includes(",") && compact.includes("."))) value = compact.replace(",", ".");
+  }
   if (NUMERIC.has(field) && (!/^\d{1,14}(\.\d{1,6})?$/.test(value) || (field === "priceBasisQuantity" && Number(value) <= 0) || (field === "deliveryDays" && !/^\d+$/.test(value)) || (field === "vatRate" && Number(value) > 100)))
-    throw new RequestError(400, "Neplatné číslo. Použijte desetinnou tečku.");
+    throw new RequestError(400, "Neplatné číslo. Zadejte např. 1250,50 bez oddělovače tisíců s tečkou.");
   if (UNIT_FIELDS.has(field) && !(BASE_UNITS as readonly string[]).includes(value)) throw new RequestError(400, `Jednotka musí být ${BASE_UNITS.join(", ")}.`);
   if (field === "currency" && !(CURRENCIES as readonly string[]).includes(value)) throw new RequestError(400, `Měna musí být ${CURRENCIES.join(", ")}.`);
   if (["priceIncludesVat", "pricesIncludeVat"].includes(field) && !["incl", "excl"].includes(value)) throw new RequestError(400, "DPH musí být incl nebo excl.");
   if (["offerDate", "validUntil"].includes(field) && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value))
     throw new RequestError(400, "Neplatné datum YYYY-MM-DD.");
+  return value;
 }
 
 /**
@@ -60,8 +67,7 @@ export async function reviewDocument(workspaceId: string, actor: string, documen
       if (!fields.every((f) => names.includes(f))) throw new RequestError(400, "Neznámé pole.");
       if (input.action === "approve_record" && record.blockers.length) throw new RequestError(400, `Opravte nejprve: ${record.blockers.join(", ")}.`);
       for (const field of fields) {
-        const value = input.action === "correct" ? input.value ?? null : record.fields[field].value;
-        validateCorrection(field, value);
+        const value = validateCorrection(field, input.action === "correct" ? input.value ?? null : record.fields[field].value);
         rows.push({ workspaceId, documentVersionId: version.id, runId: input.runId, target: record.target, field, value, action: input.action === "correct" ? "correct" : "approve", actor });
       }
     }

@@ -8,9 +8,11 @@ import { AppDialog, AppDialogBody, AppDialogFooter } from "@/components/ui/app-d
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatLocator } from "@/lib/format";
 import type { ReviewedField, ReviewedRecord } from "@/lib/review";
 import { api, type DocumentDetail, type FieldEvidence } from "@/lib/uploads";
+import { BASE_UNITS, CURRENCIES } from "@/server/pipeline/units";
 
 /** Field names as the reviewer sees them (review fields are camelCase, evidence keys snake_case). */
 const LABEL: Record<string, string> = {
@@ -32,6 +34,32 @@ const EVIDENCE: Record<string, string> = {
 const KIND: Record<string, string> = { extracted: "z dokumentu", derived: "vypočteno", inferred: "odvozeno z kontextu", manual: "ruční hodnota", missing: "v dokumentu chybí" };
 const ACTION: Record<string, string> = { correct: "opravil(a)", approve: "potvrdil(a)" };
 const dateTime = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Prague" });
+
+const CHOICES: Record<string, { value: string; label: string }[]> = {
+  ...Object.fromEntries(["unit", "packageUnit", "priceBasisUnit"].map((f) => [f, BASE_UNITS.map((u) => ({ value: u, label: u }))])),
+  currency: CURRENCIES.map((c) => ({ value: c, label: c })),
+  ...Object.fromEntries(["priceIncludesVat", "pricesIncludeVat"].map((f) => [f, [{ value: "excl", label: "Bez DPH" }, { value: "incl", label: "Včetně DPH" }]])),
+};
+const NUMERIC = new Set(["quantity", "packageSize", "unitPrice", "priceBasisQuantity", "totalPrice", "vatRate", "minimumOrderQuantity", "deliveryDays"]);
+const NONE = "__none";
+
+/** The control that fits the field, so reviewers pick valid values instead of typing codes. */
+function ValueInput({ field, value, onChange }: { field: string; value: string; onChange: (value: string) => void }) {
+  const id = `review-${field}`;
+  const choices = CHOICES[field];
+  if (choices)
+    return (
+      <Select value={value || NONE} onValueChange={(v) => onChange(v === NONE ? "" : v)}>
+        <SelectTrigger id={id} className="h-10 w-full"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value={NONE}>V dokumentu chybí</SelectItem>
+          {choices.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+        </SelectContent>
+      </Select>
+    );
+  if (field === "offerDate" || field === "validUntil") return <Input id={id} type="date" value={value} onChange={(e) => onChange(e.target.value)} className="h-10" />;
+  return <Input id={id} autoFocus value={value} inputMode={NUMERIC.has(field) ? "decimal" : undefined} onChange={(e) => onChange(e.target.value)} className="h-10" />;
+}
 
 function FieldState({ field }: { field: ReviewedField }) {
   if (field.state === "changed") return <Status icon={RefreshCw} tone="warning">Změněno novým zpracováním</Status>;
@@ -199,8 +227,8 @@ export function ReviewQueue({ id, data, reload }: { id: string; data: DocumentDe
                           onSubmit={(e) => { e.preventDefault(); submit("correct", record, field, edit.value.trim() || null); }}
                         >
                           <div className="min-w-48 flex-1 space-y-1">
-                            <Label htmlFor={`review-${field}`}>Nová hodnota {LABEL[field]?.toLowerCase()} (prázdné = chybí)</Label>
-                            <Input id={`review-${field}`} autoFocus value={edit.value} onChange={(e) => setEdit({ field, value: e.target.value })} />
+                            <Label htmlFor={`review-${field}`}>Nová hodnota: {LABEL[field]?.toLowerCase()} {!CHOICES[field] && "(prázdné = chybí)"}</Label>
+                            <ValueInput field={field} value={edit.value} onChange={(value) => setEdit({ field, value })} />
                           </div>
                           <Button type="button" variant="ghost" onClick={() => setEdit(null)}>Zrušit</Button>
                           <Button type="submit" disabled={busy}>Uložit opravu</Button>
@@ -214,7 +242,7 @@ export function ReviewQueue({ id, data, reload }: { id: string; data: DocumentDe
             <AppDialogFooter>
               <Button variant="ghost" disabled={busy} onClick={() => setTarget(null)}>Zavřít</Button>
               <Button disabled={busy || record.approved || record.blockers.length > 0} onClick={() => submit("approve_record", record)}>
-                {record.blockers.length ? "Nejdřív opravte označená pole" : "Schválit celý záznam"}
+                {record.approved ? "Záznam je schválený" : record.blockers.length ? "Nejdřív opravte označená pole" : "Schválit celý záznam"}
               </Button>
             </AppDialogFooter>
           </>

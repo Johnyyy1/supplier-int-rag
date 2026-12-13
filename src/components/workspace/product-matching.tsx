@@ -202,8 +202,11 @@ export function ProductMatching({ projectId }: { projectId: string }) {
 }
 
 function MatchDialog({ projectId, item, onClose, reload }: { projectId: string; item: Item; onClose: () => void; reload: () => void }) {
-  const others = item.candidates.filter((c) => c.productId !== item.productId || item.status === "pending");
-  const [selected, setSelected] = useState(others[0]?.productId ?? null);
+  const decided = item.status === "confirmed" || item.status === "distinct" || item.status === "auto_linked";
+  const others = item.candidates;
+  // A linked item opens on the product it is linked to; an open one on its first plausible candidate.
+  const initial = (decided && others.find((c) => c.productId === item.productId)) || others.find((c) => c.verdict !== "incompatible" && !c.rejected) || others[0];
+  const [selected, setSelected] = useState(initial?.productId ?? null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -211,7 +214,7 @@ function MatchDialog({ projectId, item, onClose, reload }: { projectId: string; 
   const candidate = item.candidates.find((c) => c.productId === selected) ?? null;
   const excluded = others.filter((c) => c.verdict === "incompatible" && c.productId !== selected).length;
   const listed = showExcluded ? others : others.filter((c) => c.verdict !== "incompatible" || c.productId === selected);
-  const decided = item.status === "confirmed" || item.status === "distinct" || item.status === "auto_linked";
+  const linked = !!candidate && candidate.productId === item.productId;
 
   async function decide(action: "confirm" | "reject" | "distinct" | "reopen") {
     if (!reason.trim()) return setError("Uveďte důvod rozhodnutí, zůstane v historii.");
@@ -248,7 +251,7 @@ function MatchDialog({ projectId, item, onClose, reload }: { projectId: string; 
               {listed.map((c) => (
                 <Button key={c.productId} size="sm" variant={selected === c.productId ? "secondary" : "ghost"} aria-pressed={selected === c.productId} onClick={() => setSelected(c.productId)}
                   className="h-auto max-w-full py-1.5 text-left whitespace-normal">
-                  <span className="tabular text-muted-foreground">#{c.rank}</span>
+                  <span className="tabular text-muted-foreground">{c.productId === item.productId ? "Propojeno" : `#${c.rank}`}</span>
                   <span className="wrap-anywhere">{c.product?.name ?? "Produkt"}</span>
                   <Status icon={VERDICT[c.verdict].icon} tone={c.rejected ? "neutral" : VERDICT[c.verdict].tone}>{c.rejected ? "Zamítnuto" : VERDICT[c.verdict].label}</Status>
                 </Button>
@@ -279,7 +282,7 @@ function MatchDialog({ projectId, item, onClose, reload }: { projectId: string; 
             </ul>
           </div>
           <div className="rounded-lg border p-3">
-            <h3 className="text-table font-medium text-muted-foreground">Kandidát{candidate ? ` #${candidate.rank}` : ""}</h3>
+            <h3 className="text-table font-medium text-muted-foreground">{linked ? "Propojený produkt" : `Kandidát${candidate ? ` #${candidate.rank}` : ""}`}</h3>
             {candidate?.product ? (
               <>
                 <p className="mt-1 text-sm wrap-anywhere">{candidate.product.name}</p>
@@ -308,7 +311,7 @@ function MatchDialog({ projectId, item, onClose, reload }: { projectId: string; 
               <table className="w-full text-table">
                 <caption className="sr-only">Porovnání parametrů</caption>
                 <thead className="bg-muted/50 text-left text-muted-foreground">
-                  <tr><th scope="col" className="px-3 py-1.5 font-medium">Parametr</th><th scope="col" className="px-3 py-1.5 font-medium">Tato položka</th><th scope="col" className="px-3 py-1.5 font-medium">Kandidát</th><th scope="col" className="px-3 py-1.5 font-medium">Výsledek</th></tr>
+                  <tr><th scope="col" className="px-3 py-1.5 font-medium whitespace-nowrap">Parametr</th><th scope="col" className="px-3 py-1.5 font-medium whitespace-nowrap">Tato položka</th><th scope="col" className="px-3 py-1.5 font-medium whitespace-nowrap">Kandidát</th><th scope="col" className="px-3 py-1.5 font-medium whitespace-nowrap">Výsledek</th></tr>
                 </thead>
                 <tbody className="divide-y">
                   {candidate.comparisons.map((c) => (
