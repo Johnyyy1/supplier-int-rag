@@ -4,6 +4,7 @@ const browser = await chromium.launch({ channel: "chrome" });
 const context = await browser.newContext({
   viewport: { width: 1440, height: 900 },
   locale: "cs-CZ",
+  ...(process.env.E2E_AUTH_USERNAME ? { httpCredentials: { username: process.env.E2E_AUTH_USERNAME, password: process.env.E2E_AUTH_PASSWORD ?? "" } } : {}),
 });
 const page = await context.newPage();
 const base = process.env.E2E_BASE ?? "http://localhost:3123";
