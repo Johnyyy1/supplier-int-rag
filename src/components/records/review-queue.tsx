@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatLocator } from "@/lib/format";
-import type { ReviewedField, ReviewedRecord } from "@/lib/review";
+import { inferredAssumptions, type ReviewedField, type ReviewedRecord } from "@/lib/review";
+import { formatDecimal } from "./extraction-ui";
 import { api, type DocumentDetail, type FieldEvidence } from "@/lib/uploads";
 import { BASE_UNITS, CURRENCIES } from "@/server/pipeline/units";
 
@@ -69,6 +70,15 @@ function FieldState({ field }: { field: ReviewedField }) {
   return <Status icon={CircleDashed} tone="warning">Návrh</Status>;
 }
 
+/** What an inferred value means, in the reviewer's words. */
+function assumptionText(evidence: string, value: string) {
+  const shown = value.replace(/^(\d+(?:\.\d+)?)(?= )/, (n) => formatDecimal(n));
+  if (evidence === "price_unit") return `Cena je za ${shown} (dokument neuvádí cenovou jednotku, převzata měrná jednotka řádku)`;
+  if (evidence === "price_includes_vat") return `Ceny ${value === "incl" ? "včetně" : "bez"} DPH (převzato z prohlášení v dokumentu, ne z řádku)`;
+  if (evidence === "currency") return `Měna ${value} (odvozena ze shodné měny všech položek)`;
+  return `${LABEL[evidence] ?? evidence}: ${shown}`;
+}
+
 function recordSummary(record: ReviewedRecord) {
   if (record.approved) return <Status icon={CircleCheck} tone="success">Schváleno</Status>;
   if (record.changed.length) return <Status icon={RefreshCw} tone="warning">Změna zdroje: {record.changed.map((f) => LABEL[f] ?? f).join(", ")}</Status>;
@@ -93,17 +103,18 @@ export function ReviewQueue({ id, data, reload }: { id: string; data: DocumentDe
   const approvedCount = reviewed.filter((r) => r.approved).length;
   const bulkCount = reviewed.filter((r) => r.bulkEligible && !r.approved).length;
   const shown = reviewed.filter((r) => !onlyOpen || !r.approved);
+  const assumptions = inferredAssumptions(reviewed);
   const machineFor = (r: ReviewedRecord) => (r.target === "offer" ? offer : items.find((i) => i.sourceRowId === r.target));
   const title = (r: ReviewedRecord) => (r.target === "offer" ? "Údaje nabídky" : r.fields.description?.value ?? `Řádek ${r.target}`);
 
-  async function submit(action: "correct" | "approve" | "approve_record" | "bulk", r?: ReviewedRecord, field?: string, value?: string | null) {
+  async function submit(action: "correct" | "approve" | "approve_record" | "bulk" | "confirm_assumption", r?: ReviewedRecord, field?: string, value?: string | null) {
     setBusy(true);
     setError("");
     try {
       await api.review(id, { runId: version.currentRunId!, revision: reviewRevision, target: r?.target ?? "offer", action, field, value });
       setEdit(null);
       if (action === "bulk" || action === "approve_record") setTarget(null);
-      toast(action === "bulk" ? "Způsobilé záznamy schváleny" : "Kontrola uložena");
+      toast(action === "bulk" ? "Způsobilé záznamy schváleny" : action === "confirm_assumption" ? "Předpoklad potvrzen" : "Kontrola uložena");
       reload();
     } catch (e) {
       setError((e as Error).message);
@@ -134,9 +145,32 @@ export function ReviewQueue({ id, data, reload }: { id: string; data: DocumentDe
         </div>
       </div>
       <p className="px-4 pt-3 text-table text-muted-foreground">
-        Hromadně se schvalují jen záznamy bez nálezů, s hodnotami přímo z dokumentu. Po novém zpracování zůstává schválení platné jen
-        u hodnot, jejichž zdroj se nezměnil.
+        Hromadně se schvalují jen záznamy bez nálezů, s hodnotami přímo z dokumentu nebo s potvrzenými předpoklady. Po novém zpracování
+        zůstává schválení platné jen u hodnot, jejichž zdroj se nezměnil.
       </p>
+      {assumptions.length > 0 && (
+        <div className="mx-4 mt-3 rounded-lg border p-3">
+          <h3 className="text-sm font-medium">Odvozené předpoklady ke schválení</h3>
+          <p className="mt-0.5 text-table text-muted-foreground">
+            Tyto hodnoty dokument u řádků přímo neuvádí. Ovlivňují cenu, proto se hromadně neschvalují, dokud je výslovně nepotvrdíte.
+          </p>
+          <ul className="mt-2 divide-y">
+            {assumptions.map((a) => (
+              <li key={`${a.evidence}:${a.value}`} className="grid gap-2 py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                <p className="text-sm wrap-anywhere">
+                  {assumptionText(a.evidence, a.value)}
+                  <span className="tabular block text-table text-muted-foreground">
+                    {a.targets.includes("offer") ? "Údaje nabídky" : `${a.targets.length} ${a.targets.length === 1 ? "řádek" : a.targets.length < 5 ? "řádky" : "řádků"}`}
+                  </span>
+                </p>
+                <Button variant="outline" disabled={busy || locked} onClick={() => submit("confirm_assumption", undefined, a.fields[0], a.value)}>
+                  Potvrdit předpoklad<span className="sr-only">: {assumptionText(a.evidence, a.value)}</span>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {error && !record && <p role="alert" className="px-4 pt-2 text-sm text-destructive">{error}</p>}
       {shown.length === 0 ? (
         <p className="p-4 text-sm text-muted-foreground">Všechny záznamy jsou schválené.</p>

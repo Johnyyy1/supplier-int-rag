@@ -1,13 +1,12 @@
 "use client";
 
-import { FolderSearch, Info, Plus } from "lucide-react";
+import { CircleCheck, CircleDashed, FolderSearch, Info, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { AddOffersDialog } from "@/components/app/add-offers-dialog";
 import { formatFileSize } from "@/components/app/offer-file-fields";
-import { ReviewLabel } from "@/components/records/extraction-ui";
 import { StateMessage } from "@/components/state-message";
-import { DocumentStatusLabel } from "@/components/status";
+import { DocumentStatusLabel, Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
 import { ACTIVE_STATUSES, useApi, type ProjectDetail } from "@/lib/uploads";
@@ -88,7 +87,10 @@ export function RealProjectView({ id }: { id: string }) {
                     {offer.deliveryTerms && ` · ${offer.deliveryTerms}`}
                   </p>
                 </div>
-                <ReviewLabel status={offer.reviewStatus === "ok" && offer.reviewCount === 0 ? "ok" : "needs_review"} />
+                {/* reviewStatus here is the human review state (server/records.ts getProject), not the extraction flag. */}
+                {offer.reviewStatus === "ok" && offer.reviewCount === 0
+                  ? <Status icon={CircleCheck} tone="success">Schváleno</Status>
+                  : <Status icon={CircleDashed} tone="warning">Čeká na kontrolu</Status>}
               </li>
             ))}
           </ul>

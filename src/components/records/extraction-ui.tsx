@@ -1,6 +1,7 @@
-import { CircleCheck, CircleDashed } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleDashed } from "lucide-react";
 import { Status } from "@/components/status";
 import { formatLocator } from "@/lib/format";
+import type { ReviewedRecord } from "@/lib/review";
 import type { FieldEvidence, Issue, LineItem } from "@/lib/uploads";
 
 /** Exact decimal string → Czech display, without a float round-trip. "1850.000000" → "1 850,00". */
@@ -55,6 +56,14 @@ export function ReviewLabel({ status }: { status: "ok" | "needs_review" }) {
   );
 }
 
+/** Human review state of a record. The machine flag only says whether extraction found problems. */
+export function ReviewStateLabel({ record }: { record: ReviewedRecord | undefined }) {
+  if (!record) return null;
+  if (record.approved) return <Status icon={CircleCheck} tone="success">Schváleno</Status>;
+  if (record.blockers.length) return <Status icon={CircleAlert} tone="danger">Nutná oprava</Status>;
+  return <Status icon={CircleDashed} tone="warning">Čeká na kontrolu</Status>;
+}
+
 export function IssueList({ issues }: { issues: Issue[] }) {
   if (!issues.length) return null;
   return (
@@ -98,7 +107,7 @@ export function EvidenceList({ evidence }: { evidence: Record<string, FieldEvide
   );
 }
 
-export function LineItemCard({ item, offerCurrency }: { item: LineItem; offerCurrency?: string | null }) {
+export function LineItemCard({ item, record, offerCurrency }: { item: LineItem; record?: ReviewedRecord; offerCurrency?: string | null }) {
   const identifiers = [
     item.manufacturer,
     item.mpn && `obj. č. ${item.mpn}`,
@@ -135,7 +144,7 @@ export function LineItemCard({ item, offerCurrency }: { item: LineItem; offerCur
         </div>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <ReviewLabel status={item.reviewStatus} />
+        {record ? <ReviewStateLabel record={record} /> : <ReviewLabel status={item.reviewStatus} />}
         <p className="tabular text-xs leading-relaxed text-muted-foreground">{facts.join(" · ")}</p>
       </div>
       <IssueList issues={item.issues} />

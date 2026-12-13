@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { ITEM_FIELDS, OFFER_FIELDS } from "../lib/review.ts";
+import { inferredAssumptions, ITEM_FIELDS, OFFER_FIELDS } from "../lib/review.ts";
 import { getDb, schema } from "./db/client.ts";
 import { enqueueMatching } from "./matching/jobs.ts";
 import { BASE_UNITS, CURRENCIES } from "./pipeline/units.ts";
@@ -10,7 +10,7 @@ export const ReviewInput = z.object({
   runId: z.uuid(),
   revision: z.number().int().nonnegative(),
   target: z.string().max(80),
-  action: z.enum(["correct", "approve", "approve_record", "bulk"]),
+  action: z.enum(["correct", "approve", "approve_record", "bulk", "confirm_assumption"]),
   field: z.string().max(80).optional(),
   value: z.string().max(5000).nullable().optional(),
 }).strict();
@@ -58,9 +58,22 @@ export async function reviewDocument(workspaceId: string, actor: string, documen
     if (!detail?.offer) throw new RequestError(409, "Chybí extrakce.");
     if (detail.reviewRevision !== input.revision) throw new RequestError(409, "Jiný kontrolor změnil data. Obnovte stránku.");
 
+    const rows: (typeof schema.reviewEvents.$inferInsert)[] = [];
+    if (input.action === "confirm_assumption") {
+      // One deliberate decision about one inferred value, applied to the records that share it.
+      const group = inferredAssumptions(detail.reviewed).find((g) => g.fields.includes(input.field ?? "") && g.value === input.value);
+      if (!group) throw new RequestError(409, "Předpoklad se mezitím změnil. Obnovte stránku.");
+      for (const target of group.targets) {
+        const record = detail.reviewed.find((r) => r.target === target)!;
+        for (const field of group.fields)
+          rows.push({ workspaceId, documentVersionId: version.id, runId: input.runId, target, field, value: validateCorrection(field, record.fields[field].value), action: "approve", actor });
+      }
+      await tx.insert(schema.reviewEvents).values(rows);
+      await enqueueMatching(tx, workspaceId, detail.document.projectId);
+      return { revision: detail.reviewRevision + rows.length };
+    }
     const selected = input.action === "bulk" ? detail.reviewed.filter((r) => r.bulkEligible && !r.approved) : detail.reviewed.filter((r) => r.target === input.target);
     if (!selected.length) throw new RequestError(400, "Žádné způsobilé záznamy.");
-    const rows: (typeof schema.reviewEvents.$inferInsert)[] = [];
     for (const record of selected) {
       const names: readonly string[] = record.target === "offer" ? OFFER_FIELDS : ITEM_FIELDS;
       const fields = input.action === "bulk" || input.action === "approve_record" ? names : [input.field ?? ""];
