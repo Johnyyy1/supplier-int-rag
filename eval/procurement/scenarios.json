@@ -1,0 +1,355 @@
+{
+  "description": "Synthetic procurement correctness cases. Every expected value was computed by hand from the case data (arithmetic in `why`), not by running the engine. These are exact-match correctness tests, not an empirical quality measurement: no real supplier data is involved.",
+  "conventions": {
+    "asOf": "2026-12-13",
+    "defaults": "Request: CZK, net prices. Offer: CZK, valid until 2027-12-31, approved, delivery/order fee/minimum order value/free-delivery threshold explicitly NONE unless given ('?' = unknown). Line: price basis '1 ks', VAT basis 'excl', VAT rate unknown, packaging/MOQ/availability/delivery days unknown, match 'confirmed', approved.",
+    "ids": "Offer line ids are '<offer>:<line>'. Totals are in the request currency and price basis, rounded once to 0.01 half away from zero."
+  },
+  "cases": [
+    {
+      "id": "P01", "title": "Identical product, different prices", "covers": ["identical products with different prices"],
+      "request": { "lines": [{ "id": "L1", "product": "P1", "quantity": "10", "unit": "ks" }] },
+      "offers": [
+        { "id": "A", "lines": [{ "id": "a1", "product": "P1", "price": "100.00" }] },
+        { "id": "B", "lines": [{ "id": "b1", "product": "P1", "price": "95.50" }] }
+      ],
+      "why": "A: 10 × 100.00 = 1000.00. B: 10 × 95.50 = 955.00. No fees.",
+      "expected": {
+        "lines": { "L1": { "lowest": "verified", "lowestTotal": "955.00", "lowestOffers": ["B:b1"], "options": { "A:a1": "1000.00", "B:b1": "955.00" } } },
+        "scenarios": { "lowest": { "status": "optimal", "verification": "verified", "total": "955.00", "allocation": { "L1": "B:b1" }, "alternatives": 0, "optimistic": null }, "single": { "status": "optimal", "total": "955.00" } },
+        "suppliers": { "A": { "category": "complete", "total": "1000.00", "rank": 2 }, "B": { "category": "complete", "total": "955.00", "rank": 1 } },
+        "savings": { "single_supplier": { "absolute": "0.00", "percent": "0.00" } }
+      }
+    },
+    {
+      "id": "P02", "title": "Different currencies with and without an exchange rate", "covers": ["different currencies"],
+      "request": { "rates": [{ "from": "EUR", "to": "CZK", "rate": "25.125" }], "lines": [{ "id": "L1", "product": "P1", "quantity": "10", "unit": "ks" }] },
+      "offers": [
+        { "id": "A", "lines": [{ "id": "a1", "product": "P1", "price": "250.00" }] },
+        { "id": "B", "currency": "EUR", "lines": [{ "id": "b1", "product": "P1", "price": "9.80" }] },
+        { "id": "C", "currency": "USD", "lines": [{ "id": "c1", "product": "P1", "price": "10.00" }] }
+      ],
+      "why": "A: 2500.00. B: 10 × 9.80 × 25.125 = 98 × 25.125 = 2462.25. C: USD with no USD→CZK rate: excluded, never totalled.",
+      "expected": {
+        "lines": { "L1": { "lowest": "verified", "lowestTotal": "2462.25", "lowestOffers": ["B:b1"], "options": { "A:a1": "2500.00", "B:b1": "2462.25" }, "excluded": { "C:c1": ["currency_no_rate"] } } },
+        "scenarios": { "lowest": { "status": "optimal", "verification": "verified", "total": "2462.25", "allocation": { "L1": "B:b1" } } }
+      }
+    },
+    {
+      "id": "P03", "title": "Net and gross prices on a net comparison", "covers": ["net and gross pricing", "rounding"],
+      "request": { "lines": [{ "id": "L1", "product": "P1", "quantity": "3", "unit": "ks" }] },
+      "offers": [
+        { "id": "A", "lines": [{ "id": "a1", "product": "P1", "price": "121.00", "vat": "incl", "vatRate": "21" }] },
+        { "id": "B", "lines": [{ "id": "b1", "product": "P1", "price": "99.99" }] },
+        { "id": "C", "lines": [{ "id": "c1", "product": "P1", "price": "100.00", "vat": "incl", "vatRate": "21" }] }
+      ],
+      "why": "A: 3 × 121 × 100/121 = 300.00. B: 3 × 99.99 = 299.97. C: 3 × 100 × 100/121 = 30000/121 = 247.933884… → 247.93 (rounded once).",
+      "expected": {
+        "lines": { "L1": { "lowest": "verified", "lowestTotal": "247.93", "lowestOffers": ["C:c1"], "options": { "A:a1": "300.00", "B:b1": "299.97", "C:c1": "247.93" } } }
+      }
+    },
+    {
+      "id": "P04", "title": "Incompatible and convertible units", "covers": ["incompatible units", "package price basis"],
+      "request": { "lines": [{ "id": "L1", "product": "P1", "quantity": "100", "unit": "m" }] },
+      "offers": [
+        { "id": "A", "lines": [{ "id": "a1", "product": "P1", "price": "15.00", "basis": "1 m" }] },
+        { "id": "B", "lines": [{ "id": "b1", "product": "P1", "price": "40.00", "basis": "1 kg" }] },
+        { "id": "C", "lines": [{ "id": "c1", "product": "P1", "price": "700.00", "basis": "1 bal" }] },
+        { "id": "D", "lines": [{ "id": "d1", "product": "P1", "price": "700.00", "basis": "1 bal", "packaging": "50 m" }] }
+      ],
+      "why": "A: 100 × 15 = 1500.00. B: price per kg, request in m: excluded. C: price per package with unknown content: excluded. D: 700 per 50 m package → 2 packages = 1400.00.",
+      "expected": {
+        "lines": { "L1": { "lowest": "verified", "lowestTotal": "1400.00", "lowestOffers": ["D:d1"], "options": { "A:a1": "1500.00", "D:d1": "1400.00" }, "quantities": { "D:d1": "100" }, "excluded": { "B:b1": ["unit_incompatible"], "C:c1": ["unit_incompatible"] } } }
+      }
+    },
+    {
+      "id": "P05", "title": "Package sizes: lowest unit price is not the lowest total", "covers": ["different package sizes", "lowest item price is not lowest total"],
+      "request": { "lines": [{ "id": "L1", "product": "P1", "quantity": "150", "unit": "m" }] },
+      "offers": [
+        { "id": "A", "lines": [{ "id": "a1", "product": "P1", "price": "18.00", "basis": "1 m", "packaging": "100 m" }] },
+        { "id": "B", "lines": [{ "id": "b1", "product": "P1", "price": "20.00", "basis": "1 m", "packaging": "50 m" }] }
+      ],
+      "why": "A: whole 100 m drums → 200 m × 18 = 3600.00 (+50 m surplus). B: 150 m × 20 = 3000.00. A has the lowest unit price, B the lowest total.",
+      "expected": {
+        "lines": { "L1": { "lowest": "verified", "lowestTotal": "3000.00", "lowestOffers": ["B:b1"], "lowestUnitPrice": ["A:a1"], "options": { "A:a1": "3600.00", "B:b1": "3000.00" }, "quantities": { "A:a1": "200", "B:b1": "150" } } },
+        "scenarios": { "lowest": { "total": "3000.00", "allocation": { "L1": "B:b1" } } }
+      }
+    },
+    {
+      "id": "P06", "title": "Minimum order quantities and an exact tie", "covers": ["minimum order quantities", "multiple equally optimal scenarios"],
+      "request": { "lines": [{ "id": "L1", "product": "P1", "quantity": "30", "unit": "ks" }] },
+      "offers": [
+        { "id": "A", "lines": [{ "id": "a1", "product": "P1", "price": "10.00", "moq": "50" }] },
+        { "id": "B", "lines": [{ "id": "b1", "product": "P1", "price": "12.00" }] },
+        { "id": "C", "lines": [{ "id": "c1", "product": "P1", "price": "9.00", "moq": "25", "packaging": "20 ks" }] }
+      ],
+      "why": "A: MOQ 50 → 50 × 10 = 500.00. B: 30 × 12 = 360.00. C: max(30, 25) = 30 → 2 packages of 20 = 40 × 9 = 360.00. B and C tie at 360.00; deterministic tie-break by option id picks B; one alternative.",
+      "expected": {
+        "lines": { "L1": { "lowest": "verified", "lowestTotal": "360.00", "lowestOffers": ["B:b1", "C:c1"], "options": { "A:a1": "500.00", "B:b1": "360.00", "C:c1": "360.00" }, "quantities": { "A:a1": "50", "C:c1": "40" } } },
+        "scenarios": { "lowest": { "status": "optimal", "verification": "verified", "total": "360.00", "allocation": { "L1": "B:b1" }, "alternatives": 1 } }
+      }
+    },
+    {
+      "id": "P07", "title": "Quantity discount tier", "covers": ["quantity discounts"],
+      "request": { "lines": [{ "id": "L1", "product": "P1", "quantity": "90", "unit": "m" }] },
+      "offers": [
+        { "id": "A", "lines": [{ "id": "a1", "product": "P1", "price": "20.00", "basis": "1 m", "discounts": [["100", "17.00"]] }] },
+        { "id": "B", "lines": [{ "id": "b1", "product": "P1", "price": "19.00", "basis": "1 m" }] }
+      ],
+      "why": "A at 90 m: 1800.00; at the 100 m tier: 100 × 17 = 1700.00 (cheaper despite +10 m). B: 90 × 19 = 1710.00. A at 100 m wins.",
+      "expected": {
+        "lines": { "L1": { "lowest": "verified", "lowestTotal": "1700.00", "lowestOffers": ["A:a1"], "options": { "A:a1": "1700.00", "B:b1": "1710.00" }, "quantities": { "A:a1": "100" } } },
+        "scenarios": { "lowest": { "total": "1700.00", "allocation": { "L1": "A:a1" } } }
+      }
+    },
+    {
+      "id": "P08", "title": "Delivery fees decide the allocation", "covers": ["supplier-level delivery fees", "lowest item price is not lowest total", "savings"],
+      "request": { "lines": [{ "id": "L1", "product": "P1", "quantity": "10", "unit": "ks" }, { "id": "L2", "product": "P2", "quantity": "10", "unit": "ks" }] },
+      "offers": [
+        { "id": "A", "delivery": "150", "lines": [{ "id": "a1", "product": "P1", "price": "10.00" }, { "id": "a2", "product": "P2", "price": "10.00" }] },
+        { "id": "B", "delivery": "200", "lines": [{ "id": "b1", "product": "P1", "price": "9.00" }, { "id": "b2", "product": "P2", "price": "9.50" }] },
+        { "id": "C", "lines": [{ "id": "c1", "product": "P1", "price": "9.50" }] }
+      ],
+      "why": "Per line B is cheapest (90 + 95). All B: 185 + 200 = 385. All A: 200 + 150 = 350. C(L1) + A(L2): 95 + 100 + 150 = 345 (minimum). C + B: 95 + 95 + 200 = 390. Single supplier: A 350 (C covers one line only). Saving vs single: 5.00 = 1.43 % (5/350 = 1.4286 %).",
+      "expected": {
+        "lines": { "L1": { "lowestTotal": "90.00", "lowestOffers": ["B:b1"] }, "L2": { "lowestTotal": "95.00", "lowestOffers": ["B:b2"] } },
+        "scenarios": { "lowest": { "status": "optimal", "verification": "verified", "total": "345.00", "allocation": { "L1": "C:c1", "L2": "A:a2" } }, "single": { "total": "350.00", "allocation": { "L1": "A:a1", "L2": "A:a2" } }, "max2": { "total": "345.00" } },
+        "suppliers": { "A": { "category": "complete", "total": "350.00", "rank": 1 }, "B": { "category": "complete", "total": "385.00", "rank": 2 }, "C": { "category": "partial", "rank": null } },
+        "savings": { "single_supplier": { "absolute": "5.00", "percent": "1.43" } }
+      }
+    },
+    {
+      "id": "P09", "title": "Free-delivery threshold favours a dearer line", "covers": ["supplier-level delivery fees", "lowest item price is not lowest total"],
+      "request": { "lines": [{ "id": "L1", "product": "P1", "quantity": "10", "unit": "ks" }, { "id": "L2", "product": "P2", "quantity": "1", "unit": "ks" }] },
+      "offers": [
+        { "id": "A", "delivery": "500", "freeFrom": "1000", "lines": [{ "id": "a1", "product": "P1", "price": "60.00" }, { "id": "a2", "product": "P2", "price": "450.00" }] },
+        { "id": "B", "lines": [{ "id": "b2", "product": "P2", "price": "300.00" }] }
+      ],
+      "why": "All A: goods 600 + 450 = 1050 ≥ 1000 → free delivery → 1050.00. A(L1) + B(L2): 600 + 500 delivery + 300 = 1400.00.",
+      "expected": {
+        "lines": { "L2": { "lowestTotal": "300.00", "lowestOffers": ["B:b2"] } },
+        "scenarios": { "lowest": { "status": "optimal", "verification": "verified", "total": "1050.00", "allocation": { "L1": "A:a1", "L2": "A:a2" } } },
+        "suppliers": { "A": { "category": "complete", "total": "1050.00", "rank": 1 } }
+      }
+    },
+    {
+      "id": "P10", "title": "Partial supplier coverage is never ranked against complete offers", "covers": ["partial supplier coverage", "savings"],
+      "request": { "lines": [{ "id": "L1", "product": "P1", "quantity": "1", "unit": "ks" }, { "id": "L2", "product": "P2", "quantity": "1", "unit": "ks" }] },
+      "offers": [
+        { "id": "A", "lines": [{ "id": "a1", "product": "P1", "price": "100.00" }, { "id": "a2", "product": "P2", "price": "100.00" }] },
+        { "id": "B", "lines": [{ "id": "b1", "product": "P1", "price": "50.00" }] }
+      ],
+      "why": "B covers L1 only: partial, no rank. Best split: B(L1) 50 + A(L2) 100 = 150.00. Single: A 200.00. Saving 50.00 = 25.00 %.",
+      "expected": {
+        "scenarios": { "lowest": { "total": "150.00", "allocation": { "L1": "B:b1", "L2": "A:a2" } }, "single": { "total": "200.00" } },
+        "suppliers": { "A": { "category": "complete", "total": "200.00", "rank": 1 }, "B": { "category": "partial", "rank": null, "missingLines": ["L2"] } },
+        "savings": { "single_supplier": { "absolute": "50.00", "percent": "25.00" } }
+      }
+    },
+    {
+      "id": "P11", "title": "Missing VAT rate on a gross price (net comparison)", "covers": ["missing VAT information", "unknown-value propagation"],
+      "request": { "lines": [{ "id": "L1", "product": "P1", "quantity": "10", "unit": "ks" }] },
+      "offers": [
+        { "id": "A", "lines": [{ "id": "a1", "product": "P1", "price": "100.00" }] },
+        { "id": "B", "lines": [{ "id": "b1", "product": "P1", "price": "80.00", "vat": "incl" }] },
+        { "id": "D", "lines": [{ "id": "d1", "product": "P1", "price": "70.00", "vat": "?" }] }
+      ],
+      "why": "A: 1000.00. B: gross price, VAT rate unknown: net value cannot be computed or bounded. D: VAT basis unknown: same. The lowest known price (A) is only conditional because B or D could be cheaper.",
+      "expected": {
+        "lines": { "L1": { "lowest": "conditional", "lowestTotal": "1000.00", "lowestOffers": ["A:a1"], "unknownTotals": ["B:b1", "D:d1"] } },
+        "scenarios": { "lowest": { "status": "optimal", "verification": "conditional", "total": "1000.00", "unboundedOptions": 2 } }
+      }
+    },
+    {
+      "id": "P12", "title": "Unknown shipping could reverse the ranking", "covers": ["unknown shipping costs", "unknown-value propagation"],
+      "request": { "lines": [{ "id": "L1", "product": "P1", "quantity": "10", "unit": "ks" }] },
+      "offers": [
+        { "id": "A", "delivery": "?", "lines": [{ "id": "a1", "product": "P1", "price": "100.00" }] },
+        { "id": "B", "lines": [{ "id": "b1", "product": "P1", "price": "105.00" }] }
+      ],
+      "why": "Verified: only B has every cost known → 1050.00. A's goods are 1000.00 + unknown delivery ≥ 0, so A could be cheaper: conditional, lower bound 1000.00. Line level (goods only) A is lowest.",
+      "expected": {
+        "lines": { "L1": { "lowest": "verified", "lowestTotal": "1000.00", "lowestOffers": ["A:a1"] } },
+        "scenarios": { "lowest": { "status": "optimal", "verification": "conditional", "total": "1050.00", "allocation": { "L1": "B:b1" }, "optimistic": "1000.00" } },
+        "suppliers": { "A": { "category": "complete_unknown_terms", "knownTotal": "1000.00", "rank": null }, "B": { "category": "complete", "total": "1050.00", "rank": 1 } }
+      }
+    },
+    {
+      "id": "P13", "title": "Unknown shipping that cannot change the ranking", "covers": ["unknown shipping costs", "optimality where provable"],
+      "request": { "lines": [{ "id": "L1", "product": "P1", "quantity": "10", "unit": "ks" }] },
+      "offers": [
+        { "id": "A", "delivery": "?", "lines": [{ "id": "a1", "product": "P1", "price": "110.00" }] },
+        { "id": "B", "lines": [{ "id": "b1", "product": "P1", "price": "105.00" }] }
+      ],
+      "why": "A ≥ 1100.00 whatever its delivery costs; B = 1050.00 is proven cheapest: verified.",
+      "expected": {
+        "scenarios": { "lowest": { "status": "optimal", "verification": "verified", "total": "1050.00", "optimistic": null } }
+      }
+    },
+    {
+      "id": "P14", "title": "Expired and undated offers", "covers": ["expired offers"],
+      "request": { "lines": [{ "id": "L1", "product": "P1", "quantity": "10", "unit": "ks" }] },
+      "offers": [
+        { "id": "A", "validUntil": "2026-12-01", "lines": [{ "id": "a1", "product": "P1", "price": "90.00" }] },
+        { "id": "B", "validUntil": "2026-12-31", "lines": [{ "id": "b1", "product": "P1", "price": "100.00" }] },
+        { "id": "C", "validUntil": "?", "lines": [{ "id": "c1", "product": "P1", "price": "95.00" }] }
+      ],
+      "why": "A expired on 2026-12-01 (asOf 2026-12-13): excluded although cheapest. C has no validity date: allowed, but the result is conditional on it. C 950.00 < B 1000.00.",
+      "expected": {
+        "lines": { "L1": { "lowestTotal": "950.00", "lowestOffers": ["C:c1"], "excluded": { "A:a1": ["offer_expired"] } } },
+        "scenarios": { "lowest": { "status": "optimal", "verification": "conditional", "total": "950.00", "conditions": ["validity_unknown"] } }
+      }
+    },
+    {
+      "id": "P15", "title": "Unapproved matches and unreviewed lines never enter the comparison", "covers": ["unapproved product matches", "approval status"],
+      "request": { "lines": [{ "id": "L1", "product": "P1", "quantity": "10", "unit": "ks" }] },
+      "offers": [
+        { "id": "A", "lines": [{ "id": "a1", "product": "P1", "price": "100.00" }] },
+        { "id": "B", "lines": [{ "id": "b1", "product": "P1", "price": "50.00", "match": "pending" }] },
+        { "id": "C", "lines": [{ "id": "c1", "product": "P1", "price": "40.00", "match": "candidate" }] },
+        { "id": "D", "lines": [{ "id": "d1", "product": "P1", "price": "30.00", "approved": false }] },
+        { "id": "E", "approved": false, "lines": [{ "id": "e1", "product": "P1", "price": "20.00" }] },
+        { "id": "F", "lines": [{ "id": "f1", "product": "P1", "price": "45.00", "match": "auto_linked" }] }
+      ],
+      "why": "B (pending), C (similarity candidate), D (line not approved), E (offer header not approved) are excluded with reasons, although cheaper. F is auto-linked by the verified identity rule: eligible, 450.00.",
+      "expected": {
+        "lines": { "L1": { "lowest": "verified", "lowestTotal": "450.00", "lowestOffers": ["F:f1"], "options": { "A:a1": "1000.00", "F:f1": "450.00" }, "excluded": { "B:b1": ["match_not_confirmed"], "C:c1": ["match_not_confirmed"], "D:d1": ["line_not_approved"], "E:e1": ["offer_not_approved"] } } }
+      }
+    },
+    {
+      "id": "P16", "title": "Infeasible: one supplier allowed, none covers everything", "covers": ["infeasible procurement requests"],
+      "request": { "maxSuppliers": 1, "lines": [{ "id": "L1", "product": "P1", "quantity": "1", "unit": "ks" }, { "id": "L2", "product": "P2", "quantity": "1", "unit": "ks" }] },
+      "offers": [
+        { "id": "A", "lines": [{ "id": "a1", "product": "P1", "price": "100.00" }] },
+        { "id": "B", "lines": [{ "id": "b2", "product": "P2", "price": "100.00" }] }
+      ],
+      "why": "Every allocation needs both A and B; the request allows one supplier. Infeasible, no savings reported.",
+      "expected": {
+        "scenarios": { "lowest": { "status": "infeasible", "verification": null, "total": null }, "single": { "status": "infeasible" } },
+        "savings": { "single_supplier": null }
+      }
+    },
+    {
+      "id": "P17", "title": "Minimum order value not met", "covers": ["supplier minimum order values", "infeasible procurement requests"],
+      "request": { "lines": [{ "id": "L1", "product": "P1", "quantity": "10", "unit": "ks" }] },
+      "offers": [
+        { "id": "A", "mov": "500", "lines": [{ "id": "a1", "product": "P1", "price": "10.00" }] },
+        { "id": "B", "lines": [{ "id": "b1", "product": "P1", "price": "30.00" }] }
+      ],
+      "why": "A: goods 100.00 < minimum order 500.00 → A cannot be ordered alone. B: 300.00.",
+      "expected": {
+        "scenarios": { "lowest": { "status": "optimal", "verification": "verified", "total": "300.00", "allocation": { "L1": "B:b1" } } },
+        "suppliers": { "A": { "category": "below_minimum", "rank": null }, "B": { "category": "complete", "total": "300.00", "rank": 1 } }
+      }
+    },
+    {
+      "id": "P18", "title": "Equally optimal single-supplier offers", "covers": ["multiple equally optimal purchasing scenarios"],
+      "request": { "lines": [{ "id": "L1", "product": "P1", "quantity": "1", "unit": "ks" }, { "id": "L2", "product": "P2", "quantity": "1", "unit": "ks" }] },
+      "offers": [
+        { "id": "A", "lines": [{ "id": "a1", "product": "P1", "price": "100.00" }, { "id": "a2", "product": "P2", "price": "200.00" }] },
+        { "id": "B", "lines": [{ "id": "b1", "product": "P1", "price": "200.00" }, { "id": "b2", "product": "P2", "price": "100.00" }] }
+      ],
+      "why": "Split A(L1) + B(L2) = 200.00, unique. Single: A = B = 300.00, a tie; A chosen by id, one alternative.",
+      "expected": {
+        "scenarios": { "lowest": { "total": "200.00", "alternatives": 0, "allocation": { "L1": "A:a1", "L2": "B:b2" } }, "single": { "total": "300.00", "alternatives": 1, "allocation": { "L1": "A:a1", "L2": "A:a2" } } },
+        "suppliers": { "A": { "rank": 1 }, "B": { "rank": 1 } }
+      }
+    },
+    {
+      "id": "P19", "title": "Required specifications", "covers": ["required specifications"],
+      "request": { "lines": [{ "id": "L1", "product": "P1", "quantity": "1", "unit": "ks", "specs": { "color": "white" } }] },
+      "offers": [
+        { "id": "A", "lines": [{ "id": "a1", "product": "P1", "price": "100.00", "attributes": { "color": ["white", true] } }] },
+        { "id": "B", "lines": [{ "id": "b1", "product": "P1", "price": "50.00", "attributes": { "color": ["black", true] } }] },
+        { "id": "C", "lines": [{ "id": "c1", "product": "P1", "price": "60.00", "attributes": { "color": ["white", false] } }] },
+        { "id": "D", "lines": [{ "id": "d1", "product": "P1", "price": "70.00" }] }
+      ],
+      "why": "Only A verifiably meets color = white. B states black; C's value is not trusted; D states no colour.",
+      "expected": {
+        "lines": { "L1": { "lowestTotal": "100.00", "lowestOffers": ["A:a1"], "excluded": { "B:b1": ["spec_mismatch"], "C:c1": ["spec_unverified"], "D:d1": ["spec_unverified"] } } }
+      }
+    },
+    {
+      "id": "P20", "title": "Required delivery date", "covers": ["required delivery dates"],
+      "request": { "lines": [{ "id": "L1", "product": "P1", "quantity": "1", "unit": "ks", "requiredBy": "2026-12-20" }] },
+      "offers": [
+        { "id": "A", "lines": [{ "id": "a1", "product": "P1", "price": "100.00", "days": 5 }] },
+        { "id": "B", "lines": [{ "id": "b1", "product": "P1", "price": "50.00", "days": 10 }] },
+        { "id": "C", "lines": [{ "id": "c1", "product": "P1", "price": "80.00" }] }
+      ],
+      "why": "asOf 2026-12-13. A: +5 days = 2026-12-18 ≤ 2026-12-20. B: +10 = 2026-12-23: late, excluded. C: delivery time unknown → allowed, result conditional. C 80.00 is the lowest.",
+      "expected": {
+        "lines": { "L1": { "lowestTotal": "80.00", "lowestOffers": ["C:c1"], "excluded": { "B:b1": ["late_delivery"] } } },
+        "scenarios": { "lowest": { "verification": "conditional", "total": "80.00", "conditions": ["delivery_time_unknown"] } }
+      }
+    },
+    {
+      "id": "P21", "title": "Gross comparison with a missing VAT rate: bounded unknown", "covers": ["net and gross pricing", "missing VAT information"],
+      "request": { "priceBasis": "gross", "lines": [{ "id": "L1", "product": "P1", "quantity": "10", "unit": "ks" }] },
+      "offers": [
+        { "id": "A", "lines": [{ "id": "a1", "product": "P1", "price": "100.00", "vatRate": "21" }] },
+        { "id": "B", "lines": [{ "id": "b1", "product": "P1", "price": "90.00" }] },
+        { "id": "C", "lines": [{ "id": "c1", "product": "P1", "price": "130.00" }] }
+      ],
+      "why": "A gross: 1000 × 1.21 = 1210.00. B net 900.00, VAT rate unknown: gross ≥ 900.00 could beat A. C net 1300.00 ≥ 1210.00 cannot. Conditional; lower bound 900.00.",
+      "expected": {
+        "lines": { "L1": { "lowest": "conditional", "lowestTotal": "1210.00", "lowestOffers": ["A:a1"] } },
+        "scenarios": { "lowest": { "status": "optimal", "verification": "conditional", "total": "1210.00", "optimistic": "900.00", "unboundedOptions": 0 } }
+      }
+    },
+    {
+      "id": "P22", "title": "Preferred suppliers, excluded suppliers", "covers": ["supplier preferences and exclusions", "scenario analysis"],
+      "request": { "preferred": ["A"], "excluded": ["C"], "lines": [{ "id": "L1", "product": "P1", "quantity": "10", "unit": "ks" }] },
+      "extraExcluded": ["B"],
+      "offers": [
+        { "id": "A", "lines": [{ "id": "a1", "product": "P1", "price": "100.00" }] },
+        { "id": "B", "lines": [{ "id": "b1", "product": "P1", "price": "90.00" }] },
+        { "id": "C", "lines": [{ "id": "c1", "product": "P1", "price": "80.00" }] }
+      ],
+      "why": "C is excluded by the request. Lowest: B 900.00. Preferred only: A 1000.00. Scenario without B: A 1000.00.",
+      "expected": {
+        "lines": { "L1": { "excluded": { "C:c1": ["supplier_excluded"] } } },
+        "scenarios": { "lowest": { "total": "900.00", "allocation": { "L1": "B:b1" } }, "preferred": { "total": "1000.00", "allocation": { "L1": "A:a1" } }, "excluded": { "total": "1000.00", "allocation": { "L1": "A:a1" } } }
+      }
+    },
+    {
+      "id": "P23", "title": "Savings against every baseline", "covers": ["savings"],
+      "request": { "baselineSupplier": "B", "historical": { "amount": "250.00", "currency": "CZK", "priceBasis": "net" }, "lines": [{ "id": "L1", "product": "P1", "quantity": "10", "unit": "ks", "current": "A" }, { "id": "L2", "product": "P2", "quantity": "5", "unit": "ks", "current": "B" }] },
+      "offers": [
+        { "id": "A", "lines": [{ "id": "a1", "product": "P1", "price": "10.00" }, { "id": "a2", "product": "P2", "price": "20.00" }] },
+        { "id": "B", "lines": [{ "id": "b1", "product": "P1", "price": "8.00" }, { "id": "b2", "product": "P2", "price": "24.00" }] }
+      ],
+      "why": "Lowest: B(L1) 80 + A(L2) 100 = 180.00. Single: A 200 = B 200. Selected supplier B: 200.00 → 20.00 = 10.00 %. Current allocation A(L1) 100 + B(L2) 120 = 220.00 → 40.00 = 18.18 % (40/220 = 18.1818 %). Historical 250.00 → 70.00 = 28.00 %.",
+      "expected": {
+        "scenarios": { "lowest": { "total": "180.00" } },
+        "savings": { "single_supplier": { "absolute": "20.00", "percent": "10.00" }, "selected_supplier": { "absolute": "20.00", "percent": "10.00" }, "current_allocation": { "absolute": "40.00", "percent": "18.18" }, "historical": { "absolute": "70.00", "percent": "28.00" } }
+      }
+    },
+    {
+      "id": "P24", "title": "Availability limits and tiers above availability", "covers": ["availability", "quantity discounts", "different package sizes"],
+      "request": { "lines": [{ "id": "L1", "product": "P1", "quantity": "95", "unit": "m" }] },
+      "offers": [
+        { "id": "A", "lines": [{ "id": "a1", "product": "P1", "price": "10.00", "basis": "1 m", "packaging": "50 m", "available": "120", "discounts": [["150", "8.00"]] }] },
+        { "id": "B", "lines": [{ "id": "b1", "product": "P1", "price": "5.00", "basis": "1 m", "available": "50" }] }
+      ],
+      "why": "A: 2 × 50 m = 100 m × 10 = 1000.00; the 150 m tier (1200.00) exceeds the 120 m available and is not offered. B: only 50 m available of 95 m: excluded.",
+      "expected": {
+        "lines": { "L1": { "lowestTotal": "1000.00", "options": { "A:a1": "1000.00" }, "quantities": { "A:a1": "100" }, "excluded": { "B:b1": ["insufficient_availability"] } } }
+      }
+    },
+    {
+      "id": "P25", "title": "Foreign-currency order terms and half-away rounding", "covers": ["different currencies", "order-level fees", "rounding"],
+      "request": { "rates": [{ "from": "EUR", "to": "CZK", "rate": "25.00" }], "lines": [{ "id": "L1", "product": "P1", "quantity": "100", "unit": "ks" }, { "id": "L2", "product": "P2", "quantity": "3", "unit": "m" }] },
+      "offers": [
+        { "id": "A", "currency": "EUR", "delivery": "20.00", "freeFrom": "500.00", "orderFee": { "amount": "12.10", "vat": "incl", "vatRate": "21" }, "lines": [{ "id": "a1", "product": "P1", "price": "4.00" }] },
+        { "id": "B", "lines": [{ "id": "b2", "product": "P2", "price": "0.335", "basis": "1 m" }] }
+      ],
+      "why": "A: 100 × 4.00 EUR × 25 = 10000.00 CZK. Delivery 20 EUR = 500.00 CZK; free from 500 EUR = 12500.00 CZK, not reached. Order fee 12.10 EUR incl. 21 % = 10.00 EUR net = 250.00 CZK. B: 3 × 0.335 = 1.005 → 1.01 (half away from zero). Total 10000 + 500 + 250 + 1.01 = 10751.01.",
+      "expected": {
+        "lines": { "L2": { "options": { "B:b2": "1.01" } } },
+        "scenarios": { "lowest": { "status": "optimal", "verification": "verified", "total": "10751.01", "goods": "10001.01", "delivery": "500.00", "fees": "250.00" } },
+        "suppliers": { "A": { "category": "partial", "total": "10750.00" } }
+      }
+    }
+  ]
+}
