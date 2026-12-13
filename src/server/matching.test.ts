@@ -425,3 +425,15 @@ test("pgvector embeddings are per model, idempotent, re-indexed on change, and f
   assert.equal((diag.result as { semanticUnavailable: string }).semanticUnavailable, "unavailable");
   assert.deepEqual((diag.result as { channels: string[] }).channels, ["identifier", "lexical"]);
 });
+
+test("only candidates with an identifier, close wording or a shared specification open a review", async () => {
+  const { classifyPair, normalizeProduct } = await import("../lib/matching/engine.ts");
+  const n = (description: string) => normalizeProduct({ supplierId: "s", description, trusted: { description: true } });
+  const cand = (a: string, b: string, channels: Record<string, number | null>) =>
+    ({ productId: "p", rank: 1, channels, classification: classifyPair(n(a), n(b)), rejected: false });
+  // A semantic neighbour with nothing in common stays out of the review queue.
+  assert.equal(svc.plausible(cand("Svorkovnice WAGO 221", "Lišta DIN 35 mm", { identifier: null, lexicalScore: 0.12, semantic: 1 })), false);
+  assert.equal(svc.plausible(cand("Svorkovnice WAGO 221", "Svorkovnice WAGO 221-413", { identifier: null, lexicalScore: 0.7 })), true);
+  assert.equal(svc.plausible(cand("Jistič B16 1P", "Circuit breaker B16 1-pole", { identifier: null, lexicalScore: 0.2, semantic: 1 })), true);
+  assert.equal(svc.plausible(cand("Jistič B16", "Jistič LTN", { identifier: 1, lexicalScore: null })), true);
+});

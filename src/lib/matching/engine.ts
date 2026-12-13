@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
  * retrieval only proposes candidates; this module decides whether evidence
  * establishes equivalence. Change POLICY whenever a rule changes.
  */
-export const POLICY = "identity@2026-12-13.1";
+export const POLICY = "identity@2026-12-13.2";
 export const REPRESENTATION_VERSION = "supplier-product@2026-12-13.1";
 
 /** Identity-relevant fields of a supplier's product, as reviewed. `trusted` = human-approved or read from a cited cell without issues. */
@@ -84,13 +84,14 @@ export function normalizeProduct(input: ProductInput): NormalizedProduct {
     const short = text.match(/\b([bcd])\s*(\d+)\s*\/\s*([1-4])\b/);
     const compact = text.match(/\b([bcd])(\d+)\b/);
     add("current", short?.[2] ?? compact?.[2] ?? text.match(/\b(\d+(?:\.\d+)?)\s*a\b/)?.[1]);
-    add("poles", short?.[3] ?? text.match(/\b([1-4])\s*(?:p|pol|pole)\b/)?.[1]);
+    add("poles", short?.[3] ?? text.match(/\b([1-4])[\s-]*(?:p|pol\w*|poles?)\b/)?.[1]);
     add("curve", short?.[1] ?? compact?.[1] ?? text.match(/\b(?:char|charakteristika|curve)\.?\s*([bcd])\b/)?.[1]);
     add("capacity", text.match(/\b(\d+(?:\.\d+)?)\s*ka\b/)?.[1]);
   }
   if (category === "other") {
-    const dims = text.match(/\b(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)(?:x(\d+(?:\.\d+)?))?\b/);
-    if (dims) add("dimensions", dims.slice(1).filter(Boolean).map((d) => String(Number(d))).join("x"));
+    const dims = text.match(/\b(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)(?:x(\d+(?:\.\d+)?))?\b(\s*cm\b)?/);
+    // Dimensions are compared in millimetres: "60x60 cm" is "600x600".
+    if (dims) add("dimensions", dims.slice(1, 4).filter(Boolean).map((d) => String(Number(d) * (dims[4] ? 10 : 1))).join("x"));
     add("diameter", text.match(/\b(?:o|prumer|dn|d)\s*(\d+(?:\.\d+)?)\s*(?:mm)?\b/)?.[1]);
   }
   add("material", MATERIALS.find(([pattern]) => pattern.test(text))?.[1]);

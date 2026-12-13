@@ -31,6 +31,9 @@ test("similar names with different dimensions, material or colour are not interc
   assert.equal(classifyPair(p("Šroub 6x30 nerez A2", gtin), p("Šroub 6x30 pozink", gtin)).verdict, "incompatible");
   assert.equal(classifyPair(p("Zásuvka Tango bílá", gtin), p("Zásuvka Tango černá", gtin)).verdict, "incompatible");
   assert.equal(classifyPair(p("CYKY-J 3x2,5"), p("CYKY-J 3x1,5")).verdict, "incompatible");
+  // Units and spellings that state the same value are not conflicts.
+  assert.equal(normalizeProduct({ supplierId: "s", description: "Panel LED 60x60 cm", trusted: {} }).attributes.dimensions?.value, "600x600");
+  assert.equal(normalizeProduct({ supplierId: "s", description: "Jistič B16 1-pole", trusted: {} }).attributes.poles?.value, "1");
 });
 
 test("different packaging of the same product needs review, never automatic approval", () => {

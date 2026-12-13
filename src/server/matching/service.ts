@@ -137,6 +137,15 @@ export interface Outcome {
   checkedMembers: string[];
 }
 
+/**
+ * Whether a candidate is worth a person's time: found by identifier, close in wording, or sharing
+ * a stated specification. Similarity alone (e.g. a semantic neighbour) never opens a review.
+ * shortcut: 0.5 trigram threshold chosen on the dev split only; revisit with a larger labelled set.
+ */
+const SPECIFIC = new Set(["type", "conductors", "section", "current", "poles", "curve", "capacity", "dimensions", "diameter", "power", "voltage", "ip", "mpn"]);
+export const plausible = (c: Candidate) =>
+  c.channels.identifier != null || (c.channels.lexicalScore ?? 0) >= 0.5 || c.classification.comparisons.some((x) => x.outcome === "equal" && SPECIFIC.has(x.attribute));
+
 export async function computeMatches(db: Reader, workspaceId: string, targets: Target[], config: MatchingConfig) {
   // shortcut: loads the workspace catalog into memory; page by product when a workspace exceeds ~100k supplier products.
   const catalog = await db.select({ id: sp.id, productId: sp.productId, normalized: sp.normalized }).from(sp).where(and(eq(sp.workspaceId, workspaceId), sql`${sp.productId} is not null`));
@@ -169,7 +178,7 @@ export async function computeMatches(db: Reader, workspaceId: string, targets: T
       classification: classifyAgainstMembers(target.normalized, membersOf(productId, target.id).map((id) => normalizedOf.get(id)!)),
       rejected: lastOnPair.get(`${target.id}:${productId}`) === "reject",
     }));
-    const open = candidates.filter((c) => !c.rejected && c.classification.verdict !== "incompatible");
+    const open = candidates.filter((c) => !c.rejected && c.classification.verdict !== "incompatible" && plausible(c));
     const verified = open.filter((c) => c.classification.verdict === "verified");
     const sharesCurrent = membersOf(current, target.id).length > 0;
     let outcome: Outcome;
