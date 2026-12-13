@@ -29,6 +29,20 @@
       "when": 1793741379043,
       "tag": "0003_thick_revanche",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797170426576,
+      "tag": "0004_m2_product_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797170426835,
+      "tag": "0005_pgvector_embeddings",
+      "breakpoints": true
     }
   ]
 }

@@ -8,11 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"src/lib/**/*.test.ts\" \"src/server/**/*.test.ts\"",
+    "test": "node --test --test-concurrency=1 \"src/lib/**/*.test.ts\" \"src/server/**/*.test.ts\"",
     "test:e2e": "node e2e/smoke.mjs && node e2e/records.mjs",
     "worker": "node --env-file-if-exists=.env.local --max-old-space-size=1536 src/server/worker.ts",
     "db:generate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs generate",
-    "db:migrate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs migrate",
+    "db:migrate": "node --env-file-if-exists=.env.local src/server/db/migrate.ts",
     "eval": "node --env-file-if-exists=.env.local eval/run.ts"
   },
   "dependencies": {
