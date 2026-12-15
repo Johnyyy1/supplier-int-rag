@@ -114,6 +114,7 @@ try {
       const ms = performance.now() - start;
       assert.ok(hits.every((p) => current.has(p.runId)));
       const ranks = hits.flatMap((p, i) => (gold.includes(current.get(p.runId)!) ? [i + 1] : []));
+      if (process.argv.includes("--details")) console.log(JSON.stringify({ mode, question, gold, hits: hits.map((p) => current.get(p.runId)) }));
       const dcg = (rs: number[]) => rs.reduce((s, r) => s + 1 / Math.log2(r + 1), 0);
       scores.push({
         recall: ranks.length / gold.length,
