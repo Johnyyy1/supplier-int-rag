@@ -104,7 +104,7 @@ export type TermValue = z.infer<typeof TermValue>;
 
 export const FLAGS = [
   "currency_inferred", "vat_inferred", "comparator_strict", "exception_present", "ambiguous_number", "range_upper_bound",
-  "relative_date", "not_structured", "model_interpretation", "unit_unknown",
+  "relative_date", "not_structured", "model_interpretation", "unit_unknown", "instruction_like",
 ] as const;
 export type Flag = (typeof FLAGS)[number];
 
@@ -147,6 +147,8 @@ export interface StoredTerm extends TermProposal {
   reviewedBy: string | null;
   reviewedAt: string | null;
   note: string | null;
+  /** Hash of what a reviewer judges; a decision applies only while it is unchanged. */
+  basis: string;
 }
 
 export const TYPE_LABEL: Record<TermType, string> = {
@@ -191,6 +193,7 @@ export const FLAG_LABEL: Record<Flag, string> = {
   not_structured: "Nepodařilo se převést na pravidlo",
   model_interpretation: "Výklad navrhl model",
   unit_unknown: "Jednotka neuvedena",
+  instruction_like: "Text obsahuje pokyny (možná manipulace); posuďte zvlášť pečlivě",
 };
 
 const fmt = (v: string) => v.replace(".", ",");

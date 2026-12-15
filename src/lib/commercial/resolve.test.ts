@@ -25,7 +25,7 @@ function term(offer: string, type: TermType, rule: Rule, opts: { status?: TermSt
     id, key: id, type, ...value, proposed: value, status: opts.status ?? "approved", method: "deterministic", flags: opts.flags ?? [],
     documentVersionId: opts.version ?? offer, documentId: `doc-${opts.version ?? offer}`, supplierId: opts.supplier ?? offer, runId: "run",
     source: { cellIds: ["r9c0"], rowIds: ["r9"], locator: "Strana 1", excerpt: `${type} excerpt`, value: "x" },
-    reviewedBy: "reviewer", reviewedAt: "2026-12-13T10:00:00Z", note: null,
+    reviewedBy: "reviewer", reviewedAt: "2026-12-13T10:00:00Z", note: null, basis: "b",
   };
 }
 const czk = (amount: string) => ({ amount, currency: "CZK" as const, vat: "excl" as const });
@@ -125,7 +125,8 @@ test("a later policy that changes the threshold conflicts unless validity period
     term("A", "free_delivery_threshold", { kind: "threshold", amount: czk("10000"), comparator: "gte" }, { scope: supplierScope, version: "p1", supplier: "A" }),
     term("A", "free_delivery_threshold", { kind: "threshold", amount: czk("15000"), comparator: "gte" }, { scope: supplierScope, version: "p2", supplier: "A" }),
   ];
-  assert.equal(run(base(), overlapping).input.offers[0].freeDeliveryFrom.state === "unknown" && run(base(), overlapping).input.offers[0].freeDeliveryFrom.reason, "conflicting");
+  const free0 = run(base(), overlapping).input.offers[0].freeDeliveryFrom;
+  assert.equal(free0.state === "unknown" && free0.reason, "conflicting");
   const separated = [
     term("A", "free_delivery_threshold", { kind: "threshold", amount: czk("10000"), comparator: "gte" }, { scope: supplierScope, version: "p1", supplier: "A", validity: { from: null, until: "2026-12-31" } }),
     term("A", "free_delivery_threshold", { kind: "threshold", amount: czk("15000"), comparator: "gte" }, { scope: supplierScope, version: "p2", supplier: "A", validity: { from: "2027-01-01", until: null } }),
@@ -137,7 +138,8 @@ test("a later policy that changes the threshold conflicts unless validity period
 test("a supplier-scope term never reaches another supplier's offer", () => {
   const t = term("A", "delivery_fee", { kind: "charge", amount: czk("5000"), below: null }, { scope: { level: "supplier", sourceRowId: null, text: null }, version: "policy-A", supplier: "A" });
   const { input } = run(base(), [t]);
-  assert.equal(input.offers.find((o) => o.id === "B")!.deliveryFee.state === "known" && input.offers.find((o) => o.id === "B")!.deliveryFee.provenance.kind, "offer_terms");
+  const fee = input.offers.find((o) => o.id === "B")!.deliveryFee;
+  assert.equal(fee.state === "known" && fee.provenance.kind, "offer_terms");
 });
 
 test("manual (M2.1) terms and an approved extraction that disagree are a conflict", () => {
