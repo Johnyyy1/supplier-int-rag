@@ -75,6 +75,8 @@ export const documents = pgTable(
     filename: text("filename").notNull(),
     format: text("format", { enum: ["pdf", "xlsx", "csv"] }).notNull(),
     createdAt: createdAt(),
+    /** Soft delete: the row and its history stay for audit; listings, retrieval and comparisons skip it. */
+    deletedAt: ts("deleted_at"),
   },
   (t) => [index("documents_workspace_idx").on(t.workspaceId), index("documents_project_idx").on(t.projectId)],
 );
@@ -465,4 +467,95 @@ export const procurementComparisons = pgTable("procurement_comparisons", {
 }, (t) => [
   uniqueIndex("procurement_comparisons_input_uq").on(t.workspaceId, t.requestVersionId, t.inputHash),
   index("procurement_comparisons_request_idx").on(t.workspaceId, t.requestId),
+]);
+
+// --- Commercial terms and document retrieval (Milestone 2.2) ----------------
+// Proposals belong to an extraction run and are never edited. Review decisions
+// are appended per document version and term key, and bind to the proposal's
+// `basis` hash: a reprocessed, unchanged term keeps its decision; a changed one
+// goes back to review. Chunks are derived data, rebuilt with every run.
+
+/** Commercial terms proposed by one extraction run, with their source evidence. */
+export const commercialTerms = pgTable("commercial_terms", {
+  id: id(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  documentVersionId: uuid("document_version_id").notNull().references(() => documentVersions.id),
+  runId: uuid("run_id").notNull().references(() => extractionRuns.id, { onDelete: "cascade" }),
+  /** Stable across re-extraction of the same version (rows, type, ordinal). */
+  key: text("key").notNull(),
+  type: text("type").notNull(),
+  /** sha256 of type, value and evidence. A review applies only while it is unchanged. */
+  basis: text("basis").notNull(),
+  proposal: jsonb("proposal").$type<import("../../lib/commercial/terms.ts").TermProposal>().notNull(),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex("commercial_terms_run_key_uq").on(t.runId, t.key),
+  index("commercial_terms_version_idx").on(t.workspaceId, t.documentVersionId),
+]);
+
+/** Append-only review of commercial terms: approve, correct (with the corrected value), reject, reopen. */
+export const commercialTermEvents = pgTable("commercial_term_events", {
+  sequence: bigserial("sequence", { mode: "number" }).notNull(),
+  id: id(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  documentVersionId: uuid("document_version_id").notNull().references(() => documentVersions.id),
+  termKey: text("term_key").notNull(),
+  /** Basis of the proposal the reviewer saw. */
+  basis: text("basis").notNull(),
+  action: text("action", { enum: ["approve", "correct", "reject", "reopen"] }).notNull(),
+  value: jsonb("value").$type<import("../../lib/commercial/terms.ts").TermValue>(),
+  note: text("note").notNull().default(""),
+  actor: text("actor").notNull(),
+  createdAt: createdAt(),
+}, (t) => [index("commercial_term_events_version_idx").on(t.workspaceId, t.documentVersionId, t.termKey)]);
+
+const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
+
+/** Structure-aware chunks of one run's document representation, for lexical and semantic retrieval. */
+export const documentChunks = pgTable("document_chunks", {
+  id: id(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  projectId: uuid("project_id").notNull().references(() => projects.id),
+  supplierId: uuid("supplier_id").notNull().references(() => suppliers.id),
+  documentId: uuid("document_id").notNull().references(() => documents.id),
+  documentVersionId: uuid("document_version_id").notNull().references(() => documentVersions.id),
+  runId: uuid("run_id").notNull().references(() => extractionRuns.id, { onDelete: "cascade" }),
+  /** sha256 of chunker version and source rows: the same passage keeps its key across reprocessing. */
+  chunkKey: text("chunk_key").notNull(),
+  ordinal: integer("ordinal").notNull(),
+  kind: text("kind", { enum: ["text", "table", "key_value"] }).notNull(),
+  section: text("section").notNull(),
+  heading: text("heading"),
+  text: text("text").notNull(),
+  /** Lowercase, diacritics removed; the full-text vector is built from it. */
+  normalized: text("normalized").notNull(),
+  search: tsvector("search").generatedAlwaysAs(sql`to_tsvector('simple'::regconfig, "normalized")`),
+  identifiers: text("identifiers").array().notNull(),
+  /** Commercial term types proposed from this chunk's rows (metadata filter). */
+  termTypes: text("term_types").array().notNull(),
+  refs: jsonb("refs").$type<{ rowId: string; cellIds: string[]; locator: string }[]>().notNull(),
+  /** sha256 of the text; embeddings are keyed by it, so identical passages are embedded once per workspace. */
+  contentHash: text("content_hash").notNull(),
+  chunkerVersion: text("chunker_version").notNull(),
+  representationVersion: text("representation_version").notNull(),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex("document_chunks_run_key_uq").on(t.runId, t.chunkKey),
+  index("document_chunks_version_idx").on(t.workspaceId, t.documentVersionId),
+  index("document_chunks_hash_idx").on(t.workspaceId, t.contentHash),
+  index("document_chunks_search_idx").using("gin", t.search),
+  index("document_chunks_identifiers_idx").using("gin", t.identifiers),
+]);
+
+/** Chunk embeddings by content hash and model, within one workspace. Never compared across models. */
+export const documentChunkEmbeddings = pgTable("document_chunk_embeddings", {
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  contentHash: text("content_hash").notNull(),
+  modelKey: text("model_key").notNull(),
+  dimensions: integer("dimensions").notNull(),
+  embedding: vector("embedding").notNull(),
+  embeddedAt: ts("embedded_at").notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.workspaceId, t.modelKey, t.contentHash] }),
+  check("document_chunk_embeddings_dims", sql`vector_dims(${t.embedding}) = ${t.dimensions}`),
 ]);

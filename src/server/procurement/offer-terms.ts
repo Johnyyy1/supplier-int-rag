@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "../db/client.ts";
 import { isUuid, RequestError } from "../records.ts";
@@ -68,7 +68,7 @@ export async function recordOfferTerms(workspaceId: string, actor: string, proje
     const [version] = await tx.select({ id: schema.documentVersions.id }).from(schema.documentVersions)
       .innerJoin(schema.documents, eq(schema.documents.id, schema.documentVersions.documentId))
       .where(and(
-        eq(schema.documentVersions.workspaceId, workspaceId), eq(schema.documentVersions.id, input.documentVersionId), eq(schema.documents.projectId, projectId),
+        eq(schema.documentVersions.workspaceId, workspaceId), eq(schema.documentVersions.id, input.documentVersionId), eq(schema.documents.projectId, projectId), isNull(schema.documents.deletedAt),
         sql`${schema.documentVersions.version} = (select max(v2.version) from document_versions v2 where v2.document_id = ${schema.documents.id})`,
       ))
       .for("update", { of: schema.documentVersions });

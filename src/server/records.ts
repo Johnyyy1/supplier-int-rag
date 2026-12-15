@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { applicableEvents, fieldBasis, reviewedRecord, type ReviewEvent } from "../lib/review.ts";
 import { getDb, pgCode, schema } from "./db/client.ts";
 import { LIMITS } from "./pipeline/parse/limits.ts";
@@ -187,7 +187,7 @@ export async function createUpload(
     .select({ id: documents.id, filename: documents.filename })
     .from(versions)
     .innerJoin(documents, eq(documents.id, versions.documentId))
-    .where(and(eq(versions.workspaceId, workspaceId), eq(versions.sha256, sha256), eq(documents.projectId, project.id)));
+    .where(and(eq(versions.workspaceId, workspaceId), eq(versions.sha256, sha256), eq(documents.projectId, project.id), isNull(documents.deletedAt)));
   if (duplicate)
     throw Object.assign(new RequestError(409, `Stejný soubor už v projektu je („${duplicate.filename}“).`), {
       documentId: duplicate.id,
@@ -256,6 +256,7 @@ export async function listDocuments(workspaceId: string, filter: { projectId?: s
     .where(
       and(
         eq(documents.workspaceId, workspaceId),
+        isNull(documents.deletedAt),
         filter.projectId ? eq(documents.projectId, filter.projectId) : undefined,
         filter.documentId ? eq(documents.id, filter.documentId) : undefined,
       ),
@@ -395,13 +396,28 @@ export async function reprocessDocument(workspaceId: string, documentId: string)
   }
 }
 
+/**
+ * Soft delete: the document disappears from listings, retrieval, matching sources
+ * and new comparisons. Rows, runs, reviews and the stored original are kept for
+ * audit; saved comparisons keep their snapshot. Refused while processing.
+ */
+export async function deleteDocument(workspaceId: string, documentId: string) {
+  const detail = await getDocumentDetail(workspaceId, documentId);
+  if (!detail) throw new RequestError(404, "Dokument neexistuje.");
+  if (detail.activeJob) throw new RequestError(409, "Dokument se právě zpracovává. Smažte ho po dokončení.");
+  await getDb().transaction(async (tx) => {
+    await tx.update(documents).set({ deletedAt: new Date() }).where(and(eq(documents.workspaceId, workspaceId), eq(documents.id, documentId), isNull(documents.deletedAt)));
+    await tx.update(projects).set({ updatedAt: new Date() }).where(eq(projects.id, detail.document.projectId));
+  });
+}
+
 export async function getDocumentFile(workspaceId: string, documentId: string, storage: ObjectStorage = storageFromEnv()) {
   if (!isUuid(documentId)) return null;
   const [row] = await getDb()
     .select({ filename: documents.filename, storageKey: versions.storageKey, contentType: versions.contentType })
     .from(documents)
     .innerJoin(versions, eq(versions.documentId, documents.id))
-    .where(and(eq(documents.workspaceId, workspaceId), eq(documents.id, documentId)))
+    .where(and(eq(documents.workspaceId, workspaceId), eq(documents.id, documentId), isNull(documents.deletedAt)))
     .orderBy(desc(versions.version))
     .limit(1);
   if (!row) return null;
