@@ -85,6 +85,7 @@ jobs:
         run: |
           node eval/commercial/run.ts
           node eval/retrieval/run.ts
+          node eval/retrieval/m3.ts
         env:
           EVAL_DATABASE_URL: ${{ env.PG }}/si_eval
 

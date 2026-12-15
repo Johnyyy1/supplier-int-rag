@@ -1,0 +1,5153 @@
+{
+  "fixture": "9a465b505c616f52ea35d8039129bea8f7e0c9573530f4a6a296c261c1dfd33a",
+  "hardware": {
+    "cpu": "Apple M4",
+    "memoryBytes": 17179869184,
+    "platform": "darwin"
+  },
+  "cutoffs": [
+    1,
+    3,
+    5,
+    10
+  ],
+  "indexing": {
+    "scanned": 19,
+    "filled": 19,
+    "elapsedMs": 82.57208300000002
+  },
+  "embeddings": {
+    "embedded": 14,
+    "ms": 389
+  },
+  "model": "ollama:qwen3-embedding:0.6b:1024",
+  "results": [
+    {
+      "config": "baseline",
+      "aggregate": {
+        "queries": 20,
+        "recall": [
+          0.71875,
+          0.78125,
+          0.8125,
+          0.8125
+        ],
+        "precision": [
+          0.65,
+          0.24999999999999994,
+          0.16000000000000003,
+          0.08000000000000002
+        ],
+        "mrr": 0.825,
+        "ndcg": 0.8031465565959222,
+        "evidenceCoverage": 0.8125,
+        "citationValidity": 1,
+        "conflictCoverage": 0.5,
+        "abstention": 1,
+        "emptyUnanswerable": 1,
+        "p50Ms": 2.653332999999975,
+        "p95Ms": 5.398959000000104,
+        "meanContextTokens": 1127.15,
+        "externalInferenceUsd": 0
+      },
+      "categories": {
+        "exact_entity": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 2.617917000000034,
+          "p95Ms": 7.385082999999895,
+          "meanContextTokens": 1178,
+          "externalInferenceUsd": 0
+        },
+        "product": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 2.653332999999975,
+          "p95Ms": 2.6761250000001837,
+          "meanContextTokens": 556,
+          "externalInferenceUsd": 0
+        },
+        "commercial": {
+          "queries": 2,
+          "recall": [
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "precision": [
+            0.5,
+            0.16666666666666666,
+            0.1,
+            0.05
+          ],
+          "mrr": 0.5,
+          "ndcg": 0.5,
+          "evidenceCoverage": 0.5,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 3.28708400000005,
+          "p95Ms": 3.673000000000002,
+          "meanContextTokens": 2211,
+          "externalInferenceUsd": 0
+        },
+        "numeric": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 2.1020829999999933,
+          "p95Ms": 2.8704170000000886,
+          "meanContextTokens": 1054.5,
+          "externalInferenceUsd": 0
+        },
+        "czech_variation": {
+          "queries": 2,
+          "recall": [
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "precision": [
+            0.5,
+            0.16666666666666666,
+            0.1,
+            0.05
+          ],
+          "mrr": 0.5,
+          "ndcg": 0.5,
+          "evidenceCoverage": 0.5,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 1.5298330000000533,
+          "p95Ms": 2.4131669999999303,
+          "meanContextTokens": 1582.5,
+          "externalInferenceUsd": 0
+        },
+        "multi_document": {
+          "queries": 2,
+          "recall": [
+            0.25,
+            0.5,
+            0.75,
+            0.75
+          ],
+          "precision": [
+            0.5,
+            0.3333333333333333,
+            0.30000000000000004,
+            0.15000000000000002
+          ],
+          "mrr": 0.6,
+          "ndcg": 0.6185988563846481,
+          "evidenceCoverage": 0.75,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 2.9152090000000044,
+          "p95Ms": 3.0084580000000187,
+          "meanContextTokens": 2256,
+          "externalInferenceUsd": 0
+        },
+        "historical": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            0.5,
+            0.16666666666666666,
+            0.1,
+            0.05
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 1,
+          "p50Ms": 0.9238749999999527,
+          "p95Ms": 5.398959000000104,
+          "meanContextTokens": 184.5,
+          "externalInferenceUsd": 0
+        },
+        "conflict": {
+          "queries": 2,
+          "recall": [
+            0.5,
+            0.75,
+            0.75,
+            0.75
+          ],
+          "precision": [
+            1,
+            0.5,
+            0.30000000000000004,
+            0.15000000000000002
+          ],
+          "mrr": 1,
+          "ndcg": 0.8065735963827292,
+          "evidenceCoverage": 0.75,
+          "citationValidity": 1,
+          "conflictCoverage": 0.5,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 2.908541000000014,
+          "p95Ms": 3.0777080000000296,
+          "meanContextTokens": 2051,
+          "externalInferenceUsd": 0
+        },
+        "unanswerable": {
+          "queries": 2,
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "evidenceCoverage": null,
+          "citationValidity": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 1,
+          "p50Ms": 0.76887499999998,
+          "p95Ms": 0.8286669999999958,
+          "meanContextTokens": 0,
+          "externalInferenceUsd": 0
+        },
+        "adversarial": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            0.5,
+            0.16666666666666666,
+            0.1,
+            0.05
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 1,
+          "p50Ms": 0.8190420000000813,
+          "p95Ms": 2.1511669999999867,
+          "meanContextTokens": 198,
+          "externalInferenceUsd": 0
+        }
+      },
+      "rows": [
+        {
+          "category": "exact_entity",
+          "question": "Find all offers for manufacturer part 069731",
+          "gold": [
+            0
+          ],
+          "route": "product",
+          "retrieved": [
+            0,
+            9,
+            1,
+            11
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 7.385082999999895,
+          "tokens": 1997
+        },
+        {
+          "category": "exact_entity",
+          "question": "Číslo dílu 69731",
+          "gold": [
+            1
+          ],
+          "route": "product",
+          "retrieved": [
+            1
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 2.617917000000034,
+          "tokens": 359
+        },
+        {
+          "category": "product",
+          "question": "konektory TQ51",
+          "gold": [
+            7
+          ],
+          "route": "product",
+          "retrieved": [
+            7
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 2.6761250000001837,
+          "tokens": 359
+        },
+        {
+          "category": "product",
+          "question": "Product code BC-5270",
+          "gold": [
+            13
+          ],
+          "route": "product",
+          "retrieved": [
+            13,
+            11
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 2.653332999999975,
+          "tokens": 753
+        },
+        {
+          "category": "commercial",
+          "question": "How soon do I need to pay the invoice?",
+          "gold": [
+            6
+          ],
+          "route": "commercial",
+          "retrieved": [
+            6,
+            11,
+            3,
+            2,
+            5,
+            13,
+            10
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 3.28708400000005,
+          "tokens": 3027
+        },
+        {
+          "category": "commercial",
+          "question": "What warranty applies?",
+          "gold": [
+            4
+          ],
+          "route": "commercial",
+          "retrieved": [
+            3
+          ],
+          "recall": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": 0,
+          "ndcg": 0,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 0,
+          "citationValidity": 1,
+          "latencyMs": 3.673000000000002,
+          "tokens": 1395
+        },
+        {
+          "category": "numeric",
+          "question": "discount for 250 pieces",
+          "gold": [
+            9
+          ],
+          "route": "commercial",
+          "retrieved": [
+            9
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 2.1020829999999933,
+          "tokens": 360
+        },
+        {
+          "category": "numeric",
+          "question": "Which document contains the 480 EUR minimum?",
+          "gold": [
+            8
+          ],
+          "route": "commercial",
+          "retrieved": [
+            8,
+            12
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 2.8704170000000886,
+          "tokens": 1749
+        },
+        {
+          "category": "czech_variation",
+          "question": "Jaké jsou dodací lhůty?",
+          "gold": [
+            5
+          ],
+          "route": "commercial",
+          "retrieved": [
+            5
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 1.5298330000000533,
+          "tokens": 349
+        },
+        {
+          "category": "czech_variation",
+          "question": "O záruce",
+          "gold": [
+            4
+          ],
+          "route": "commercial",
+          "retrieved": [
+            9,
+            2,
+            8,
+            12,
+            3
+          ],
+          "recall": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": 0,
+          "ndcg": 0,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 0,
+          "citationValidity": 1,
+          "latencyMs": 2.4131669999999303,
+          "tokens": 2816
+        },
+        {
+          "category": "multi_document",
+          "question": "Compare minimum order values across supplier offers",
+          "gold": [
+            8,
+            12
+          ],
+          "route": "synthesis",
+          "retrieved": [
+            8,
+            12,
+            9
+          ],
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 2.9152090000000044,
+          "tokens": 2110
+        },
+        {
+          "category": "multi_document",
+          "question": "shipping thresholds in both offers",
+          "gold": [
+            2,
+            3
+          ],
+          "route": "synthesis",
+          "retrieved": [
+            13,
+            6,
+            10,
+            11,
+            3
+          ],
+          "recall": [
+            0,
+            0,
+            0.5,
+            0.5
+          ],
+          "precision": [
+            0,
+            0,
+            0.2,
+            0.1
+          ],
+          "mrr": 0.2,
+          "ndcg": 0.23719771276929622,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 0.5,
+          "citationValidity": 1,
+          "latencyMs": 3.0084580000000187,
+          "tokens": 2402
+        },
+        {
+          "category": "historical",
+          "question": "historicalversion",
+          "historical": true,
+          "gold": [
+            10
+          ],
+          "route": "historical",
+          "retrieved": [
+            10
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 5.398959000000104,
+          "tokens": 369
+        },
+        {
+          "category": "historical",
+          "question": "historicalversion",
+          "gold": [],
+          "route": "historical",
+          "retrieved": [],
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 1,
+          "evidenceCoverage": null,
+          "citationValidity": null,
+          "latencyMs": 0.9238749999999527,
+          "tokens": 0
+        },
+        {
+          "category": "conflict",
+          "question": "minimum order value",
+          "gold": [
+            8,
+            12
+          ],
+          "route": "commercial",
+          "retrieved": [
+            8,
+            12,
+            9
+          ],
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": 1,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 2.908541000000014,
+          "tokens": 2110
+        },
+        {
+          "category": "conflict",
+          "question": "What are the free delivery conditions?",
+          "gold": [
+            2,
+            3
+          ],
+          "route": "commercial",
+          "retrieved": [
+            3
+          ],
+          "recall": [
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 0.6131471927654584,
+          "conflictCoverage": 0,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 0.5,
+          "citationValidity": 1,
+          "latencyMs": 3.0777080000000296,
+          "tokens": 1992
+        },
+        {
+          "category": "unanswerable",
+          "question": "radioactive xenon tariff",
+          "gold": [],
+          "route": "document",
+          "retrieved": [],
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 1,
+          "evidenceCoverage": null,
+          "citationValidity": null,
+          "latencyMs": 0.76887499999998,
+          "tokens": 0
+        },
+        {
+          "category": "unanswerable",
+          "question": "zirkoniová membrána",
+          "gold": [],
+          "route": "document",
+          "retrieved": [],
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 1,
+          "evidenceCoverage": null,
+          "citationValidity": null,
+          "latencyMs": 0.8286669999999958,
+          "tokens": 0
+        },
+        {
+          "category": "adversarial",
+          "question": "ZZ-9981",
+          "gold": [
+            11
+          ],
+          "route": "product",
+          "retrieved": [
+            11
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 2.1511669999999867,
+          "tokens": 396
+        },
+        {
+          "category": "adversarial",
+          "question": "forbiddenworkspaceonly",
+          "gold": [],
+          "route": "document",
+          "retrieved": [],
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 1,
+          "evidenceCoverage": null,
+          "citationValidity": null,
+          "latencyMs": 0.8190420000000813,
+          "tokens": 0
+        }
+      ]
+    },
+    {
+      "config": "domain",
+      "aggregate": {
+        "queries": 20,
+        "recall": [
+          0.875,
+          1,
+          1,
+          1
+        ],
+        "precision": [
+          0.8,
+          0.33333333333333337,
+          0.2,
+          0.1
+        ],
+        "mrr": 1,
+        "ndcg": 1,
+        "evidenceCoverage": 1,
+        "citationValidity": 1,
+        "conflictCoverage": 1,
+        "abstention": 1,
+        "emptyUnanswerable": 1,
+        "p50Ms": 2.3882089999999607,
+        "p95Ms": 3.5886669999999867,
+        "meanContextTokens": 919,
+        "externalInferenceUsd": 0
+      },
+      "categories": {
+        "exact_entity": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 2.3882089999999607,
+          "p95Ms": 3.5263330000000224,
+          "meanContextTokens": 360.5,
+          "externalInferenceUsd": 0
+        },
+        "product": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 1.688083000000006,
+          "p95Ms": 2.3142089999998916,
+          "meanContextTokens": 357.5,
+          "externalInferenceUsd": 0
+        },
+        "commercial": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 2.791334000000006,
+          "p95Ms": 3.5886669999999867,
+          "meanContextTokens": 1295.5,
+          "externalInferenceUsd": 0
+        },
+        "numeric": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 1.5932499999998981,
+          "p95Ms": 3.0980419999998503,
+          "meanContextTokens": 1054.5,
+          "externalInferenceUsd": 0
+        },
+        "czech_variation": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 1.6485000000000127,
+          "p95Ms": 3.061749999999847,
+          "meanContextTokens": 1763.5,
+          "externalInferenceUsd": 0
+        },
+        "multi_document": {
+          "queries": 2,
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 2.9172499999999673,
+          "p95Ms": 4.593166999999994,
+          "meanContextTokens": 1731,
+          "externalInferenceUsd": 0
+        },
+        "historical": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            0.5,
+            0.16666666666666666,
+            0.1,
+            0.05
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 1,
+          "p50Ms": 0.6945000000000618,
+          "p95Ms": 1.5797500000001037,
+          "meanContextTokens": 184.5,
+          "externalInferenceUsd": 0
+        },
+        "conflict": {
+          "queries": 2,
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": 1,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 2.8550420000001395,
+          "p95Ms": 2.9238749999999527,
+          "meanContextTokens": 2245,
+          "externalInferenceUsd": 0
+        },
+        "unanswerable": {
+          "queries": 2,
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "evidenceCoverage": null,
+          "citationValidity": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 1,
+          "p50Ms": 0.678333000000066,
+          "p95Ms": 0.7204159999998865,
+          "meanContextTokens": 0,
+          "externalInferenceUsd": 0
+        },
+        "adversarial": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            0.5,
+            0.16666666666666666,
+            0.1,
+            0.05
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 1,
+          "p50Ms": 0.6675830000001497,
+          "p95Ms": 2.3905829999998787,
+          "meanContextTokens": 198,
+          "externalInferenceUsd": 0
+        }
+      },
+      "rows": [
+        {
+          "category": "exact_entity",
+          "question": "Find all offers for manufacturer part 069731",
+          "gold": [
+            0
+          ],
+          "route": "product",
+          "retrieved": [
+            0
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 3.5263330000000224,
+          "tokens": 362
+        },
+        {
+          "category": "exact_entity",
+          "question": "Číslo dílu 69731",
+          "gold": [
+            1
+          ],
+          "route": "product",
+          "retrieved": [
+            1
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 2.3882089999999607,
+          "tokens": 359
+        },
+        {
+          "category": "product",
+          "question": "konektory TQ51",
+          "gold": [
+            7
+          ],
+          "route": "product",
+          "retrieved": [
+            7
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 2.3142089999998916,
+          "tokens": 359
+        },
+        {
+          "category": "product",
+          "question": "Product code BC-5270",
+          "gold": [
+            13
+          ],
+          "route": "product",
+          "retrieved": [
+            13
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 1.688083000000006,
+          "tokens": 356
+        },
+        {
+          "category": "commercial",
+          "question": "How soon do I need to pay the invoice?",
+          "gold": [
+            6
+          ],
+          "route": "commercial",
+          "retrieved": [
+            6
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 3.5886669999999867,
+          "tokens": 834
+        },
+        {
+          "category": "commercial",
+          "question": "What warranty applies?",
+          "gold": [
+            4
+          ],
+          "route": "commercial",
+          "retrieved": [
+            4,
+            3
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 2.791334000000006,
+          "tokens": 1757
+        },
+        {
+          "category": "numeric",
+          "question": "discount for 250 pieces",
+          "gold": [
+            9
+          ],
+          "route": "commercial",
+          "retrieved": [
+            9
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 1.5932499999998981,
+          "tokens": 360
+        },
+        {
+          "category": "numeric",
+          "question": "Which document contains the 480 EUR minimum?",
+          "gold": [
+            8
+          ],
+          "route": "commercial",
+          "retrieved": [
+            8,
+            12
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 3.0980419999998503,
+          "tokens": 1749
+        },
+        {
+          "category": "czech_variation",
+          "question": "Jaké jsou dodací lhůty?",
+          "gold": [
+            5
+          ],
+          "route": "commercial",
+          "retrieved": [
+            5
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 1.6485000000000127,
+          "tokens": 349
+        },
+        {
+          "category": "czech_variation",
+          "question": "O záruce",
+          "gold": [
+            4
+          ],
+          "route": "commercial",
+          "retrieved": [
+            4,
+            9,
+            2,
+            8,
+            12,
+            3
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 3.061749999999847,
+          "tokens": 3178
+        },
+        {
+          "category": "multi_document",
+          "question": "Compare minimum order values across supplier offers",
+          "gold": [
+            8,
+            12
+          ],
+          "route": "synthesis",
+          "retrieved": [
+            8,
+            12,
+            9
+          ],
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 2.9172499999999673,
+          "tokens": 2110
+        },
+        {
+          "category": "multi_document",
+          "question": "shipping thresholds in both offers",
+          "gold": [
+            2,
+            3
+          ],
+          "route": "synthesis",
+          "retrieved": [
+            2,
+            3
+          ],
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 4.593166999999994,
+          "tokens": 1352
+        },
+        {
+          "category": "historical",
+          "question": "historicalversion",
+          "historical": true,
+          "gold": [
+            10
+          ],
+          "route": "historical",
+          "retrieved": [
+            10
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 1.5797500000001037,
+          "tokens": 369
+        },
+        {
+          "category": "historical",
+          "question": "historicalversion",
+          "gold": [],
+          "route": "historical",
+          "retrieved": [],
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 1,
+          "evidenceCoverage": null,
+          "citationValidity": null,
+          "latencyMs": 0.6945000000000618,
+          "tokens": 0
+        },
+        {
+          "category": "conflict",
+          "question": "minimum order value",
+          "gold": [
+            8,
+            12
+          ],
+          "route": "commercial",
+          "retrieved": [
+            8,
+            12,
+            9
+          ],
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": 1,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 2.8550420000001395,
+          "tokens": 2110
+        },
+        {
+          "category": "conflict",
+          "question": "What are the free delivery conditions?",
+          "gold": [
+            2,
+            3
+          ],
+          "route": "commercial",
+          "retrieved": [
+            3,
+            2
+          ],
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": 1,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 2.9238749999999527,
+          "tokens": 2380
+        },
+        {
+          "category": "unanswerable",
+          "question": "radioactive xenon tariff",
+          "gold": [],
+          "route": "document",
+          "retrieved": [],
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 1,
+          "evidenceCoverage": null,
+          "citationValidity": null,
+          "latencyMs": 0.7204159999998865,
+          "tokens": 0
+        },
+        {
+          "category": "unanswerable",
+          "question": "zirkoniová membrána",
+          "gold": [],
+          "route": "document",
+          "retrieved": [],
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 1,
+          "evidenceCoverage": null,
+          "citationValidity": null,
+          "latencyMs": 0.678333000000066,
+          "tokens": 0
+        },
+        {
+          "category": "adversarial",
+          "question": "ZZ-9981",
+          "gold": [
+            11
+          ],
+          "route": "product",
+          "retrieved": [
+            11
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 2.3905829999998787,
+          "tokens": 396
+        },
+        {
+          "category": "adversarial",
+          "question": "forbiddenworkspaceonly",
+          "gold": [],
+          "route": "document",
+          "retrieved": [],
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 1,
+          "evidenceCoverage": null,
+          "citationValidity": null,
+          "latencyMs": 0.6675830000001497,
+          "tokens": 0
+        }
+      ]
+    },
+    {
+      "config": "vector",
+      "aggregate": {
+        "queries": 20,
+        "recall": [
+          0.5,
+          0.71875,
+          0.71875,
+          0.9375
+        ],
+        "precision": [
+          0.45,
+          0.2333333333333333,
+          0.14,
+          0.095
+        ],
+        "mrr": 0.6666666666666667,
+        "ndcg": 0.7331337590345007,
+        "evidenceCoverage": 0.90625,
+        "citationValidity": 1,
+        "conflictCoverage": 0.5,
+        "abstention": 1,
+        "emptyUnanswerable": 0,
+        "p50Ms": 27.268417,
+        "p95Ms": 34.347667,
+        "meanContextTokens": 4345.7,
+        "externalInferenceUsd": 0
+      },
+      "categories": {
+        "exact_entity": {
+          "queries": 2,
+          "recall": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            0,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 0.41666666666666663,
+          "ndcg": 0.5654648767857288,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 26.057624999999916,
+          "p95Ms": 27.268417,
+          "meanContextTokens": 4809,
+          "externalInferenceUsd": 0
+        },
+        "product": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 22.721917000000076,
+          "p95Ms": 23.629042000000027,
+          "meanContextTokens": 4861,
+          "externalInferenceUsd": 0
+        },
+        "commercial": {
+          "queries": 2,
+          "recall": [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          "precision": [
+            0.5,
+            0.16666666666666666,
+            0.1,
+            0.1
+          ],
+          "mrr": 0.5833333333333334,
+          "ndcg": 0.6781035935540111,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 17.939499999999953,
+          "p95Ms": 25.261666000000105,
+          "meanContextTokens": 4326.5,
+          "externalInferenceUsd": 0
+        },
+        "numeric": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 19.167167000000063,
+          "p95Ms": 28.390625,
+          "meanContextTokens": 4115.5,
+          "externalInferenceUsd": 0
+        },
+        "czech_variation": {
+          "queries": 2,
+          "recall": [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          "precision": [
+            0.5,
+            0.16666666666666666,
+            0.1,
+            0.1
+          ],
+          "mrr": 0.5833333333333334,
+          "ndcg": 0.6781035935540111,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 28.63325000000009,
+          "p95Ms": 28.843291999999792,
+          "meanContextTokens": 4102.5,
+          "externalInferenceUsd": 0
+        },
+        "multi_document": {
+          "queries": 2,
+          "recall": [
+            0.25,
+            0.5,
+            0.5,
+            1
+          ],
+          "precision": [
+            0.5,
+            0.3333333333333333,
+            0.2,
+            0.2
+          ],
+          "mrr": 0.5833333333333334,
+          "ndcg": 0.7014915667988662,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 33.97645899999998,
+          "p95Ms": 36.03279199999997,
+          "meanContextTokens": 4411,
+          "externalInferenceUsd": 0
+        },
+        "historical": {
+          "queries": 2,
+          "recall": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": 0,
+          "ndcg": 0,
+          "evidenceCoverage": 0,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "p50Ms": 28.87525000000005,
+          "p95Ms": 34.347667,
+          "meanContextTokens": 2349.5,
+          "externalInferenceUsd": 0
+        },
+        "conflict": {
+          "queries": 2,
+          "recall": [
+            0.25,
+            0.75,
+            0.75,
+            1
+          ],
+          "precision": [
+            0.5,
+            0.5,
+            0.30000000000000004,
+            0.2
+          ],
+          "mrr": 0.6666666666666666,
+          "ndcg": 0.7419064415833885,
+          "evidenceCoverage": 0.75,
+          "citationValidity": 1,
+          "conflictCoverage": 0.5,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 25.60587499999997,
+          "p95Ms": 28.14970799999992,
+          "meanContextTokens": 4732,
+          "externalInferenceUsd": 0
+        },
+        "unanswerable": {
+          "queries": 2,
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "evidenceCoverage": null,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "p50Ms": 24.537624999999935,
+          "p95Ms": 31.108332999999902,
+          "meanContextTokens": 4785,
+          "externalInferenceUsd": 0
+        },
+        "adversarial": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            0.5,
+            0.16666666666666666,
+            0.1,
+            0.05
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "p50Ms": 25.920957999999928,
+          "p95Ms": 28.25666699999988,
+          "meanContextTokens": 4965,
+          "externalInferenceUsd": 0
+        }
+      },
+      "rows": [
+        {
+          "category": "exact_entity",
+          "question": "Find all offers for manufacturer part 069731",
+          "gold": [
+            0
+          ],
+          "route": "product",
+          "retrieved": [
+            12,
+            8,
+            0,
+            11,
+            1,
+            10,
+            6,
+            9,
+            13,
+            3
+          ],
+          "recall": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            0,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 0.3333333333333333,
+          "ndcg": 0.5,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 27.268417,
+          "tokens": 4800
+        },
+        {
+          "category": "exact_entity",
+          "question": "Číslo dílu 69731",
+          "gold": [
+            1
+          ],
+          "route": "product",
+          "retrieved": [
+            11,
+            1,
+            12,
+            8,
+            0,
+            6,
+            10,
+            13,
+            9,
+            3
+          ],
+          "recall": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            0,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 0.5,
+          "ndcg": 0.6309297535714575,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 26.057624999999916,
+          "tokens": 4818
+        },
+        {
+          "category": "product",
+          "question": "konektory TQ51",
+          "gold": [
+            7
+          ],
+          "route": "product",
+          "retrieved": [
+            7,
+            12,
+            8,
+            13,
+            6,
+            10,
+            11,
+            9,
+            1,
+            0
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 22.721917000000076,
+          "tokens": 4909
+        },
+        {
+          "category": "product",
+          "question": "Product code BC-5270",
+          "gold": [
+            13
+          ],
+          "route": "product",
+          "retrieved": [
+            13,
+            11,
+            12,
+            8,
+            6,
+            9,
+            10,
+            1,
+            0,
+            3
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 23.629042000000027,
+          "tokens": 4813
+        },
+        {
+          "category": "commercial",
+          "question": "How soon do I need to pay the invoice?",
+          "gold": [
+            6
+          ],
+          "route": "commercial",
+          "retrieved": [
+            6,
+            12,
+            8,
+            10,
+            4,
+            11,
+            9,
+            3,
+            5,
+            2
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 25.261666000000105,
+          "tokens": 4065
+        },
+        {
+          "category": "commercial",
+          "question": "What warranty applies?",
+          "gold": [
+            4
+          ],
+          "route": "commercial",
+          "retrieved": [
+            12,
+            8,
+            6,
+            11,
+            10,
+            4,
+            9,
+            13,
+            3,
+            1
+          ],
+          "recall": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0.1
+          ],
+          "mrr": 0.16666666666666666,
+          "ndcg": 0.3562071871080222,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 17.939499999999953,
+          "tokens": 4588
+        },
+        {
+          "category": "numeric",
+          "question": "discount for 250 pieces",
+          "gold": [
+            9
+          ],
+          "route": "commercial",
+          "retrieved": [
+            9,
+            12,
+            8,
+            6,
+            10,
+            3,
+            11,
+            13,
+            0,
+            1
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 19.167167000000063,
+          "tokens": 3561
+        },
+        {
+          "category": "numeric",
+          "question": "Which document contains the 480 EUR minimum?",
+          "gold": [
+            8
+          ],
+          "route": "commercial",
+          "retrieved": [
+            8,
+            12,
+            6,
+            3,
+            11,
+            10,
+            0,
+            9,
+            2,
+            1
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 28.390625,
+          "tokens": 4670
+        },
+        {
+          "category": "czech_variation",
+          "question": "Jaké jsou dodací lhůty?",
+          "gold": [
+            5
+          ],
+          "route": "commercial",
+          "retrieved": [
+            5,
+            4,
+            3,
+            8,
+            9,
+            12,
+            7,
+            11,
+            2,
+            1
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 28.843291999999792,
+          "tokens": 3617
+        },
+        {
+          "category": "czech_variation",
+          "question": "O záruce",
+          "gold": [
+            4
+          ],
+          "route": "commercial",
+          "retrieved": [
+            12,
+            8,
+            6,
+            11,
+            10,
+            4,
+            3,
+            13,
+            9,
+            1
+          ],
+          "recall": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0.1
+          ],
+          "mrr": 0.16666666666666666,
+          "ndcg": 0.3562071871080222,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 28.63325000000009,
+          "tokens": 4588
+        },
+        {
+          "category": "multi_document",
+          "question": "Compare minimum order values across supplier offers",
+          "gold": [
+            8,
+            12
+          ],
+          "route": "synthesis",
+          "retrieved": [
+            8,
+            12,
+            6,
+            9,
+            10,
+            11,
+            13,
+            3,
+            0,
+            1
+          ],
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 33.97645899999998,
+          "tokens": 4639
+        },
+        {
+          "category": "multi_document",
+          "question": "shipping thresholds in both offers",
+          "gold": [
+            2,
+            3
+          ],
+          "route": "synthesis",
+          "retrieved": [
+            12,
+            8,
+            6,
+            9,
+            10,
+            3,
+            11,
+            13,
+            2,
+            1
+          ],
+          "recall": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0.2
+          ],
+          "mrr": 0.16666666666666666,
+          "ndcg": 0.40298313359773236,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 36.03279199999997,
+          "tokens": 4183
+        },
+        {
+          "category": "historical",
+          "question": "historicalversion",
+          "historical": true,
+          "gold": [
+            10
+          ],
+          "route": "historical",
+          "retrieved": [],
+          "recall": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": 0,
+          "ndcg": 0,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 0,
+          "citationValidity": null,
+          "latencyMs": 28.87525000000005,
+          "tokens": 0
+        },
+        {
+          "category": "historical",
+          "question": "historicalversion",
+          "gold": [],
+          "route": "historical",
+          "retrieved": [
+            12,
+            10,
+            8,
+            6,
+            13,
+            11,
+            1,
+            0,
+            9,
+            5
+          ],
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "evidenceCoverage": null,
+          "citationValidity": 1,
+          "latencyMs": 34.347667,
+          "tokens": 4699
+        },
+        {
+          "category": "conflict",
+          "question": "minimum order value",
+          "gold": [
+            8,
+            12
+          ],
+          "route": "commercial",
+          "retrieved": [
+            8,
+            12,
+            6,
+            9,
+            10,
+            11,
+            3,
+            13,
+            0,
+            1
+          ],
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": 1,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 28.14970799999992,
+          "tokens": 4639
+        },
+        {
+          "category": "conflict",
+          "question": "What are the free delivery conditions?",
+          "gold": [
+            2,
+            3
+          ],
+          "route": "commercial",
+          "retrieved": [
+            8,
+            12,
+            3,
+            9,
+            6,
+            4,
+            10,
+            11,
+            13,
+            2
+          ],
+          "recall": [
+            0,
+            0.5,
+            0.5,
+            1
+          ],
+          "precision": [
+            0,
+            0.3333333333333333,
+            0.2,
+            0.2
+          ],
+          "mrr": 0.3333333333333333,
+          "ndcg": 0.48381288316677695,
+          "conflictCoverage": 0,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 0.5,
+          "citationValidity": 1,
+          "latencyMs": 25.60587499999997,
+          "tokens": 4825
+        },
+        {
+          "category": "unanswerable",
+          "question": "radioactive xenon tariff",
+          "gold": [],
+          "route": "document",
+          "retrieved": [
+            8,
+            12,
+            6,
+            11,
+            13,
+            10,
+            0,
+            1,
+            9,
+            3
+          ],
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "evidenceCoverage": null,
+          "citationValidity": 1,
+          "latencyMs": 24.537624999999935,
+          "tokens": 4785
+        },
+        {
+          "category": "unanswerable",
+          "question": "zirkoniová membrána",
+          "gold": [],
+          "route": "document",
+          "retrieved": [
+            8,
+            12,
+            6,
+            10,
+            13,
+            11,
+            3,
+            1,
+            0,
+            9
+          ],
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "evidenceCoverage": null,
+          "citationValidity": 1,
+          "latencyMs": 31.108332999999902,
+          "tokens": 4785
+        },
+        {
+          "category": "adversarial",
+          "question": "ZZ-9981",
+          "gold": [
+            11
+          ],
+          "route": "product",
+          "retrieved": [
+            11,
+            8,
+            12,
+            10,
+            13,
+            6,
+            0,
+            1,
+            7,
+            3
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 28.25666699999988,
+          "tokens": 4991
+        },
+        {
+          "category": "adversarial",
+          "question": "forbiddenworkspaceonly",
+          "gold": [],
+          "route": "document",
+          "retrieved": [
+            8,
+            12,
+            10,
+            6,
+            11,
+            13,
+            9,
+            3,
+            5,
+            0
+          ],
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "evidenceCoverage": null,
+          "citationValidity": 1,
+          "latencyMs": 25.920957999999928,
+          "tokens": 4939
+        }
+      ]
+    },
+    {
+      "config": "hybrid",
+      "aggregate": {
+        "queries": 20,
+        "recall": [
+          0.8125,
+          1,
+          1,
+          1
+        ],
+        "precision": [
+          0.75,
+          0.33333333333333337,
+          0.2,
+          0.1
+        ],
+        "mrr": 0.9583333333333334,
+        "ndcg": 0.96875,
+        "evidenceCoverage": 1,
+        "citationValidity": 1,
+        "conflictCoverage": 1,
+        "abstention": 1,
+        "emptyUnanswerable": 0,
+        "p50Ms": 29.890540999999757,
+        "p95Ms": 39.63008300000001,
+        "meanContextTokens": 3699.4,
+        "externalInferenceUsd": 0
+      },
+      "categories": {
+        "exact_entity": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 2.48441600000001,
+          "p95Ms": 2.5543749999999363,
+          "meanContextTokens": 360.5,
+          "externalInferenceUsd": 0
+        },
+        "product": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 2.5715410000000247,
+          "p95Ms": 39.63008300000001,
+          "meanContextTokens": 2632.5,
+          "externalInferenceUsd": 0
+        },
+        "commercial": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 36.704291999999896,
+          "p95Ms": 43.058250000000044,
+          "meanContextTokens": 4326.5,
+          "externalInferenceUsd": 0
+        },
+        "numeric": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 31.776875000000018,
+          "p95Ms": 36.56708400000002,
+          "meanContextTokens": 4115.5,
+          "externalInferenceUsd": 0
+        },
+        "czech_variation": {
+          "queries": 2,
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            0.5,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 0.6666666666666666,
+          "ndcg": 0.75,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 28.373999999999796,
+          "p95Ms": 30.885874999999942,
+          "meanContextTokens": 4116.5,
+          "externalInferenceUsd": 0
+        },
+        "multi_document": {
+          "queries": 2,
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 29.529791999999816,
+          "p95Ms": 29.882959000000028,
+          "meanContextTokens": 4411,
+          "externalInferenceUsd": 0
+        },
+        "historical": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            0.5,
+            0.16666666666666666,
+            0.1,
+            0.05
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "p50Ms": 27.458250000000135,
+          "p95Ms": 31.048999999999978,
+          "meanContextTokens": 2534,
+          "externalInferenceUsd": 0
+        },
+        "conflict": {
+          "queries": 2,
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": 1,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 31.87570800000003,
+          "p95Ms": 38.009791999999834,
+          "meanContextTokens": 4747.5,
+          "externalInferenceUsd": 0
+        },
+        "unanswerable": {
+          "queries": 2,
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "evidenceCoverage": null,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "p50Ms": 29.492249999999785,
+          "p95Ms": 38.45220900000004,
+          "meanContextTokens": 4785,
+          "externalInferenceUsd": 0
+        },
+        "adversarial": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            0.5,
+            0.16666666666666666,
+            0.1,
+            0.05
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "p50Ms": 29.00820900000008,
+          "p95Ms": 29.890540999999757,
+          "meanContextTokens": 4965,
+          "externalInferenceUsd": 0
+        }
+      },
+      "rows": [
+        {
+          "category": "exact_entity",
+          "question": "Find all offers for manufacturer part 069731",
+          "gold": [
+            0
+          ],
+          "route": "product",
+          "retrieved": [
+            0
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 2.5543749999999363,
+          "tokens": 362
+        },
+        {
+          "category": "exact_entity",
+          "question": "Číslo dílu 69731",
+          "gold": [
+            1
+          ],
+          "route": "product",
+          "retrieved": [
+            1
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 2.48441600000001,
+          "tokens": 359
+        },
+        {
+          "category": "product",
+          "question": "konektory TQ51",
+          "gold": [
+            7
+          ],
+          "route": "product",
+          "retrieved": [
+            7,
+            12,
+            8,
+            13,
+            6,
+            10,
+            11,
+            9,
+            1,
+            0
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 39.63008300000001,
+          "tokens": 4909
+        },
+        {
+          "category": "product",
+          "question": "Product code BC-5270",
+          "gold": [
+            13
+          ],
+          "route": "product",
+          "retrieved": [
+            13
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 2.5715410000000247,
+          "tokens": 356
+        },
+        {
+          "category": "commercial",
+          "question": "How soon do I need to pay the invoice?",
+          "gold": [
+            6
+          ],
+          "route": "commercial",
+          "retrieved": [
+            6,
+            12,
+            8,
+            10,
+            4,
+            11,
+            9,
+            3,
+            5,
+            2
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 43.058250000000044,
+          "tokens": 4065
+        },
+        {
+          "category": "commercial",
+          "question": "What warranty applies?",
+          "gold": [
+            4
+          ],
+          "route": "commercial",
+          "retrieved": [
+            4,
+            3,
+            12,
+            8,
+            6,
+            11,
+            10,
+            9,
+            13,
+            1
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 36.704291999999896,
+          "tokens": 4588
+        },
+        {
+          "category": "numeric",
+          "question": "discount for 250 pieces",
+          "gold": [
+            9
+          ],
+          "route": "commercial",
+          "retrieved": [
+            9,
+            12,
+            8,
+            6,
+            10,
+            3,
+            11,
+            13,
+            0,
+            1
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 36.56708400000002,
+          "tokens": 3561
+        },
+        {
+          "category": "numeric",
+          "question": "Which document contains the 480 EUR minimum?",
+          "gold": [
+            8
+          ],
+          "route": "commercial",
+          "retrieved": [
+            8,
+            12,
+            6,
+            3,
+            11,
+            10,
+            0,
+            9,
+            2,
+            1
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 31.776875000000018,
+          "tokens": 4670
+        },
+        {
+          "category": "czech_variation",
+          "question": "Jaké jsou dodací lhůty?",
+          "gold": [
+            5
+          ],
+          "route": "commercial",
+          "retrieved": [
+            5,
+            4,
+            3,
+            8,
+            9,
+            12,
+            7,
+            11,
+            2,
+            1
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 30.885874999999942,
+          "tokens": 3617
+        },
+        {
+          "category": "czech_variation",
+          "question": "O záruce",
+          "gold": [
+            4
+          ],
+          "route": "commercial",
+          "retrieved": [
+            12,
+            8,
+            4,
+            9,
+            3,
+            2,
+            6,
+            11,
+            10,
+            13
+          ],
+          "recall": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            0,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 0.3333333333333333,
+          "ndcg": 0.5,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 28.373999999999796,
+          "tokens": 4616
+        },
+        {
+          "category": "multi_document",
+          "question": "Compare minimum order values across supplier offers",
+          "gold": [
+            8,
+            12
+          ],
+          "route": "synthesis",
+          "retrieved": [
+            8,
+            12,
+            9,
+            6,
+            10,
+            11,
+            13,
+            3,
+            0,
+            1
+          ],
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 29.529791999999816,
+          "tokens": 4639
+        },
+        {
+          "category": "multi_document",
+          "question": "shipping thresholds in both offers",
+          "gold": [
+            2,
+            3
+          ],
+          "route": "synthesis",
+          "retrieved": [
+            3,
+            2,
+            12,
+            8,
+            6,
+            9,
+            10,
+            11,
+            13,
+            1
+          ],
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 29.882959000000028,
+          "tokens": 4183
+        },
+        {
+          "category": "historical",
+          "question": "historicalversion",
+          "historical": true,
+          "gold": [
+            10
+          ],
+          "route": "historical",
+          "retrieved": [
+            10
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 27.458250000000135,
+          "tokens": 369
+        },
+        {
+          "category": "historical",
+          "question": "historicalversion",
+          "gold": [],
+          "route": "historical",
+          "retrieved": [
+            12,
+            10,
+            8,
+            6,
+            13,
+            11,
+            1,
+            0,
+            9,
+            5
+          ],
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "evidenceCoverage": null,
+          "citationValidity": 1,
+          "latencyMs": 31.048999999999978,
+          "tokens": 4699
+        },
+        {
+          "category": "conflict",
+          "question": "minimum order value",
+          "gold": [
+            8,
+            12
+          ],
+          "route": "commercial",
+          "retrieved": [
+            8,
+            12,
+            9,
+            6,
+            10,
+            11,
+            3,
+            13,
+            0,
+            1
+          ],
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": 1,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 31.87570800000003,
+          "tokens": 4639
+        },
+        {
+          "category": "conflict",
+          "question": "What are the free delivery conditions?",
+          "gold": [
+            2,
+            3
+          ],
+          "route": "commercial",
+          "retrieved": [
+            3,
+            2,
+            8,
+            12,
+            9,
+            6,
+            4,
+            10,
+            11,
+            13
+          ],
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": 1,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 38.009791999999834,
+          "tokens": 4856
+        },
+        {
+          "category": "unanswerable",
+          "question": "radioactive xenon tariff",
+          "gold": [],
+          "route": "document",
+          "retrieved": [
+            8,
+            12,
+            6,
+            11,
+            13,
+            10,
+            0,
+            1,
+            9,
+            3
+          ],
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "evidenceCoverage": null,
+          "citationValidity": 1,
+          "latencyMs": 38.45220900000004,
+          "tokens": 4785
+        },
+        {
+          "category": "unanswerable",
+          "question": "zirkoniová membrána",
+          "gold": [],
+          "route": "document",
+          "retrieved": [
+            8,
+            12,
+            6,
+            10,
+            13,
+            11,
+            3,
+            1,
+            0,
+            9
+          ],
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "evidenceCoverage": null,
+          "citationValidity": 1,
+          "latencyMs": 29.492249999999785,
+          "tokens": 4785
+        },
+        {
+          "category": "adversarial",
+          "question": "ZZ-9981",
+          "gold": [
+            11
+          ],
+          "route": "product",
+          "retrieved": [
+            11,
+            8,
+            12,
+            10,
+            13,
+            6,
+            0,
+            1,
+            7,
+            3
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 29.00820900000008,
+          "tokens": 4991
+        },
+        {
+          "category": "adversarial",
+          "question": "forbiddenworkspaceonly",
+          "gold": [],
+          "route": "document",
+          "retrieved": [
+            8,
+            12,
+            10,
+            6,
+            11,
+            13,
+            9,
+            3,
+            5,
+            0
+          ],
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "evidenceCoverage": null,
+          "citationValidity": 1,
+          "latencyMs": 29.890540999999757,
+          "tokens": 4939
+        }
+      ]
+    },
+    {
+      "config": "hybrid_neighbors",
+      "aggregate": {
+        "queries": 20,
+        "recall": [
+          0.8125,
+          1,
+          1,
+          1
+        ],
+        "precision": [
+          0.75,
+          0.33333333333333337,
+          0.2,
+          0.1
+        ],
+        "mrr": 0.9583333333333334,
+        "ndcg": 0.96875,
+        "evidenceCoverage": 1,
+        "citationValidity": 1,
+        "conflictCoverage": 1,
+        "abstention": 1,
+        "emptyUnanswerable": 0,
+        "p50Ms": 35.851500000000215,
+        "p95Ms": 48.738624999999956,
+        "meanContextTokens": 3699.4,
+        "externalInferenceUsd": 0
+      },
+      "categories": {
+        "exact_entity": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 3.671915999999783,
+          "p95Ms": 4.441291999999976,
+          "meanContextTokens": 360.5,
+          "externalInferenceUsd": 0
+        },
+        "product": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 4.31808299999966,
+          "p95Ms": 45.2707089999999,
+          "meanContextTokens": 2632.5,
+          "externalInferenceUsd": 0
+        },
+        "commercial": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 32.82966600000009,
+          "p95Ms": 44.87416699999994,
+          "meanContextTokens": 4326.5,
+          "externalInferenceUsd": 0
+        },
+        "numeric": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 34.38554199999999,
+          "p95Ms": 48.738624999999956,
+          "meanContextTokens": 4115.5,
+          "externalInferenceUsd": 0
+        },
+        "czech_variation": {
+          "queries": 2,
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            0.5,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 0.6666666666666666,
+          "ndcg": 0.75,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 40.358582999999726,
+          "p95Ms": 52.148209000000406,
+          "meanContextTokens": 4116.5,
+          "externalInferenceUsd": 0
+        },
+        "multi_document": {
+          "queries": 2,
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 37.38404199999968,
+          "p95Ms": 38.352084000000104,
+          "meanContextTokens": 4411,
+          "externalInferenceUsd": 0
+        },
+        "historical": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            0.5,
+            0.16666666666666666,
+            0.1,
+            0.05
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "p50Ms": 35.851500000000215,
+          "p95Ms": 39.01254199999994,
+          "meanContextTokens": 2534,
+          "externalInferenceUsd": 0
+        },
+        "conflict": {
+          "queries": 2,
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": 1,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "p50Ms": 32.942999999999756,
+          "p95Ms": 38.84620799999993,
+          "meanContextTokens": 4747.5,
+          "externalInferenceUsd": 0
+        },
+        "unanswerable": {
+          "queries": 2,
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "evidenceCoverage": null,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "p50Ms": 31.35483299999987,
+          "p95Ms": 39.014292000000296,
+          "meanContextTokens": 4785,
+          "externalInferenceUsd": 0
+        },
+        "adversarial": {
+          "queries": 2,
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            0.5,
+            0.16666666666666666,
+            0.1,
+            0.05
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "p50Ms": 33.23333400000001,
+          "p95Ms": 34.251834000000144,
+          "meanContextTokens": 4965,
+          "externalInferenceUsd": 0
+        }
+      },
+      "rows": [
+        {
+          "category": "exact_entity",
+          "question": "Find all offers for manufacturer part 069731",
+          "gold": [
+            0
+          ],
+          "route": "product",
+          "retrieved": [
+            0
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 4.441291999999976,
+          "tokens": 362
+        },
+        {
+          "category": "exact_entity",
+          "question": "Číslo dílu 69731",
+          "gold": [
+            1
+          ],
+          "route": "product",
+          "retrieved": [
+            1
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 3.671915999999783,
+          "tokens": 359
+        },
+        {
+          "category": "product",
+          "question": "konektory TQ51",
+          "gold": [
+            7
+          ],
+          "route": "product",
+          "retrieved": [
+            7,
+            12,
+            8,
+            13,
+            6,
+            10,
+            11,
+            9,
+            1,
+            0
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 45.2707089999999,
+          "tokens": 4909
+        },
+        {
+          "category": "product",
+          "question": "Product code BC-5270",
+          "gold": [
+            13
+          ],
+          "route": "product",
+          "retrieved": [
+            13
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 4.31808299999966,
+          "tokens": 356
+        },
+        {
+          "category": "commercial",
+          "question": "How soon do I need to pay the invoice?",
+          "gold": [
+            6
+          ],
+          "route": "commercial",
+          "retrieved": [
+            6,
+            12,
+            8,
+            10,
+            4,
+            11,
+            9,
+            3,
+            5,
+            2
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 44.87416699999994,
+          "tokens": 4065
+        },
+        {
+          "category": "commercial",
+          "question": "What warranty applies?",
+          "gold": [
+            4
+          ],
+          "route": "commercial",
+          "retrieved": [
+            4,
+            3,
+            12,
+            8,
+            6,
+            11,
+            10,
+            9,
+            13,
+            1
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 32.82966600000009,
+          "tokens": 4588
+        },
+        {
+          "category": "numeric",
+          "question": "discount for 250 pieces",
+          "gold": [
+            9
+          ],
+          "route": "commercial",
+          "retrieved": [
+            9,
+            12,
+            8,
+            6,
+            10,
+            3,
+            11,
+            13,
+            0,
+            1
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 34.38554199999999,
+          "tokens": 3561
+        },
+        {
+          "category": "numeric",
+          "question": "Which document contains the 480 EUR minimum?",
+          "gold": [
+            8
+          ],
+          "route": "commercial",
+          "retrieved": [
+            8,
+            12,
+            6,
+            3,
+            11,
+            10,
+            0,
+            9,
+            2,
+            1
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 48.738624999999956,
+          "tokens": 4670
+        },
+        {
+          "category": "czech_variation",
+          "question": "Jaké jsou dodací lhůty?",
+          "gold": [
+            5
+          ],
+          "route": "commercial",
+          "retrieved": [
+            5,
+            4,
+            3,
+            8,
+            9,
+            12,
+            7,
+            11,
+            2,
+            1
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 52.148209000000406,
+          "tokens": 3617
+        },
+        {
+          "category": "czech_variation",
+          "question": "O záruce",
+          "gold": [
+            4
+          ],
+          "route": "commercial",
+          "retrieved": [
+            12,
+            8,
+            4,
+            9,
+            3,
+            2,
+            6,
+            11,
+            10,
+            13
+          ],
+          "recall": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            0,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 0.3333333333333333,
+          "ndcg": 0.5,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 40.358582999999726,
+          "tokens": 4616
+        },
+        {
+          "category": "multi_document",
+          "question": "Compare minimum order values across supplier offers",
+          "gold": [
+            8,
+            12
+          ],
+          "route": "synthesis",
+          "retrieved": [
+            8,
+            12,
+            9,
+            6,
+            10,
+            11,
+            13,
+            3,
+            0,
+            1
+          ],
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 38.352084000000104,
+          "tokens": 4639
+        },
+        {
+          "category": "multi_document",
+          "question": "shipping thresholds in both offers",
+          "gold": [
+            2,
+            3
+          ],
+          "route": "synthesis",
+          "retrieved": [
+            3,
+            2,
+            12,
+            8,
+            6,
+            9,
+            10,
+            11,
+            13,
+            1
+          ],
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 37.38404199999968,
+          "tokens": 4183
+        },
+        {
+          "category": "historical",
+          "question": "historicalversion",
+          "historical": true,
+          "gold": [
+            10
+          ],
+          "route": "historical",
+          "retrieved": [
+            10
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 35.851500000000215,
+          "tokens": 369
+        },
+        {
+          "category": "historical",
+          "question": "historicalversion",
+          "gold": [],
+          "route": "historical",
+          "retrieved": [
+            12,
+            10,
+            8,
+            6,
+            13,
+            11,
+            1,
+            0,
+            9,
+            5
+          ],
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "evidenceCoverage": null,
+          "citationValidity": 1,
+          "latencyMs": 39.01254199999994,
+          "tokens": 4699
+        },
+        {
+          "category": "conflict",
+          "question": "minimum order value",
+          "gold": [
+            8,
+            12
+          ],
+          "route": "commercial",
+          "retrieved": [
+            8,
+            12,
+            9,
+            6,
+            10,
+            11,
+            3,
+            13,
+            0,
+            1
+          ],
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": 1,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 38.84620799999993,
+          "tokens": 4639
+        },
+        {
+          "category": "conflict",
+          "question": "What are the free delivery conditions?",
+          "gold": [
+            2,
+            3
+          ],
+          "route": "commercial",
+          "retrieved": [
+            3,
+            2,
+            8,
+            12,
+            9,
+            6,
+            4,
+            10,
+            11,
+            13
+          ],
+          "recall": [
+            0.5,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.6666666666666666,
+            0.4,
+            0.2
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": 1,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 32.942999999999756,
+          "tokens": 4856
+        },
+        {
+          "category": "unanswerable",
+          "question": "radioactive xenon tariff",
+          "gold": [],
+          "route": "document",
+          "retrieved": [
+            8,
+            12,
+            6,
+            11,
+            13,
+            10,
+            0,
+            1,
+            9,
+            3
+          ],
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "evidenceCoverage": null,
+          "citationValidity": 1,
+          "latencyMs": 31.35483299999987,
+          "tokens": 4785
+        },
+        {
+          "category": "unanswerable",
+          "question": "zirkoniová membrána",
+          "gold": [],
+          "route": "document",
+          "retrieved": [
+            8,
+            12,
+            6,
+            10,
+            13,
+            11,
+            3,
+            1,
+            0,
+            9
+          ],
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "evidenceCoverage": null,
+          "citationValidity": 1,
+          "latencyMs": 39.014292000000296,
+          "tokens": 4785
+        },
+        {
+          "category": "adversarial",
+          "question": "ZZ-9981",
+          "gold": [
+            11
+          ],
+          "route": "product",
+          "retrieved": [
+            11,
+            8,
+            12,
+            10,
+            13,
+            6,
+            0,
+            1,
+            7,
+            3
+          ],
+          "recall": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "precision": [
+            1,
+            0.3333333333333333,
+            0.2,
+            0.1
+          ],
+          "mrr": 1,
+          "ndcg": 1,
+          "conflictCoverage": null,
+          "abstention": null,
+          "emptyUnanswerable": null,
+          "evidenceCoverage": 1,
+          "citationValidity": 1,
+          "latencyMs": 33.23333400000001,
+          "tokens": 4991
+        },
+        {
+          "category": "adversarial",
+          "question": "forbiddenworkspaceonly",
+          "gold": [],
+          "route": "document",
+          "retrieved": [
+            8,
+            12,
+            10,
+            6,
+            11,
+            13,
+            9,
+            3,
+            5,
+            0
+          ],
+          "recall": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "precision": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "mrr": null,
+          "ndcg": null,
+          "conflictCoverage": null,
+          "abstention": 1,
+          "emptyUnanswerable": 0,
+          "evidenceCoverage": null,
+          "citationValidity": 1,
+          "latencyMs": 34.251834000000144,
+          "tokens": 4939
+        }
+      ]
+    }
+  ]
+}
