@@ -27,10 +27,25 @@ export interface Query {
   category: string;
   embedding?: number[] | null;
   modelKey?: string | null;
+  requireCurrentSource?: boolean;
 }
+
+/** A catalog row can outlive its source for audit and historical comparisons. */
+export const currentProductSource = sql`exists (
+  select 1 from documents d join document_versions v on v.document_id=d.id and v.workspace_id=d.workspace_id
+  join extracted_offers o on o.run_id=v.current_run_id and o.workspace_id=d.workspace_id
+    and o.document_version_id=v.id and o.supplier_id=d.supplier_id and o.project_id=d.project_id
+  join extracted_line_items i on i.offer_id=o.id and i.workspace_id=d.workspace_id
+  where d.workspace_id=${sp.workspaceId} and d.supplier_id=${sp.supplierId} and d.deleted_at is null
+    and d.id::text=${sp.source}->>'documentId' and v.id::text=${sp.source}->>'versionId'
+    and v.current_run_id::text=${sp.source}->>'runId' and i.source_row_id=${sp.source}->>'sourceRowId'
+    and not exists(select 1 from document_versions newer
+      where newer.workspace_id=d.workspace_id and newer.document_id=d.id and newer.version>v.version)
+)`;
 
 const scope = (q: Query) => and(
   eq(sp.workspaceId, q.workspaceId),
+  q.requireCurrentSource ? currentProductSource : undefined,
   sql`${sp.supplierId} <> ${q.supplierId}`,
   q.supplierProductId ? sql`${sp.id} <> ${q.supplierProductId}` : undefined,
   q.category === "other" ? undefined : sql`${sp.category} in (${q.category}, 'other')`,

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { termReview, type TermEvent } from "../../lib/commercial/review.ts";
 import { checkTermValue, type StoredTerm, type TermProposal } from "../../lib/commercial/terms.ts";
@@ -46,12 +46,18 @@ export async function storeRunArtifacts(tx: Tx, ids: RunIds, rep: DocumentRepres
 }
 
 /** Terms of the given runs with their review state. Caller passes current runs of visible documents only. */
-export async function loadTerms(db: Reader, workspaceId: string, runs: { runId: string; documentVersionId: string; documentId: string; supplierId: string }[]): Promise<StoredTerm[]> {
-  if (!runs.length) return [];
-  const rows = await db.select().from(terms).where(and(eq(terms.workspaceId, workspaceId), inArray(terms.runId, runs.map((r) => r.runId))));
+export async function loadTerms(db: Reader, workspaceId: string, runs: { runId: string; documentVersionId: string; documentId: string; supplierId: string }[], termIds?: string[]): Promise<StoredTerm[]> {
+  if (!runs.length || termIds?.length === 0) return [];
+  const rows = await db.select().from(terms).where(and(eq(terms.workspaceId, workspaceId), inArray(terms.runId, runs.map((r) => r.runId)), termIds ? inArray(terms.id, termIds) : undefined));
   if (!rows.length) return [];
   const history = await db.select().from(events)
-    .where(and(eq(events.workspaceId, workspaceId), inArray(events.documentVersionId, [...new Set(rows.map((r) => r.documentVersionId))])));
+    .where(and(eq(events.workspaceId, workspaceId),
+      inArray(events.documentVersionId, [...new Set(rows.map((r) => r.documentVersionId))]),
+      inArray(events.termKey, [...new Set(rows.map((r) => r.key))]),
+      sql`${events.sequence} = (select latest.sequence from commercial_term_events latest
+        where latest.workspace_id=${events.workspaceId} and latest.document_version_id=${events.documentVersionId}
+          and latest.term_key=${events.termKey} order by latest.sequence desc limit 1)`,
+    ));
   return rows.map((row) => {
     const run = runs.find((r) => r.runId === row.runId)!;
     const review = termReview(row.basis, history.filter((e) => e.documentVersionId === row.documentVersionId && e.termKey === row.key) as TermEvent[]);

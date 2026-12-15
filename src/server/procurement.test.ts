@@ -136,6 +136,32 @@ test("a request compares reviewed offers, is idempotent, reproducible and never 
   await assert.rejects(tool("getProcurementRequest", { requestId: id, workspaceId: A }), { status: 400 }, "extra arguments are refused");
   await assert.rejects(tool("constructor", {}), { status: 400 });
 
+  const { runCopilotTool } = await import("./retrieval/registry.ts");
+  const { understandQuery } = await import("./retrieval/query.ts");
+  const session = { workspaceId: A, userId: "buyer" };
+  const plan = understandQuery("Which supplier is cheapest for 500 units?");
+  const calculated = await runCopilotTool(session, plan.steps[0], {
+    comparisonId: second.id, quantityOverrides: [{ requestLineId: "l1", quantity: "500" }],
+    scenarios: [{ id: "updated", label: "500 units", maxSuppliers: null, onlySupplierIds: null, excludeSupplierIds: [] }],
+  });
+  assert.equal(calculated.ok, true);
+  assert.equal((calculated as { data: { allocation: { quantity: string }[] }[] }).data[0].allocation[0].quantity, "500");
+  const statement = await runCopilotTool(session, "verifyCitation", {
+    projectId, citation: { source: { kind: "comparison", id: second.id, requestLineId: "l1" } },
+  });
+  assert.equal(statement.ok, true);
+  assert.equal((statement as { data: { valid: boolean } }).data.valid, true);
+  assert.equal((await runCopilotTool(session, "listComparisonHistory", { requestId: id })).ok, true);
+  const code = catalog.products[0].mpn!;
+  const lookup = (workspaceId: string) => runCopilotTool({ ...session, workspaceId }, "lookupProduct", { projectId, identifier: code });
+  const result = await lookup(A);
+  assert.equal(result.ok, true);
+  assert.equal((result as { data: unknown[] }).data.length, 2);
+  assert.deepEqual((await lookup(B) as { data: unknown }).data, []);
+  const oezDocument = catalog.offers.find((offer) => offer.supplierId === oez.supplierId)!;
+  await records.deleteDocument(A, oezDocument.documentId);
+  assert.equal((await lookup(A) as { data: unknown[] }).data.length, 1, "stale catalog provenance is excluded");
+
   // --- workspace isolation: B sees nothing of A and cannot reference A's data ---
   assert.equal(await procurementCatalog(B, projectId), null);
   assert.equal(await requests.getRequest(B, id), null);
