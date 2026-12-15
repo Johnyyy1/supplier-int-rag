@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Fact } from "../../lib/copilot/types.ts";
 import { checkText, ModelAnswer, verifyAnswer, type Resolution } from "./verify.ts";
-import { resolveOrdinal } from "./agent.ts";
+import { answerIssues, resolveOrdinal } from "./agent.ts";
 
 const fact = (id: string, value: string, extra: Partial<Fact> = {}): Fact => ({
   id, kind: "money", label: id, value, display: `${value} CZK`, currency: "CZK", authority: "authoritative", tool: "calculateScenarios", operationId: "op", scope: {}, ...extra,
@@ -91,4 +91,10 @@ test("an array sent as a JSON string is parsed, then validated like any other an
   assert.deepEqual(ModelAnswer.parse(base).claims, [], "omitted lists still default to empty");
   assert.equal(ModelAnswer.safeParse({ ...base, claims: '[{"text": "broken"}], {' }).success, false, "malformed JSON is rejected, not guessed");
   assert.equal(ModelAnswer.safeParse({ ...base, claims: '[{"text":"x","type":"invented"}]' }).success, false, "parsed content is still validated");
+});
+
+test("invalid answers are reported to the model as one clear issue per field", () => {
+  const parsed = ModelAnswer.safeParse({ status: "answered", language: "cs", summary: "Ok.", claims: '[{"text": "broken"}], {' });
+  assert.equal(parsed.success, false);
+  assert.deepEqual(answerIssues(parsed.error!.issues), ["claims: Invalid input: expected array, received string. Send a JSON array of objects, not a string"]);
 });

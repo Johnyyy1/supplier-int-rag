@@ -140,6 +140,17 @@ export function resolveOrdinal(question: string, previous: Memory | null | undef
 
 // --- helpers -----------------------------------------------------------------------
 
+/** One actionable issue per field: zod also reports follow-on checks (e.g. a length limit on a string that should have been an array). */
+export function answerIssues(issues: { path: PropertyKey[]; message: string; code?: string }[]) {
+  const first = new Map<string, string>();
+  for (const issue of issues) {
+    const path = issue.path.map(String).join(".") || "answer";
+    if (first.has(path)) continue;
+    first.set(path, /expected array, received string/.test(issue.message) ? `${issue.message}. Send a JSON array of objects, not a string` : issue.message);
+  }
+  return [...first].slice(0, 5).map(([path, message]) => `${path}: ${message}`);
+}
+
 const TEXT = {
   cs: {
     limit: "Dotaz překročil nastavené limity (kroky, nástroje, tokeny, náklady nebo čas), proto jsem odpověď nedokončil. Zkuste otázku zúžit.",
@@ -310,7 +321,7 @@ export async function runCopilot(input: RunInput): Promise<RunOutput> {
         if (parsed.success) final = parsed.data;
         else {
           invalidAnswers++;
-          messages.push({ role: "tool", callId: answerCall.id, name: answerCall.name, content: JSON.stringify({ error: "invalid_answer", issues: parsed.error.issues.slice(0, 5).map((i) => `${i.path.join(".")}: ${i.message}`) }) });
+          messages.push({ role: "tool", callId: answerCall.id, name: answerCall.name, content: JSON.stringify({ error: "invalid_answer", issues: answerIssues(parsed.error.issues) }) });
           if (invalidAnswers >= 2) break;
         }
       }
