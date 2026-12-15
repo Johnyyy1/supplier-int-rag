@@ -99,6 +99,11 @@ try {
     assert.match(await current.innerText(), /^Který dodavatel má nejnižší ověřenou celkovou cenu\?/);
     await answers().nth(3).waitFor(); // four answered turns (the cancelled one was never sent)
     await shot("06-history");
+    await page.getByRole("link", { name: "Nová" }).click();
+    await page.waitForURL((url) => url.searchParams.get("c") && url.href !== conversationUrl);
+    await page.getByRole("heading", { level: 1, name: "Nová konverzace" }).waitFor();
+    await page.goBack();
+    await page.waitForURL(conversationUrl);
   });
 
   await step("every button has an accessible name", async () => {

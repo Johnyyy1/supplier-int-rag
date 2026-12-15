@@ -36,7 +36,11 @@ export function CopilotView() {
   const creating = useRef<string | null>(null);
   const contextKey = id ? null : params.toString();
   useEffect(() => {
-    if (contextKey === null || creating.current === contextKey) return;
+    if (contextKey === null) {
+      creating.current = null; // a conversation is open; the next "Nová" must create again
+      return;
+    }
+    if (creating.current === contextKey) return;
     creating.current = contextKey;
     const search = new URLSearchParams(contextKey);
     const body = Object.fromEntries(Object.entries(CONTEXT).flatMap(([key, field]) => (search.get(key) ? [[field, search.get(key)]] : [])));
