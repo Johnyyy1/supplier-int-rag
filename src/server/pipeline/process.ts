@@ -102,7 +102,7 @@ export async function processDocument(input: {
   const deterministic = terms.length;
   // The model only sees clauses the rules kept as unstructured text.
   const open = new Set(terms.filter((t) => t.flags.includes("not_structured") || t.flags.includes("ambiguous_number")).map((t) => t.source.rowIds.join("+")));
-  const sent = segs.filter((seg) => open.has(seg.rowIds.join("+")));
+  const sent = segs.filter((seg) => open.has(seg.rowIds.join("+"))).slice(0, 60);
   let model: ModelTermsResult | null = null;
   if (input.termsProvider && sent.length) {
     model = await modelTerms(input.termsProvider, sent, { signal, traceId, calls });

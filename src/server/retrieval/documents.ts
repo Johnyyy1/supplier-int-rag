@@ -167,16 +167,16 @@ export async function searchChunks(db: Db, q: Search) {
 }
 
 const keywords: [RegExp, TermType[]][] = [
-  [/doprav|shipping|delivery|freight|postovn/, ["delivery_fee", "free_delivery_threshold"]],
+  [/doprav|shipping|delivery(?! (?:date|time))|freight|postovn/, ["delivery_fee", "free_delivery_threshold"]],
   [/minimum|minimal|moq/, ["minimum_order_quantity", "minimum_order_value"]],
   [/balen|multiples|packaging/, ["packaging_requirement"]],
   [/manipul|handling|balne/, ["handling_fee"]],
   [/poplat|order fee/, ["order_fee"]],
   [/slev|discount|rabat/, ["quantity_discount", "volume_discount"]],
-  [/dph|vat/, ["vat_treatment"]],
+  [/dph|\bvat\b/, ["vat_treatment"]],
   [/splat|payment|platb/, ["payment_terms"]],
   [/skonto|early payment/, ["early_payment_discount"]],
-  [/dodan|dodaci|lead time|delivery date/, ["lead_time", "delivery_date"]],
+  [/dodan|dodaci|lead time|delivery (?:date|time)/, ["lead_time", "delivery_date"]],
   [/sklad|stock|availab|dostup/, ["availability", "stock_limitation"]],
   [/platnost|valid|expir/, ["offer_validity"]],
   [/region|uzemi|geograph/, ["geographic_restriction"]],
@@ -188,8 +188,9 @@ export async function retrieveEvidence(db: Db, q: Search) {
     ? [q.termType]
     : [...new Set(keywords.filter(([re]) => re.test(fold(q.question))).flatMap(([, t]) => t))];
   const passages = await searchChunks(db, q);
+  if (!types.length && !passages.length) return { approved: [], unreviewed: [], conflicts: [], passages, missing: types };
   const rows = await db.execute<Pick<Passage, "runId" | "documentId" | "documentVersionId" | "supplierId"> & { id: string }>(
-    sql`select distinct t.id,c.run_id "runId",c.document_id "documentId",c.document_version_id "documentVersionId",c.supplier_id "supplierId" from ${visible(q)} cross join lateral (${matchingTerms(q, types)}) t ${types.length ? sql.empty() : passages.length ? sql`where c.id in ${passages.map((p) => p.id)}` : sql`where false`}`,
+    sql`select distinct t.id,c.run_id "runId",c.document_id "documentId",c.document_version_id "documentVersionId",c.supplier_id "supplierId" from ${visible(q)} cross join lateral (${matchingTerms(q, types)}) t ${types.length ? sql.empty() : sql`where c.id in ${passages.map((p) => p.id)}`}`,
   );
   const ids = new Set(rows.map((r) => r.id));
   const terms = (await loadTerms(db, q.workspaceId, [...new Map(rows.map((r) => [r.runId, r])).values()])).filter((t) =>
