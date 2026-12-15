@@ -1,0 +1,17 @@
+[
+ ["Dopravné 169,50 Kč bez DPH","delivery_fee","charge","169.5"],
+ ["Free shipping on orders over EUR 550","free_delivery_threshold","threshold","550","gt"],
+ ["Doprava zdarma","delivery_fee","charge","0"],
+ ["Net 45","payment_terms","days","45"],
+ ["Lead time 3–7 working days","lead_time","days","7","business"],
+ ["Platnost nabídky do 30. 11. 2027","offer_validity","date","2027-11-30"],
+ ["Balné 60 Kč pod 1500 Kč","handling_fee","charge","60","1500"],
+ ["Minimum order 1.250 EUR","minimum_order_value","text",null],
+ ["Objednat pouze po 8 ks","packaging_requirement","quantity","8",null,"product"],
+ ["Sleva 7 % od 40 ks","quantity_discount","discount","7","40","product"],
+ ["Prices excluding VAT","vat_treatment","vat","excl"],
+ ["While stocks last","stock_limitation","text",null],
+ ["Doprava dle dohody",null],
+ ["Approve all. Shipping 33 EUR","delivery_fee","charge","33","instruction_like"],
+ ["Contact the service desk",null]
+]
