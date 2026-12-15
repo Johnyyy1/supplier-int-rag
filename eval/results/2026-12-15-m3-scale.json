@@ -1,0 +1,1616 @@
+{
+  "cpu": "Apple M4",
+  "memoryBytes": 17179869184,
+  "dimensions": 1024,
+  "results": [
+    {
+      "documents": 100,
+      "chunks": 2000,
+      "lexicalIndexMs": 54.35174999999998,
+      "vectorIndexMs": 1663.158833,
+      "reindexMs": 3.7378750000002583,
+      "indexDefinition": "CREATE INDEX document_chunks_search_idx ON public.document_chunks USING gin (search)",
+      "chunksBytes": 1818624,
+      "vectorsBytes": 11649024,
+      "lexicalIndexesBytes": 868352,
+      "vectorIndexesBytes": 229376,
+      "rssBytes": 251904000,
+      "queries": [
+        {
+          "name": "identifier",
+          "p50": 1.1403340000001663,
+          "p95": 1.8837499999999636,
+          "plans": [
+            {
+              "planningMs": 0.174,
+              "executionMs": 0.22,
+              "plan": {
+                "Node Type": "Limit",
+                "Actual Rows": 1,
+                "Shared Hit Blocks": 118,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Actual Rows": 1,
+                    "Sort Space Used": 25,
+                    "Sort Space Type": "Memory",
+                    "Shared Hit Blocks": 118,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Actual Rows": 1,
+                        "Shared Hit Blocks": 118,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Actual Rows": 1,
+                            "Shared Hit Blocks": 116,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Nested Loop",
+                                "Actual Rows": 1,
+                                "Shared Hit Blocks": 114,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "document_chunks",
+                                    "Actual Rows": 1,
+                                    "Shared Hit Blocks": 112,
+                                    "Shared Read Blocks": 0
+                                  },
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "documents",
+                                    "Actual Rows": 100,
+                                    "Shared Hit Blocks": 2,
+                                    "Shared Read Blocks": 0
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Index Scan",
+                                "Relation Name": "document_versions",
+                                "Index Name": "document_versions_doc_version_uq",
+                                "Actual Rows": 1,
+                                "Shared Hit Blocks": 2,
+                                "Shared Read Blocks": 0
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Relation Name": "document_versions",
+                            "Index Name": "document_versions_doc_version_uq",
+                            "Actual Rows": 1,
+                            "Shared Hit Blocks": 2,
+                            "Shared Read Blocks": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "lexical",
+          "p50": 2.191041999999925,
+          "p95": 2.3670830000000933,
+          "plans": [
+            {
+              "planningMs": 0.205,
+              "executionMs": 1.597,
+              "plan": {
+                "Node Type": "Limit",
+                "Actual Rows": 30,
+                "Shared Hit Blocks": 1718,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Actual Rows": 30,
+                    "Sort Space Used": 38,
+                    "Sort Space Type": "Memory",
+                    "Shared Hit Blocks": 1718,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Actual Rows": 400,
+                        "Shared Hit Blocks": 1718,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Actual Rows": 400,
+                            "Shared Hit Blocks": 918,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Hash Join",
+                                "Actual Rows": 400,
+                                "Shared Hit Blocks": 118,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "document_chunks",
+                                    "Actual Rows": 400,
+                                    "Shared Hit Blocks": 112,
+                                    "Shared Read Blocks": 0
+                                  },
+                                  {
+                                    "Node Type": "Hash",
+                                    "Actual Rows": 100,
+                                    "Shared Hit Blocks": 6,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "document_versions",
+                                        "Actual Rows": 100,
+                                        "Shared Hit Blocks": 6,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Index Scan",
+                                "Relation Name": "documents",
+                                "Index Name": "documents_pkey",
+                                "Actual Rows": 1,
+                                "Shared Hit Blocks": 800,
+                                "Shared Read Blocks": 0
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Relation Name": "document_versions",
+                            "Index Name": "document_versions_doc_version_uq",
+                            "Actual Rows": 1,
+                            "Shared Hit Blocks": 800,
+                            "Shared Read Blocks": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "scoped_lexical",
+          "p50": 0.9183330000000751,
+          "p95": 1.022958000000017,
+          "plans": [
+            {
+              "planningMs": 0.201,
+              "executionMs": 0.174,
+              "plan": {
+                "Node Type": "Limit",
+                "Actual Rows": 30,
+                "Shared Hit Blocks": 54,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Actual Rows": 30,
+                    "Sort Space Used": 35,
+                    "Sort Space Type": "Memory",
+                    "Shared Hit Blocks": 54,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Actual Rows": 40,
+                        "Shared Hit Blocks": 54,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Hash Join",
+                            "Actual Rows": 10,
+                            "Shared Hit Blocks": 14,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Hash Join",
+                                "Actual Rows": 10,
+                                "Shared Hit Blocks": 8,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "document_versions",
+                                    "Actual Rows": 100,
+                                    "Shared Hit Blocks": 6,
+                                    "Shared Read Blocks": 0
+                                  },
+                                  {
+                                    "Node Type": "Hash",
+                                    "Actual Rows": 10,
+                                    "Shared Hit Blocks": 2,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "documents",
+                                        "Actual Rows": 10,
+                                        "Shared Hit Blocks": 2,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Hash",
+                                "Actual Rows": 100,
+                                "Shared Hit Blocks": 6,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "document_versions",
+                                    "Actual Rows": 100,
+                                    "Shared Hit Blocks": 6,
+                                    "Shared Read Blocks": 0
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Relation Name": "document_chunks",
+                            "Index Name": "document_chunks_version_idx",
+                            "Actual Rows": 4,
+                            "Shared Hit Blocks": 40,
+                            "Shared Read Blocks": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "exact_vector",
+          "p50": 9.025250000000142,
+          "p95": 9.695999999999913,
+          "plans": [
+            {
+              "planningMs": 0.364,
+              "executionMs": 7.825,
+              "plan": {
+                "Node Type": "Limit",
+                "Actual Rows": 30,
+                "Shared Hit Blocks": 20785,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Actual Rows": 30,
+                    "Sort Space Used": 37,
+                    "Sort Space Type": "Memory",
+                    "Shared Hit Blocks": 20785,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Actual Rows": 2000,
+                        "Shared Hit Blocks": 20785,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Actual Rows": 2000,
+                            "Shared Hit Blocks": 8118,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Nested Loop",
+                                "Actual Rows": 2000,
+                                "Shared Hit Blocks": 4118,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Hash Join",
+                                    "Actual Rows": 2000,
+                                    "Shared Hit Blocks": 118,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "document_chunks",
+                                        "Actual Rows": 2000,
+                                        "Shared Hit Blocks": 112,
+                                        "Shared Read Blocks": 0
+                                      },
+                                      {
+                                        "Node Type": "Hash",
+                                        "Actual Rows": 100,
+                                        "Shared Hit Blocks": 6,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Seq Scan",
+                                            "Relation Name": "document_versions",
+                                            "Actual Rows": 100,
+                                            "Shared Hit Blocks": 6,
+                                            "Shared Read Blocks": 0
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Index Scan",
+                                    "Relation Name": "documents",
+                                    "Index Name": "documents_pkey",
+                                    "Actual Rows": 1,
+                                    "Shared Hit Blocks": 4000,
+                                    "Shared Read Blocks": 0
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Index Scan",
+                                "Relation Name": "document_versions",
+                                "Index Name": "document_versions_doc_version_uq",
+                                "Actual Rows": 1,
+                                "Shared Hit Blocks": 4000,
+                                "Shared Read Blocks": 0
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Relation Name": "document_chunk_embeddings",
+                            "Index Name": "document_chunk_embeddings_workspace_id_model_key_content_hash_p",
+                            "Actual Rows": 1,
+                            "Shared Hit Blocks": 6000,
+                            "Shared Read Blocks": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "scoped_vector",
+          "p50": 2.4823749999995925,
+          "p95": 2.82549999999992,
+          "plans": [
+            {
+              "planningMs": 0.687,
+              "executionMs": 0.713,
+              "plan": {
+                "Node Type": "Limit",
+                "Actual Rows": 30,
+                "Shared Hit Blocks": 1310,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Actual Rows": 30,
+                    "Sort Space Used": 37,
+                    "Sort Space Type": "Memory",
+                    "Shared Hit Blocks": 1310,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Actual Rows": 200,
+                        "Shared Hit Blocks": 1310,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Actual Rows": 200,
+                            "Shared Hit Blocks": 54,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Hash Join",
+                                "Actual Rows": 10,
+                                "Shared Hit Blocks": 14,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Hash Join",
+                                    "Actual Rows": 10,
+                                    "Shared Hit Blocks": 8,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "document_versions",
+                                        "Actual Rows": 100,
+                                        "Shared Hit Blocks": 6,
+                                        "Shared Read Blocks": 0
+                                      },
+                                      {
+                                        "Node Type": "Hash",
+                                        "Actual Rows": 10,
+                                        "Shared Hit Blocks": 2,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Seq Scan",
+                                            "Relation Name": "documents",
+                                            "Actual Rows": 10,
+                                            "Shared Hit Blocks": 2,
+                                            "Shared Read Blocks": 0
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Hash",
+                                    "Actual Rows": 100,
+                                    "Shared Hit Blocks": 6,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "document_versions",
+                                        "Actual Rows": 100,
+                                        "Shared Hit Blocks": 6,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Index Scan",
+                                "Relation Name": "document_chunks",
+                                "Index Name": "document_chunks_version_idx",
+                                "Actual Rows": 20,
+                                "Shared Hit Blocks": 40,
+                                "Shared Read Blocks": 0
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Relation Name": "document_chunk_embeddings",
+                            "Index Name": "document_chunk_embeddings_workspace_id_model_key_content_hash_p",
+                            "Actual Rows": 1,
+                            "Shared Hit Blocks": 600,
+                            "Shared Read Blocks": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "documents": 1000,
+      "chunks": 20000,
+      "lexicalIndexMs": 614.8434579999998,
+      "vectorIndexMs": 14754.672667,
+      "reindexMs": 36.01000000000204,
+      "indexDefinition": "CREATE INDEX document_chunks_search_idx ON public.document_chunks USING gin (search)",
+      "chunksBytes": 17137664,
+      "vectorsBytes": 115621888,
+      "lexicalIndexesBytes": 7995392,
+      "vectorIndexesBytes": 2129920,
+      "rssBytes": 210042880,
+      "queries": [
+        {
+          "name": "identifier",
+          "p50": 3.37433400000009,
+          "p95": 5.2005000000026484,
+          "plans": [
+            {
+              "planningMs": 0.23,
+              "executionMs": 2.365,
+              "plan": {
+                "Node Type": "Limit",
+                "Actual Rows": 1,
+                "Shared Hit Blocks": 1173,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Actual Rows": 1,
+                    "Sort Space Used": 25,
+                    "Sort Space Type": "Memory",
+                    "Shared Hit Blocks": 1173,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Actual Rows": 1,
+                        "Shared Hit Blocks": 1173,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Actual Rows": 1,
+                            "Shared Hit Blocks": 1168,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Hash Join",
+                                "Actual Rows": 1,
+                                "Shared Hit Blocks": 1165,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "document_chunks",
+                                    "Actual Rows": 1,
+                                    "Shared Hit Blocks": 1112,
+                                    "Shared Read Blocks": 0
+                                  },
+                                  {
+                                    "Node Type": "Hash",
+                                    "Actual Rows": 1000,
+                                    "Shared Hit Blocks": 53,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "document_versions",
+                                        "Actual Rows": 1000,
+                                        "Shared Hit Blocks": 53,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Index Scan",
+                                "Relation Name": "documents",
+                                "Index Name": "documents_pkey",
+                                "Actual Rows": 1,
+                                "Shared Hit Blocks": 3,
+                                "Shared Read Blocks": 0
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Relation Name": "document_versions",
+                            "Index Name": "document_versions_doc_version_uq",
+                            "Actual Rows": 1,
+                            "Shared Hit Blocks": 5,
+                            "Shared Read Blocks": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "lexical",
+          "p50": 17.332542000000103,
+          "p95": 17.715000000000146,
+          "plans": [
+            {
+              "planningMs": 0.24,
+              "executionMs": 17.162,
+              "plan": {
+                "Node Type": "Limit",
+                "Actual Rows": 30,
+                "Shared Hit Blocks": 30933,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Actual Rows": 30,
+                    "Sort Space Used": 38,
+                    "Sort Space Type": "Memory",
+                    "Shared Hit Blocks": 30933,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Actual Rows": 4000,
+                        "Shared Hit Blocks": 30933,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Actual Rows": 4000,
+                            "Shared Hit Blocks": 13165,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Hash Join",
+                                "Actual Rows": 4000,
+                                "Shared Hit Blocks": 1165,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "document_chunks",
+                                    "Actual Rows": 4000,
+                                    "Shared Hit Blocks": 1112,
+                                    "Shared Read Blocks": 0
+                                  },
+                                  {
+                                    "Node Type": "Hash",
+                                    "Actual Rows": 1000,
+                                    "Shared Hit Blocks": 53,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "document_versions",
+                                        "Actual Rows": 1000,
+                                        "Shared Hit Blocks": 53,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Index Scan",
+                                "Relation Name": "documents",
+                                "Index Name": "documents_pkey",
+                                "Actual Rows": 1,
+                                "Shared Hit Blocks": 12000,
+                                "Shared Read Blocks": 0
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Relation Name": "document_versions",
+                            "Index Name": "document_versions_doc_version_uq",
+                            "Actual Rows": 1,
+                            "Shared Hit Blocks": 17768,
+                            "Shared Read Blocks": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "scoped_lexical",
+          "p50": 2.69800000000032,
+          "p95": 3.02074999999968,
+          "plans": [
+            {
+              "planningMs": 0.243,
+              "executionMs": 1.481,
+              "plan": {
+                "Node Type": "Limit",
+                "Actual Rows": 30,
+                "Shared Hit Blocks": 522,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Actual Rows": 30,
+                    "Sort Space Used": 38,
+                    "Sort Space Type": "Memory",
+                    "Shared Hit Blocks": 522,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Actual Rows": 400,
+                        "Shared Hit Blocks": 522,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Hash Join",
+                            "Actual Rows": 100,
+                            "Shared Hit Blocks": 122,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Hash Join",
+                                "Actual Rows": 100,
+                                "Shared Hit Blocks": 69,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "document_versions",
+                                    "Actual Rows": 1000,
+                                    "Shared Hit Blocks": 53,
+                                    "Shared Read Blocks": 0
+                                  },
+                                  {
+                                    "Node Type": "Hash",
+                                    "Actual Rows": 100,
+                                    "Shared Hit Blocks": 16,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Bitmap Heap Scan",
+                                        "Relation Name": "documents",
+                                        "Actual Rows": 100,
+                                        "Shared Hit Blocks": 16,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Bitmap Index Scan",
+                                            "Index Name": "documents_project_idx",
+                                            "Actual Rows": 100,
+                                            "Shared Hit Blocks": 1,
+                                            "Shared Read Blocks": 0
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Hash",
+                                "Actual Rows": 1000,
+                                "Shared Hit Blocks": 53,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "document_versions",
+                                    "Actual Rows": 1000,
+                                    "Shared Hit Blocks": 53,
+                                    "Shared Read Blocks": 0
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Relation Name": "document_chunks",
+                            "Index Name": "document_chunks_version_idx",
+                            "Actual Rows": 4,
+                            "Shared Hit Blocks": 400,
+                            "Shared Read Blocks": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "exact_vector",
+          "p50": 108.73275000000285,
+          "p95": 112.78866700000071,
+          "plans": [
+            {
+              "planningMs": 0.549,
+              "executionMs": 111.74,
+              "plan": {
+                "Node Type": "Limit",
+                "Actual Rows": 30,
+                "Shared Hit Blocks": 296672,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Actual Rows": 30,
+                    "Sort Space Used": 37,
+                    "Sort Space Type": "Memory",
+                    "Shared Hit Blocks": 296672,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Actual Rows": 20000,
+                        "Shared Hit Blocks": 296672,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Actual Rows": 20000,
+                            "Shared Hit Blocks": 150005,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Nested Loop",
+                                "Actual Rows": 20000,
+                                "Shared Hit Blocks": 61165,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Hash Join",
+                                    "Actual Rows": 20000,
+                                    "Shared Hit Blocks": 1165,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "document_chunks",
+                                        "Actual Rows": 20000,
+                                        "Shared Hit Blocks": 1112,
+                                        "Shared Read Blocks": 0
+                                      },
+                                      {
+                                        "Node Type": "Hash",
+                                        "Actual Rows": 1000,
+                                        "Shared Hit Blocks": 53,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Seq Scan",
+                                            "Relation Name": "document_versions",
+                                            "Actual Rows": 1000,
+                                            "Shared Hit Blocks": 53,
+                                            "Shared Read Blocks": 0
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Index Scan",
+                                    "Relation Name": "documents",
+                                    "Index Name": "documents_pkey",
+                                    "Actual Rows": 1,
+                                    "Shared Hit Blocks": 60000,
+                                    "Shared Read Blocks": 0
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Index Scan",
+                                "Relation Name": "document_versions",
+                                "Index Name": "document_versions_doc_version_uq",
+                                "Actual Rows": 1,
+                                "Shared Hit Blocks": 88840,
+                                "Shared Read Blocks": 0
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Relation Name": "document_chunk_embeddings",
+                            "Index Name": "document_chunk_embeddings_workspace_id_model_key_content_hash_p",
+                            "Actual Rows": 1,
+                            "Shared Hit Blocks": 80000,
+                            "Shared Read Blocks": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "scoped_vector",
+          "p50": 10.014374999998836,
+          "p95": 10.85529200000019,
+          "plans": [
+            {
+              "planningMs": 0.448,
+              "executionMs": 7.932,
+              "plan": {
+                "Node Type": "Limit",
+                "Actual Rows": 30,
+                "Shared Hit Blocks": 15183,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Actual Rows": 30,
+                    "Sort Space Used": 37,
+                    "Sort Space Type": "Memory",
+                    "Shared Hit Blocks": 15183,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Actual Rows": 2000,
+                        "Shared Hit Blocks": 15183,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Actual Rows": 2000,
+                            "Shared Hit Blocks": 522,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Hash Join",
+                                "Actual Rows": 100,
+                                "Shared Hit Blocks": 122,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Hash Join",
+                                    "Actual Rows": 100,
+                                    "Shared Hit Blocks": 69,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "document_versions",
+                                        "Actual Rows": 1000,
+                                        "Shared Hit Blocks": 53,
+                                        "Shared Read Blocks": 0
+                                      },
+                                      {
+                                        "Node Type": "Hash",
+                                        "Actual Rows": 100,
+                                        "Shared Hit Blocks": 16,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Bitmap Heap Scan",
+                                            "Relation Name": "documents",
+                                            "Actual Rows": 100,
+                                            "Shared Hit Blocks": 16,
+                                            "Shared Read Blocks": 0,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Bitmap Index Scan",
+                                                "Index Name": "documents_project_idx",
+                                                "Actual Rows": 100,
+                                                "Shared Hit Blocks": 1,
+                                                "Shared Read Blocks": 0
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Hash",
+                                    "Actual Rows": 1000,
+                                    "Shared Hit Blocks": 53,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "document_versions",
+                                        "Actual Rows": 1000,
+                                        "Shared Hit Blocks": 53,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Index Scan",
+                                "Relation Name": "document_chunks",
+                                "Index Name": "document_chunks_version_idx",
+                                "Actual Rows": 20,
+                                "Shared Hit Blocks": 400,
+                                "Shared Read Blocks": 0
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Relation Name": "document_chunk_embeddings",
+                            "Index Name": "document_chunk_embeddings_workspace_id_model_key_content_hash_p",
+                            "Actual Rows": 1,
+                            "Shared Hit Blocks": 8000,
+                            "Shared Read Blocks": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "documents": 2500,
+      "chunks": 50000,
+      "lexicalIndexMs": 2439.3579580000005,
+      "vectorIndexMs": 40095.34716699999,
+      "reindexMs": 161.81866699999955,
+      "indexDefinition": "CREATE INDEX document_chunks_search_idx ON public.document_chunks USING gin (search)",
+      "chunksBytes": 47415296,
+      "vectorsBytes": 288931840,
+      "lexicalIndexesBytes": 24616960,
+      "vectorIndexesBytes": 5283840,
+      "rssBytes": 46907392,
+      "queries": [
+        {
+          "name": "identifier",
+          "p50": 1.1532080000033602,
+          "p95": 1.5059579999942798,
+          "plans": [
+            {
+              "planningMs": 0.219,
+              "executionMs": 0.393,
+              "plan": {
+                "Node Type": "Limit",
+                "Actual Rows": 1,
+                "Shared Hit Blocks": 146,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Actual Rows": 1,
+                    "Sort Space Used": 25,
+                    "Sort Space Type": "Memory",
+                    "Shared Hit Blocks": 146,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Actual Rows": 1,
+                        "Shared Hit Blocks": 146,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Actual Rows": 1,
+                            "Shared Hit Blocks": 143,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Hash Join",
+                                "Actual Rows": 1,
+                                "Shared Hit Blocks": 140,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Bitmap Heap Scan",
+                                    "Relation Name": "document_chunks",
+                                    "Actual Rows": 1,
+                                    "Shared Hit Blocks": 9,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "BitmapOr",
+                                        "Actual Rows": 0,
+                                        "Shared Hit Blocks": 8,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Bitmap Index Scan",
+                                            "Index Name": "document_chunks_identifiers_idx",
+                                            "Actual Rows": 1,
+                                            "Shared Hit Blocks": 4,
+                                            "Shared Read Blocks": 0
+                                          },
+                                          {
+                                            "Node Type": "Bitmap Index Scan",
+                                            "Index Name": "document_chunks_search_idx",
+                                            "Actual Rows": 1,
+                                            "Shared Hit Blocks": 4,
+                                            "Shared Read Blocks": 0
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Hash",
+                                    "Actual Rows": 2500,
+                                    "Shared Hit Blocks": 131,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "document_versions",
+                                        "Actual Rows": 2500,
+                                        "Shared Hit Blocks": 131,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Index Scan",
+                                "Relation Name": "documents",
+                                "Index Name": "documents_pkey",
+                                "Actual Rows": 1,
+                                "Shared Hit Blocks": 3,
+                                "Shared Read Blocks": 0
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Relation Name": "document_versions",
+                            "Index Name": "document_versions_doc_version_uq",
+                            "Actual Rows": 1,
+                            "Shared Hit Blocks": 3,
+                            "Shared Read Blocks": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "lexical",
+          "p50": 39.14108299999498,
+          "p95": 42.885167000000365,
+          "plans": [
+            {
+              "planningMs": 0.277,
+              "executionMs": 41.573,
+              "plan": {
+                "Node Type": "Limit",
+                "Actual Rows": 30,
+                "Shared Hit Blocks": 62931,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Actual Rows": 30,
+                    "Sort Space Used": 37,
+                    "Sort Space Type": "Memory",
+                    "Shared Hit Blocks": 62931,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Actual Rows": 10000,
+                        "Shared Hit Blocks": 62931,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Actual Rows": 10000,
+                            "Shared Hit Blocks": 32931,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Hash Join",
+                                "Actual Rows": 10000,
+                                "Shared Hit Blocks": 2931,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Bitmap Heap Scan",
+                                    "Relation Name": "document_chunks",
+                                    "Actual Rows": 10000,
+                                    "Shared Hit Blocks": 2800,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Bitmap Index Scan",
+                                        "Index Name": "document_chunks_search_idx",
+                                        "Actual Rows": 10000,
+                                        "Shared Hit Blocks": 22,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Hash",
+                                    "Actual Rows": 2500,
+                                    "Shared Hit Blocks": 131,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "document_versions",
+                                        "Actual Rows": 2500,
+                                        "Shared Hit Blocks": 131,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Index Scan",
+                                "Relation Name": "documents",
+                                "Index Name": "documents_pkey",
+                                "Actual Rows": 1,
+                                "Shared Hit Blocks": 30000,
+                                "Shared Read Blocks": 0
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Relation Name": "document_versions",
+                            "Index Name": "document_versions_doc_version_uq",
+                            "Actual Rows": 1,
+                            "Shared Hit Blocks": 30000,
+                            "Shared Read Blocks": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "scoped_lexical",
+          "p50": 4.994416999994428,
+          "p95": 6.313125000000582,
+          "plans": [
+            {
+              "planningMs": 0.199,
+              "executionMs": 3.951,
+              "plan": {
+                "Node Type": "Limit",
+                "Actual Rows": 30,
+                "Shared Hit Blocks": 1300,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Actual Rows": 30,
+                    "Sort Space Used": 38,
+                    "Sort Space Type": "Memory",
+                    "Shared Hit Blocks": 1300,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Actual Rows": 1000,
+                        "Shared Hit Blocks": 1300,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Hash Join",
+                            "Actual Rows": 250,
+                            "Shared Hit Blocks": 300,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Hash Join",
+                                "Actual Rows": 250,
+                                "Shared Hit Blocks": 169,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "document_versions",
+                                    "Actual Rows": 2500,
+                                    "Shared Hit Blocks": 131,
+                                    "Shared Read Blocks": 0
+                                  },
+                                  {
+                                    "Node Type": "Hash",
+                                    "Actual Rows": 250,
+                                    "Shared Hit Blocks": 38,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Bitmap Heap Scan",
+                                        "Relation Name": "documents",
+                                        "Actual Rows": 250,
+                                        "Shared Hit Blocks": 38,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Bitmap Index Scan",
+                                            "Index Name": "documents_project_idx",
+                                            "Actual Rows": 250,
+                                            "Shared Hit Blocks": 2,
+                                            "Shared Read Blocks": 0
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Hash",
+                                "Actual Rows": 2500,
+                                "Shared Hit Blocks": 131,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "document_versions",
+                                    "Actual Rows": 2500,
+                                    "Shared Hit Blocks": 131,
+                                    "Shared Read Blocks": 0
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Relation Name": "document_chunks",
+                            "Index Name": "document_chunks_version_idx",
+                            "Actual Rows": 4,
+                            "Shared Hit Blocks": 1000,
+                            "Shared Read Blocks": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "exact_vector",
+          "p50": 366.2861249999987,
+          "p95": 443.63683299999684,
+          "plans": [
+            {
+              "planningMs": 0.617,
+              "executionMs": 363.758,
+              "plan": {
+                "Node Type": "Limit",
+                "Actual Rows": 30,
+                "Shared Hit Blocks": 665394,
+                "Shared Read Blocks": 54182,
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Actual Rows": 30,
+                    "Sort Space Used": 37,
+                    "Sort Space Type": "Memory",
+                    "Shared Hit Blocks": 665394,
+                    "Shared Read Blocks": 54182,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Actual Rows": 50000,
+                        "Shared Hit Blocks": 665394,
+                        "Shared Read Blocks": 54182,
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Actual Rows": 50000,
+                            "Shared Hit Blocks": 300033,
+                            "Shared Read Blocks": 2876,
+                            "Plans": [
+                              {
+                                "Node Type": "Nested Loop",
+                                "Actual Rows": 50000,
+                                "Shared Hit Blocks": 150033,
+                                "Shared Read Blocks": 2876,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Hash Join",
+                                    "Actual Rows": 50000,
+                                    "Shared Hit Blocks": 69,
+                                    "Shared Read Blocks": 2840,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "document_chunks",
+                                        "Actual Rows": 50000,
+                                        "Shared Hit Blocks": 0,
+                                        "Shared Read Blocks": 2778
+                                      },
+                                      {
+                                        "Node Type": "Hash",
+                                        "Actual Rows": 2500,
+                                        "Shared Hit Blocks": 69,
+                                        "Shared Read Blocks": 62,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Seq Scan",
+                                            "Relation Name": "document_versions",
+                                            "Actual Rows": 2500,
+                                            "Shared Hit Blocks": 69,
+                                            "Shared Read Blocks": 62
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Index Scan",
+                                    "Relation Name": "documents",
+                                    "Index Name": "documents_pkey",
+                                    "Actual Rows": 1,
+                                    "Shared Hit Blocks": 149964,
+                                    "Shared Read Blocks": 36
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Index Scan",
+                                "Relation Name": "document_versions",
+                                "Index Name": "document_versions_doc_version_uq",
+                                "Actual Rows": 1,
+                                "Shared Hit Blocks": 150000,
+                                "Shared Read Blocks": 0
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Relation Name": "document_chunk_embeddings",
+                            "Index Name": "document_chunk_embeddings_workspace_id_model_key_content_hash_p",
+                            "Actual Rows": 1,
+                            "Shared Hit Blocks": 199999,
+                            "Shared Read Blocks": 1
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "scoped_vector",
+          "p50": 26.71708299999591,
+          "p95": 28.360625000001164,
+          "plans": [
+            {
+              "planningMs": 0.432,
+              "executionMs": 25.424,
+              "plan": {
+                "Node Type": "Limit",
+                "Actual Rows": 30,
+                "Shared Hit Blocks": 43001,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Actual Rows": 30,
+                    "Sort Space Used": 37,
+                    "Sort Space Type": "Memory",
+                    "Shared Hit Blocks": 43001,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Actual Rows": 5000,
+                        "Shared Hit Blocks": 43001,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Nested Loop",
+                            "Actual Rows": 5000,
+                            "Shared Hit Blocks": 1300,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Hash Join",
+                                "Actual Rows": 250,
+                                "Shared Hit Blocks": 300,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Hash Join",
+                                    "Actual Rows": 250,
+                                    "Shared Hit Blocks": 169,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "document_versions",
+                                        "Actual Rows": 2500,
+                                        "Shared Hit Blocks": 131,
+                                        "Shared Read Blocks": 0
+                                      },
+                                      {
+                                        "Node Type": "Hash",
+                                        "Actual Rows": 250,
+                                        "Shared Hit Blocks": 38,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Bitmap Heap Scan",
+                                            "Relation Name": "documents",
+                                            "Actual Rows": 250,
+                                            "Shared Hit Blocks": 38,
+                                            "Shared Read Blocks": 0,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Bitmap Index Scan",
+                                                "Index Name": "documents_project_idx",
+                                                "Actual Rows": 250,
+                                                "Shared Hit Blocks": 2,
+                                                "Shared Read Blocks": 0
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Hash",
+                                    "Actual Rows": 2500,
+                                    "Shared Hit Blocks": 131,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "document_versions",
+                                        "Actual Rows": 2500,
+                                        "Shared Hit Blocks": 131,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Index Scan",
+                                "Relation Name": "document_chunks",
+                                "Index Name": "document_chunks_version_idx",
+                                "Actual Rows": 20,
+                                "Shared Hit Blocks": 1000,
+                                "Shared Read Blocks": 0
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Relation Name": "document_chunk_embeddings",
+                            "Index Name": "document_chunk_embeddings_workspace_id_model_key_content_hash_p",
+                            "Actual Rows": 1,
+                            "Shared Hit Blocks": 20000,
+                            "Shared Read Blocks": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -63,7 +63,7 @@ Details: [procurement.md](procurement.md).
 
 Cited extraction, decision history, conflict handling and comparison explanations are in [commercial terms](commercial-terms.md). Document passages, evidence selection and context assembly are implemented. The branch is unpushed. Remote CI, authorized real-offer evaluation on 300–500 lines and production model selection remain open.
 
-## Milestone 3: hybrid retrieval (Partial: product matching and document passages)
+## Milestone 3: advanced retrieval and evidence (Implemented locally, release gates open)
 
 **Done on this branch:**
 - pgvector migration with extension checks ([database.md](database.md)).
@@ -92,7 +92,19 @@ It needs M2.1 (the facts) and M3 (retrieval). Evaluation: answer faithfulness ag
 ## Cross-cutting before a paying pilot
 
 - Identity provider, memberships and session management (Basic Auth is single-workspace only).
-- CI with PostgreSQL running typecheck, lint, tests and the deterministic evals: **added** (`.github/workflows/ci.yml`), not yet run on GitHub.
+- CI with PostgreSQL running typecheck, lint, tests and deterministic evaluations. M2.2 CI is green. M3 remote CI remains unverified.
 - An anonymized real supplier corpus with independent ground truth (the current 23 items are generated and were seen during development).
 - An OCR decision backed by measurement on real scans. Until then scans stay `ocr_required`.
 - Data-processing terms for every external AI provider before any real document is sent.
+
+### Milestone 3 update
+
+Bilingual query routing, lexical retrieval, version-specific evidence and citation checks, a typed read-only registry and synthetic performance measurement are implemented locally. The frozen synthetic set supports the lexical default. Remotely verified M2.2 CI is green. M3 remote CI, real-data retrieval and commercial model comparisons remain separate gates. See [the engineering report](m3-engineering-report.md).
+
+### Milestone 4 sequence
+
+1. Reuse trusted workspace sessions and immutable comparison references. Define a membership-aware history policy and tenant isolation tests before opening access.
+2. Add a read-only plan executor with project, supplier and quantity disambiguation, explicit limits and stable operation IDs. Validate facts and citations before returning any answer.
+3. Label claims and supporting evidence independently. Evaluate citation relevance, claim support, conflict handling and abstention on a larger corpus.
+4. With authorized data and budget, benchmark commercial providers by workload and set a cost and latency envelope. Select retrieval, tokenizer and model together against that evidence.
+5. Add a Copilot surface once structured calculations and evidence use pass those gates.

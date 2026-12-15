@@ -1,3 +1,4 @@
+import { enqueueMatching } from "./matching/jobs.ts";
 import { loadTerms, termHistory } from "./commercial/store.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
@@ -410,7 +411,8 @@ export async function deleteDocument(workspaceId: string, documentId: string) {
   if (detail.activeJob) throw new RequestError(409, "Dokument se právě zpracovává. Smažte ho po dokončení.");
   await getDb().transaction(async (tx) => {
     await tx.update(documents).set({ deletedAt: new Date() }).where(and(eq(documents.workspaceId, workspaceId), eq(documents.id, documentId), isNull(documents.deletedAt)));
-    await tx.update(projects).set({ updatedAt: new Date() }).where(eq(projects.id, detail.document.projectId));
+    await tx.update(projects).set({ updatedAt: new Date() }).where(and(eq(projects.id, detail.document.projectId), eq(projects.workspaceId, workspaceId)));
+    await enqueueMatching(tx, workspaceId, detail.document.projectId);
   });
 }
 

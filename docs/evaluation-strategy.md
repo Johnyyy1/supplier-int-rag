@@ -167,3 +167,24 @@ fixtures[{file, outcome, items, mismatches, ms, rows, chunks, proposedItems, acc
 ```
 
 `aiCalls[]` uses the `AiCallRecord` shape from [ai-infrastructure.md](ai-infrastructure.md#telemetry-and-cost) and never contains prompt text.
+
+## Milestone 3 retrieval
+
+The 16-query M2.2 corpus is a regression set. The 20-query M3 fixture is a separate synthetic frozen set with hand-labeled document IDs, written before implementation and left unchanged. It covers exact and product lookup, commercial clauses, thresholds, Czech variation, multiple documents, authorized historical versions, conflicting clauses, unanswerable questions and adversarial content. It has two examples per category. This gives category coverage and wide statistical uncertainty.
+
+With `EVAL_DATABASE_URL` pointing to an isolated marked `si_eval`:
+
+```sh
+node eval/retrieval/run.ts --baseline --details
+node eval/retrieval/run.ts --details
+node eval/retrieval/m3.ts --out /tmp/si-m3-retrieval.json
+node eval/retrieval/scale.ts --out /tmp/si-m3-scale.json
+```
+
+Append `--ollama` to the first three commands to measure the local vector and hybrid channels. Those runs use the configured local Ollama endpoint and public synthetic fixtures. By default, the runner uses no model. Both evaluation scripts replace corpus data in the marked database. The scale script additionally rebuilds the scratch lexical GIN index.
+
+Recall averages the fraction of labeled documents found over answerable queries. Precision uses the requested cutoff as the denominator, even when fewer candidates are returned. MRR and nDCG use rank 10 in the M3 fixture. Evidence coverage counts judgments selected for context, citation validity checks that sources resolve under scope, and conflict coverage requires every labeled side in the top three. For unanswerable examples, the report distinguishes an insufficient context flag from absence of candidates. Claim support needs independently labeled answer claims and remains a later gate. Timings are local warm measurements. External inference spend for these configurations was zero.
+
+Local gates are zero isolation leaks and invalid returned citations, empty default results on the frozen no-evidence cases, and a minimum 0.65 Recall@3 on the new synthetic set. Separate longitudinal regression reporting compares against the original 0.7813 hybrid result. A prospective pilot should set thresholds on an independently labeled larger corpus with category-level denominators, precision and recall intervals, explicit contradiction and abstention labels, and answer-level claim support.
+
+See [baseline diagnosis](m3-retrieval-baseline.md) and [engineering results](m3-engineering-report.md).

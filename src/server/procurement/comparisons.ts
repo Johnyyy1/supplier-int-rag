@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { compareOffers } from "../../lib/procurement/engine.ts";
 import type { EngineInput } from "../../lib/procurement/terms.ts";
-import { getDb, schema } from "../db/client.ts";
+import { getDb, schema, type Db } from "../db/client.ts";
 import { readSnapshot } from "../matching/service.ts";
 import { isUuid, RequestError } from "../records.ts";
 import { buildEngineInput, pragueDate } from "./inputs.ts";
@@ -61,16 +61,29 @@ export async function runComparison(workspaceId: string, actor: string, requestI
   return { id: row.id, reused: false };
 }
 
-export async function getComparison(workspaceId: string, comparisonId: string) {
+type ComparisonReader = Pick<Db, "select" | "execute">;
+
+export async function readComparison(workspaceId: string, comparisonId: string, db: ComparisonReader = getDb()) {
   if (!isUuid(comparisonId)) return null;
-  const [row] = await getDb().select().from(comparisons).where(and(eq(comparisons.workspaceId, workspaceId), eq(comparisons.id, comparisonId)));
+  const [row] = await db.select().from(comparisons).where(and(eq(comparisons.workspaceId, workspaceId), eq(comparisons.id, comparisonId)));
+  return row ?? null;
+}
+
+export async function getComparison(workspaceId: string, comparisonId: string, reader?: ComparisonReader) {
+  const row = await readComparison(workspaceId, comparisonId, reader);
   if (!row) return null;
   // Stale = the same request version, rebuilt today from current data, would be a different input.
-  const [request] = await getDb().select({ currentVersion: schema.procurementRequests.currentVersion }).from(schema.procurementRequests).where(eq(schema.procurementRequests.id, row.requestId));
+  const [request] = await (reader ?? getDb()).select({ currentVersion: schema.procurementRequests.currentVersion }).from(schema.procurementRequests).where(and(eq(schema.procurementRequests.workspaceId, workspaceId), eq(schema.procurementRequests.id, row.requestId)));
+  if (!request) return null;
   let dataChanged = false;
   if (request.currentVersion === row.input.request.version) {
-    const { input } = await snapshotInput(workspaceId, row.requestId, row.input.asOf);
-    dataChanged = inputHash(input) !== row.inputHash;
+    if (reader) {
+      const current = await getRequest(workspaceId, row.requestId, reader);
+      dataChanged = !current || inputHash((await buildEngineInput(reader, workspaceId, current, row.input.asOf)).input) !== row.inputHash;
+    } else {
+      const { input } = await snapshotInput(workspaceId, row.requestId, row.input.asOf);
+      dataChanged = inputHash(input) !== row.inputHash;
+    }
   }
   return {
     comparison: row,

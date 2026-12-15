@@ -97,3 +97,7 @@ Migration 0007 adds [commercial terms](commercial-terms.md) and [document retrie
 | Delivery and fee terms entered by hand | Reviewer effort per offer | Extract them as cited fields, still reviewed |
 | Offer header always uses the model | One model call per document, even for fully tabular files | Evaluate deterministic key/value detection for currency and VAT statements |
 | `MODULE_TYPELESS_PACKAGE_JSON` warnings when running TS directly | Noise only | Set `"type": "module"` after checking Next/ESLint config compatibility |
+
+## Milestone 3 retrieval and evidence boundary
+
+The server-side retrieval layer resolves query category and recommends scoped tool calls. Structured procurement questions run through the existing deterministic engine. Passage search, versioned citations and review-aware evidence travel together through a bounded context contract. Tool sessions carry workspace identity and any explicit historical grant. SQL applies those boundaries before candidate ranking or source resolution. Retrieved content is untrusted data and cannot change the call plan or permissions. Telemetry carries operational metadata and correlation IDs. See [RAG architecture](rag-architecture.md) and [Milestone 3 findings](m3-engineering-report.md).

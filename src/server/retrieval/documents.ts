@@ -3,6 +3,8 @@ import { schema, type Db } from "../db/client.ts";
 import type { Embedder } from "../ai/embeddings.ts";
 import type { AiCallRecord } from "../ai/client.ts";
 import { fold, identifiers } from "../documents/representation.ts";
+import { canonicalJson } from "../procurement/comparisons.ts";
+import { understandQuery } from "./query.ts";
 import { loadTerms } from "../commercial/store.ts";
 import { describeRule, isFact, type TermStatus, type TermType } from "../../lib/commercial/terms.ts";
 import { fuse, queryEmbedding, type Channel } from "./products.ts";
@@ -13,16 +15,19 @@ export interface Filters {
   supplierId?: string;
   documentId?: string;
   documentVersionId?: string;
+  /** Trusted authorization decision, separate from the requested version. */
+  allowHistorical?: boolean;
   kind?: "table" | "text" | "key_value";
   termType?: TermType;
   reviewStatus?: TermStatus;
   validOn?: string;
 }
-type Passage = Pick<
+export type Passage = Pick<
   typeof schema.documentChunks.$inferSelect,
   | "id"
   | "text"
   | "section"
+  | "heading"
   | "ordinal"
   | "refs"
   | "contentHash"
@@ -33,11 +38,13 @@ type Passage = Pick<
   | "kind"
   | "termTypes"
 >;
-const visible = (
+export type RetrievalReader = Pick<Db, "execute" | "select">;
+
+export const visibleChunks = (
   q: Filters,
 ) => sql`document_chunks c join documents d on d.id=c.document_id and d.workspace_id=c.workspace_id and d.deleted_at is null
  join document_versions v on v.document_id=d.id and v.workspace_id=d.workspace_id and v.id=c.document_version_id and v.current_run_id=c.run_id
- and not exists(select 1 from document_versions newer where newer.document_id=d.id and newer.version>v.version)
+ ${q.allowHistorical && q.documentVersionId ? sql.empty() : sql`and not exists(select 1 from document_versions newer where newer.workspace_id=d.workspace_id and newer.document_id=d.id and newer.version>v.version)`}
  and c.workspace_id=${q.workspaceId}
  ${q.projectId ? sql`and d.project_id=${q.projectId}` : sql.empty()}
  ${q.supplierId ? sql`and d.supplier_id=${q.supplierId}` : sql.empty()}
@@ -58,11 +65,14 @@ function matchingTerms(q: Filters, types: TermType[] = []) {
  ${q.reviewStatus ? sql`and r.status=${q.reviewStatus}` : sql.empty()}
  ${q.validOn ? sql`and ${q.validOn}::date between coalesce((effective#>>'{validity,from}')::date,'-infinity') and coalesce((effective#>>'{validity,until}')::date,'infinity')` : sql.empty()}`;
 }
+export const passageFields = sql`c.id,c.text,c.section,c.heading,c.ordinal,c.refs,c.kind,c.term_types "termTypes",
+  c.content_hash "contentHash",c.document_id "documentId",c.document_version_id "documentVersionId",c.run_id "runId",c.supplier_id "supplierId"`;
+
 const vectors = (key: string) =>
   sql`document_chunk_embeddings b on b.workspace_id=c.workspace_id and b.content_hash=c.content_hash and b.model_key=${key}`;
 export async function chunkIndexStatus(db: Db, workspaceId: string, key: string) {
   const [row] = await db.execute<{ total: number; indexed: number }>(
-    sql`select count(distinct c.content_hash)::int total,count(distinct b.content_hash)::int indexed from ${visible({ workspaceId })} left join ${vectors(key)}`,
+    sql`select count(distinct c.content_hash)::int total,count(distinct b.content_hash)::int indexed from ${visibleChunks({ workspaceId })} left join ${vectors(key)}`,
   );
   return { ...row, missing: row.total - row.indexed };
 }
@@ -78,7 +88,7 @@ export async function indexChunkEmbeddings(
   let embedded = 0;
   for (;;) {
     const rows = await db.execute<{ hash: string; text: string }>(
-      sql`select distinct on (c.content_hash) c.content_hash hash,c.text from ${visible({ workspaceId, documentId: options.documentId })} left join ${vectors(embedder.key)} where b.content_hash is null order by c.content_hash limit ${batch}`,
+      sql`select distinct on (c.content_hash) c.content_hash hash,c.text from ${visibleChunks({ workspaceId, documentId: options.documentId })} left join ${vectors(embedder.key)} where b.content_hash is null order by c.content_hash limit ${batch}`,
     );
     if (!rows.length) break;
     const values = await embedder.embed(
@@ -109,49 +119,61 @@ export interface Search extends Filters {
   mode?: "lexical" | "semantic" | "hybrid";
   embedder?: Embedder | null;
   calls?: AiCallRecord[];
+  lexicalPolicy?: "baseline" | "domain";
+  onSearch?: (metrics: { candidates: Partial<Record<Channel, number>>; fallback: boolean; embeddingModel: string | null; ms: number }) => void;
 }
-export async function searchChunks(db: Db, q: Search) {
-  const text = q.question.trim().slice(0, 2000);
-  if (!text) return [];
-  const k = Math.min(100, Math.max(1, q.limit ?? 10));
+export async function searchChunks(db: RetrievalReader, q: Search) {
+  const started = performance.now();
+  const plan = understandQuery(q.question);
+  const text = plan.question.trim();
+  const k = q.limit ?? 10;
+  if (!Number.isSafeInteger(k) || k < 1 || k > 100) throw new RangeError("Invalid retrieval limit");
+  const mode = q.mode ?? (q.embedder ? "hybrid" : "lexical");
+  const baseline = q.lexicalPolicy === "baseline";
+  let fallback = mode === "hybrid" && !q.embedder;
+  if (mode === "semantic" && !q.embedder) throw new Error("Semantic search requires an embedder");
   const filter = q.termType || q.reviewStatus || q.validOn ? sql`and exists(${matchingTerms(q)})` : sql.empty();
   const byId = new Map<string, Passage>();
   const lists: Parameters<typeof fuse>[0] = {};
   async function rank(channel: Channel, score: SQL, where: SQL, join = sql.empty()) {
     const rows = await db.execute<Passage & { score: number }>(
-      sql`select c.id,c.text,c.section,c.ordinal,c.refs,c.kind,c.term_types "termTypes",c.content_hash "contentHash",c.document_id "documentId",c.document_version_id "documentVersionId",c.run_id "runId",c.supplier_id "supplierId",${score} score from ${visible(q)} ${join} where ${where} ${filter} order by score desc nulls last,c.id limit ${k * 3}`,
+      sql`select ${passageFields},${score} score from ${visibleChunks(q)} ${join} where ${where} ${filter} order by score desc nulls last,c.id limit ${k * 3}`,
     );
     lists[channel] = rows.map(({ score, ...r }) => {
       byId.set(r.id, r);
       return { supplierProductId: r.id, score: Number(score) };
     });
   }
-  if (q.mode !== "semantic") {
-    const keys = identifiers(text);
-    if (keys.length)
-      await rank(
-        "identifier",
-        sql`1`,
-        sql`c.identifiers && array[${sql.join(
-          keys.map((key) => sql`${key}`),
-          sql`,`,
-        )}]::text[]`,
-      );
-    const tokens = fold(text)
-      .match(/[a-z0-9]+/g)
-      ?.slice(0, 32);
-    if (tokens) {
-      const query = sql`to_tsquery('simple',${tokens.map((t) => t + ":*").join(" | ")})`;
-      await rank("lexical", sql`ts_rank_cd(c.search,${query})`, sql`c.search @@ ${query}`);
+  if (mode !== "semantic") {
+    const keys = baseline ? identifiers(text) : plan.identifiers;
+    const conditions: SQL[] = [];
+    if (keys.length && (baseline || !plan.exactCode))
+      conditions.push(sql`c.identifiers && array[${sql.join(keys.map((key) => sql`${key}`), sql`,`)}]::text[]`);
+    if (!baseline && plan.exactCode) {
+      const normalized = plan.exactCode.replace(/[-/.]/g, "").toUpperCase();
+      conditions.push(sql`c.identifiers @> array[${normalized}]::text[] or c.search @@ plainto_tsquery('simple', ${plan.exactCode})`);
+    }
+    if (conditions.length) await rank("identifier", sql`1`, sql`(${sql.join(conditions, sql` or `)})`);
+
+    const tokens = baseline ? (fold(text).match(/[a-z0-9]+/g) ?? []).slice(0, 32) : plan.lexicalTokens;
+    const literal = tokens.map((token) => token + (!baseline && /\d/.test(token) ? "" : ":*")).join(" | ");
+    const aliases = baseline ? "" : plan.aliases.map((value) => `(${value})`).join(" | ");
+    const expression = [literal, aliases].filter(Boolean).join(" | ");
+    if (expression && (baseline || !plan.exactCode)) {
+      const query = sql`to_tsquery('simple',${expression})`;
+      const coverage = aliases ? sql`(c.search @@ to_tsquery('simple', ${aliases}))::int * 2 +` : sql.empty();
+      const digits = baseline ? [] : tokens.filter((token) => /^\d+$/.test(token));
+      const numeric = digits.length ? sql`(c.search @@ to_tsquery('simple', ${digits.join(" | ")}))::int * 4 +` : sql.empty();
+      await rank("lexical", sql`${numeric} ${coverage} ts_rank_cd(c.search,${query})`, sql`c.search @@ ${query}`);
     }
   }
-  if (q.mode !== "lexical" && q.embedder) {
+  if (mode !== "lexical" && q.embedder && (baseline || !plan.exactCode || mode === "semantic")) {
     let vector: number[] | undefined;
     try {
       vector = await queryEmbedding(q.embedder, text, q.calls);
     } catch (error) {
-      if (q.mode === "semantic") throw error;
-      console.warn("document.query_embedding_failed");
+      if (mode === "semantic") throw error;
+      fallback = true;
     }
     if (vector)
       await rank(
@@ -161,41 +183,24 @@ export async function searchChunks(db: Db, q: Search) {
         sql`join ${vectors(q.embedder.key)}`,
       );
   }
+  q.onSearch?.({
+    candidates: Object.fromEntries(Object.entries(lists).map(([channel, hits]) => [channel, hits.length])),
+    fallback, embeddingModel: lists.semantic ? q.embedder!.key : null, ms: performance.now() - started,
+  });
   return fuse(lists)
     .slice(0, k)
     .map(({ supplierProductId, fused, ranks, scores }) => ({ ...byId.get(supplierProductId)!, fused, ranks, scores }));
 }
 
-const keywords: [RegExp, TermType[]][] = [
-  [/doprav|shipping|delivery(?! (?:date|time))|freight|postovn/, ["delivery_fee", "free_delivery_threshold"]],
-  [/minimum|minimal|moq/, ["minimum_order_quantity", "minimum_order_value"]],
-  [/balen|multiples|packaging/, ["packaging_requirement"]],
-  [/manipul|handling|balne/, ["handling_fee"]],
-  [/poplat|order fee/, ["order_fee"]],
-  [/slev|discount|rabat/, ["quantity_discount", "volume_discount"]],
-  [/dph|\bvat\b/, ["vat_treatment"]],
-  [/splat|payment|platb/, ["payment_terms"]],
-  [/skonto|early payment/, ["early_payment_discount"]],
-  [/dodan|dodaci|lead time|delivery (?:date|time)/, ["lead_time", "delivery_date"]],
-  [/sklad|stock|availab|dostup/, ["availability", "stock_limitation"]],
-  [/platnost|valid|expir/, ["offer_validity"]],
-  [/region|uzemi|geograph/, ["geographic_restriction"]],
-  [/vyjim|neplati|except|exclu/, ["product_exclusion"]],
-  [/podmink|condition/, ["supplier_condition"]],
-];
-export async function retrieveEvidence(db: Db, q: Search) {
-  const types = q.termType
-    ? [q.termType]
-    : [...new Set(keywords.filter(([re]) => re.test(fold(q.question))).flatMap(([, t]) => t))];
+export async function retrieveEvidence(db: RetrievalReader, q: Search) {
+  const types = q.termType ? [q.termType] : understandQuery(q.question).termTypes;
   const passages = await searchChunks(db, q);
-  if (!types.length && !passages.length) return { approved: [], unreviewed: [], conflicts: [], passages, missing: types };
+  if (!types.length && !passages.length) return { approved: [], unreviewed: [], conflicts: [], passages, missing: types, termLimitReached: false };
   const rows = await db.execute<Pick<Passage, "runId" | "documentId" | "documentVersionId" | "supplierId"> & { id: string }>(
-    sql`select distinct t.id,c.run_id "runId",c.document_id "documentId",c.document_version_id "documentVersionId",c.supplier_id "supplierId" from ${visible(q)} cross join lateral (${matchingTerms(q, types)}) t ${types.length ? sql.empty() : sql`where c.id in ${passages.map((p) => p.id)}`}`,
+    sql`select distinct t.id,c.run_id "runId",c.document_id "documentId",c.document_version_id "documentVersionId",c.supplier_id "supplierId" from ${visibleChunks(q)} cross join lateral (${matchingTerms(q, types)}) t ${types.length ? sql.empty() : sql`where c.id in ${passages.map((p) => p.id)}`} order by t.id limit 101`,
   );
-  const ids = new Set(rows.map((r) => r.id));
-  const terms = (await loadTerms(db, q.workspaceId, [...new Map(rows.map((r) => [r.runId, r])).values()])).filter((t) =>
-    ids.has(t.id),
-  );
+  const selected = rows.slice(0, 100);
+  const terms = await loadTerms(db, q.workspaceId, [...new Map(selected.map((r) => [r.runId, r])).values()], selected.map((r) => r.id));
   const approved = terms.filter((t) => isFact(t.status));
   const unreviewed = terms.filter((t) => t.status === "proposed" || t.status === "changed");
   const conflicts = approved.flatMap((a, i) =>
@@ -206,14 +211,27 @@ export async function retrieveEvidence(db: Db, q: Search) {
           a.supplierId === b.supplierId &&
           a.type === b.type &&
           (a.documentVersionId === b.documentVersionId || a.scope.level === "supplier" || b.scope.level === "supplier") &&
-          (a.scope.level === "supplier" || b.scope.level === "supplier" || JSON.stringify(a.scope) === JSON.stringify(b.scope)) &&
+          (a.scope.level === "supplier" || b.scope.level === "supplier" || canonicalJson(a.scope) === canonicalJson(b.scope)) &&
           (!a.validity.until || !b.validity.from || a.validity.until >= b.validity.from) &&
           (!b.validity.until || !a.validity.from || b.validity.until >= a.validity.from) &&
-          JSON.stringify(a.rule) !== JSON.stringify(b.rule),
+          canonicalJson(a.rule) !== canonicalJson(b.rule),
       )
       .map((b) => [a.id, b.id]),
   );
-  return { approved, unreviewed, conflicts, passages, missing: types.filter((type) => !approved.some((t) => t.type === type)) };
+  return { approved, unreviewed, conflicts, passages, termLimitReached: rows.length > selected.length, missing: types.filter((type) => !approved.some((t) => t.type === type)) };
+}
+
+/** Adjacent chunks in the same section and heading, with the original scope reapplied. */
+export async function expandNeighbors(db: RetrievalReader, filters: Filters, seeds: Passage[]) {
+  const anchors = seeds.slice(0, 5);
+  if (!anchors.length) return [];
+  const values = sql.join(anchors.map((p) => sql`(${p.id}::uuid)`), sql`,`);
+  return db.execute<Passage>(sql`select distinct ${passageFields} from ${visibleChunks(filters)}
+    join document_chunks anchor on anchor.workspace_id=c.workspace_id and anchor.run_id=c.run_id
+      and anchor.section=c.section and anchor.heading is not distinct from c.heading
+      and c.ordinal between anchor.ordinal-1 and anchor.ordinal+1 and c.ordinal<>anchor.ordinal
+    join (values ${values}) picked(id) on picked.id=anchor.id
+    order by c.ordinal,c.id limit 10`);
 }
 
 export function assembleContext(e: Awaited<ReturnType<typeof retrieveEvidence>>, budget = 6000) {

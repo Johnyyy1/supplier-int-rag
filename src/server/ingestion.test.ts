@@ -227,6 +227,33 @@ test("commercial review, comparison snapshots, carry-forward and soft deletion",
   assert.equal(pending.unreviewed[0].id, t.id);
   assert.ok(pending.passages[0].ranks.lexical);
   assert.ok(assembleContext(pending).insufficientEvidence);
+  const { resolveCitation, termRevision } = await import("./retrieval/citations.ts");
+  const { buildContext } = await import("./retrieval/context.ts");
+  const { runCopilotTool } = await import("./retrieval/registry.ts");
+  const { randomUUID } = await import("node:crypto");
+  const source = { kind: "passage", id: pending.passages[0].id, versionId: t.documentVersionId };
+  const provisional = { kind: "term", id: t.id, versionId: t.documentVersionId, revision: termRevision(t) };
+  const events: unknown[] = [];
+  const session = { workspaceId: A, userId: "test" };
+  const scope = { workspaceId: A, documentId: doc.id };
+  const correlationId = randomUUID();
+  const telemetry = { correlationId, record: (event: unknown) => events.push(event) };
+  const confidential = "private-query-fingerprint";
+  const retrieved = await runCopilotTool(session, "searchSupplierDocuments", { documentId: doc.id, question: "shipping " + confidential }, telemetry);
+  assert.equal(retrieved.ok, true);
+  assert.match(JSON.stringify(events), new RegExp(correlationId));
+  assert.doesNotMatch(JSON.stringify(events), new RegExp(confidential));
+  for (const hostile of [{ workspaceId: B }, { allowHistorical: true }, { limit: 1000000 }, { validOn: "2026-02-31" },
+    { supplierId: "' OR 1=1" }, { question: "x".repeat(3000) }]) {
+    const rejected = await runCopilotTool(session, "searchSupplierDocuments", { question: "shipping", ...hostile }, telemetry);
+    assert.equal(rejected.ok, false);
+  }
+  assert.equal((await resolveCitation(getDb(), scope, { source })).valid, true);
+  assert.equal((await resolveCitation(getDb(), scope, { source: provisional, quote: t.source.excerpt })).valid, true);
+  assert.equal((await resolveCitation(getDb(), scope, { source, quote: "invented supplier statement" })).valid, false);
+  assert.equal((await resolveCitation(getDb(), scope, { source: { ...source, id: randomUUID() } })).valid, false);
+  assert.equal((await resolveCitation(getDb(), scope, { source: { ...source, versionId: randomUUID() } })).valid, false);
+  assert.equal((await resolveCitation(getDb(), { workspaceId: B }, { source })).valid, false);
   const input = { runId: t.runId, key: t.key, basis: t.basis, action: "approve" };
   const decide = (patch = {}, workspace = A) => reviewTerm(workspace, "tester", doc.id, { ...input, ...patch });
   await assert.rejects(decide({}, B), { status: 404 });
@@ -253,6 +280,14 @@ test("commercial review, comparison snapshots, carry-forward and soft deletion",
   assert.ok(evidence.passages[0].ranks.semantic);
   assert.ok(assembleContext(evidence).text.includes(t.id));
   assert.equal(assembleContext(evidence, 3).text, "");
+  assert.equal((await resolveCitation(getDb(), scope, { source: provisional })).valid, false, "review invalidates provisional citation");
+  const other = { ...evidence.approved[0], id: randomUUID() };
+  const combined = { ...evidence, approved: [...evidence.approved, other], conflicts: [[t.id, other.id]] };
+  const fullContext = buildContext(combined, { contextLimit: 16000, reservedTokens: 2000, evidenceTokens: 5000 });
+  assert.deepEqual(fullContext.entries[0].sources.map((ref) => ref.id), [t.id, other.id]);
+  const tooSmall = buildContext(combined, { contextLimit: 100, reservedTokens: 20, evidenceTokens: 5000 });
+  assert.ok(tooSmall.metrics.truncationReasons.includes("conflict_exceeds_budget"));
+  assert.equal(tooSmall.potentialConflicts.length, 1);
   const duplicate = assembleContext({ ...evidence, passages: [...evidence.passages, ...evidence.passages] });
   assert.equal(duplicate.text, assembleContext(evidence).text);
   const conflict = assembleContext({ ...evidence, missing: [], conflicts: [[t.id, "other"]] });
@@ -273,13 +308,16 @@ test("commercial review, comparison snapshots, carry-forward and soft deletion",
   const next = await processRun();
   assert.equal(next.status, "approved");
   assert.deepEqual((await searchChunks(getDb(), query)).map(p => p.runId).filter(id => id !== next.runId), []);
+  assert.equal((await resolveCitation(getDb(), scope, { source })).valid, false, "old extraction run is unavailable");
   await assert.rejects(decide(), { status: 409 });
   // Simulate a changed extractor basis for the same stable key.
   await getDb().execute(sql`update commercial_terms set basis = repeat('a',64) where id = ${next.id}`);
   const detail = await records.getDocumentDetail(A, doc.id);
   assert.equal(detail?.terms.find(x => x.id === next.id)?.status, "changed");
   assert.equal(detail?.termHistory.length, 3);
+  const newPassage = (await searchChunks(getDb(), query))[0];
   await records.deleteDocument(A, doc.id);
+  assert.equal((await resolveCitation(getDb(), scope, { source: { ...source, id: newPassage.id } })).valid, false);
   assert.deepEqual(await searchChunks(getDb(), query), []);
   assert.equal(await records.getDocumentDetail(A, doc.id), null);
   assert.equal(await records.getDocumentFile(A, doc.id, storage), null);

@@ -1,3 +1,4 @@
+import { currentProductSource } from "../retrieval/products.ts";
 import { createHash } from "node:crypto";
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -150,7 +151,7 @@ export const plausible = (c: Candidate) =>
 
 export async function computeMatches(db: Reader, workspaceId: string, targets: Target[], config: MatchingConfig) {
   // shortcut: loads the workspace catalog into memory; page by product when a workspace exceeds ~100k supplier products.
-  const catalog = await db.select({ id: sp.id, productId: sp.productId, normalized: sp.normalized }).from(sp).where(and(eq(sp.workspaceId, workspaceId), sql`${sp.productId} is not null`));
+  const catalog = await db.select({ id: sp.id, productId: sp.productId, normalized: sp.normalized }).from(sp).where(and(eq(sp.workspaceId, workspaceId), sql`${sp.productId} is not null`, currentProductSource));
   const membership = new Map(catalog.map((c) => [c.id, c.productId!]));
   const normalizedOf = new Map(catalog.map((c) => [c.id, c.normalized]));
   const membersOf = (productId: string, except?: string) => [...membership].filter(([id, p]) => p === productId && id !== except).map(([id]) => id);
@@ -164,9 +165,9 @@ export async function computeMatches(db: Reader, workspaceId: string, targets: T
   for (const target of targets) {
     const ranked = await retrieve(db, {
       workspaceId, supplierId: target.supplierId, supplierProductId: target.id, normalizedText: target.normalized.text, keys: target.normalized.keys,
-      category: target.normalized.category, embedding: vectors.get(target.id) ?? null, modelKey: config.embedder?.key ?? null,
+      category: target.normalized.category, requireCurrentSource: true, embedding: vectors.get(target.id) ?? null, modelKey: config.embedder?.key ?? null,
     }, config.topK * 3, config.channels);
-    const current = membership.get(target.id)!;
+    const current = membership.get(target.id) ?? target.productId;
     const byProduct = new Map<string, (typeof ranked)[number]>();
     for (const hit of ranked) {
       const productId = membership.get(hit.supplierProductId);
@@ -297,11 +298,12 @@ export async function getMatching(workspaceId: string, projectId: string, db: Db
     const productIds = [...new Set([...rows.map((r) => r.productId), ...candidates.map((c) => c.productId)].filter((id): id is string => !!id))];
     const productRows = productIds.length ? await tx.select().from(products).where(and(eq(products.workspaceId, workspaceId), inArray(products.id, productIds))) : [];
     const memberRows = productIds.length ? await tx.select({ id: sp.id, productId: sp.productId, description: sp.description, supplierCode: sp.supplierCode, manufacturer: sp.manufacturer, mpn: sp.mpn, gtin: sp.gtin, source: sp.source, supplier: suppliers.name, attributes: sql<NormalizedProduct["attributes"]>`${sp.normalized} -> 'attributes'` })
-      .from(sp).innerJoin(suppliers, eq(suppliers.id, sp.supplierId)).where(and(eq(sp.workspaceId, workspaceId), inArray(sp.productId, productIds))) : [];
+      .from(sp).innerJoin(suppliers, eq(suppliers.id, sp.supplierId)).where(and(eq(sp.workspaceId, workspaceId), inArray(sp.productId, productIds), currentProductSource)) : [];
     const history = ids.length ? await tx.select().from(md).where(and(eq(md.workspaceId, workspaceId), inArray(md.supplierProductId, ids))).orderBy(asc(md.sequence)) : [];
     const product = (id: string | null) => {
       const p = productRows.find((r) => r.id === id);
-      return p ? { id: p.id, name: p.name, category: p.category, members: memberRows.filter((m) => m.productId === p.id) } : null;
+      const members = memberRows.filter((m) => m.productId === id);
+      return p && members.length ? { id: p.id, name: p.name, category: p.category, members } : null;
     };
     const items = rows.map((row) => {
       const lines = sources.lines.filter((l) => l.key === row.identityKey && l.input.supplierId === row.supplierId);
@@ -312,7 +314,10 @@ export async function getMatching(workspaceId: string, projectId: string, db: Db
         status: row.matchStatus, matchedBy: row.matchedBy, matchedAt: row.matchedAt, policy: row.matchPolicy, productId: row.productId,
         product: product(row.productId),
         offers: lines.map((l) => ({ ...l.source, filename: l.filename, unitPrice: l.record.fields.unitPrice?.value ?? null, currency: l.record.fields.currency?.value ?? null, priceBasisQuantity: l.record.fields.priceBasisQuantity?.value ?? null, priceBasisUnit: l.record.fields.priceBasisUnit?.value ?? null, packaging: l.input.packaging ?? null, trusted: l.input.trusted, evidence: l.evidence })),
-        candidates: candidates.filter((c) => c.supplierProductId === row.id).map((c) => ({ ...c, product: product(c.productId), rejected: lastOnPair(c.productId) === "reject" })),
+        candidates: candidates.filter((c) => c.supplierProductId === row.id).flatMap((c) => {
+          const candidate = product(c.productId);
+          return candidate ? [{ ...c, product: candidate, rejected: lastOnPair(c.productId) === "reject" }] : [];
+        }),
         history: history.filter((h) => h.supplierProductId === row.id),
       };
     });
