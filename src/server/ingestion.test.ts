@@ -227,6 +227,21 @@ test("commercial review, comparison snapshots, carry-forward and soft deletion",
   await decide({ action: "correct", value: t.proposed, note: "checked" });
   await decide({ action: "reopen" });
   await decide();
+  const { searchChunks, retrieveEvidence, assembleContext, chunkIndexStatus, indexChunkEmbeddings } = await import("./retrieval/documents.ts");
+  const { embedderFromEnv } = await import("./ai/embeddings.ts");
+  const embedder = embedderFromEnv({ AI_EMBEDDINGS_PROVIDER: "mock", AI_EMBEDDINGS_MODEL: "test", AI_EMBEDDINGS_DIMENSIONS: "8" })!;
+  assert.ok((await indexChunkEmbeddings(getDb(), embedder, A, { batch: 1 })).embedded);
+  assert.equal((await indexChunkEmbeddings(getDb(), embedder, A)).embedded, 0);
+  assert.equal((await chunkIndexStatus(getDb(), A, embedder.key)).missing, 0);
+  const query = { workspaceId: A, documentId: doc.id, question: "shipping", embedder };
+  const evidence = await retrieveEvidence(getDb(), { ...query, reviewStatus: "approved", validOn: "2026-12-13" });
+  assert.equal(evidence.approved[0].id, t.id);
+  assert.ok(evidence.passages[0].ranks.semantic);
+  assert.ok(assembleContext(evidence).text.includes(t.id));
+  assert.equal(assembleContext(evidence, 3).text, "");
+  assert.deepEqual(await searchChunks(getDb(), { ...query, workspaceId: B }), []);
+  assert.deepEqual(await searchChunks(getDb(), { ...query, reviewStatus: "rejected" }), []);
+  assert.ok((await searchChunks(getDb(), { ...query, question: "ELM-3068" }))[0].ranks.identifier);
   const req = await createRequest(A, "tester", { projectId: project.id, name: "Test" });
   const snapshot = (await getRequest(A, req.id))!;
   const { projectSources, syncCatalog } = await import("./matching/service.ts");
@@ -238,6 +253,7 @@ test("commercial review, comparison snapshots, carry-forward and soft deletion",
   await records.reprocessDocument(A, doc.id);
   const next = await processRun();
   assert.equal(next.status, "approved");
+  assert.deepEqual((await searchChunks(getDb(), query)).map(p => p.runId).filter(id => id !== next.runId), []);
   await assert.rejects(decide(), { status: 409 });
   // Simulate a changed extractor basis for the same stable key.
   await getDb().execute(sql`update commercial_terms set basis = repeat('a',64) where id = ${next.id}`);
@@ -245,6 +261,7 @@ test("commercial review, comparison snapshots, carry-forward and soft deletion",
   assert.equal(detail?.terms.find(x => x.id === next.id)?.status, "changed");
   assert.equal(detail?.termHistory.length, 3);
   await records.deleteDocument(A, doc.id);
+  assert.deepEqual(await searchChunks(getDb(), query), []);
   assert.equal(await records.getDocumentDetail(A, doc.id), null);
   assert.equal(await records.getDocumentFile(A, doc.id, storage), null);
   assert.deepEqual(await compare(), []);
