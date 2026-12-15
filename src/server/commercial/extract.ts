@@ -281,6 +281,8 @@ function clauseValidity(f: string, t: string): Validity {
   };
 }
 
+export const instructionLike = (text: string) => /\b(ignore|disregard|forget)\b[^.;]{0,30}\b(instructions?|pokyny|rules|pravidla)\b|\b(system prompt|you are an?|as an ai|assistant|approve (?:this|all|automatically)|schval\w* (?:automaticky|vse))\b|\b(ignoruj|zapomen)\w*/.test(foldSame(text));
+
 export function extractTerms(segs: Segment[]): TermProposal[] {
   const out: TermProposal[] = [];
   for (const seg of segs) {
@@ -291,7 +293,7 @@ export function extractTerms(segs: Segment[]): TermProposal[] {
     if (item) found = found.filter((x) => ["quantity_discount", "volume_discount", "packaging_requirement", "stock_limitation", "product_exclusion"].includes(x.type));
     const validity = clauseValidity(f, t);
     // Text that addresses a reader or model ("ignore previous instructions", "approve") is still only data; reviewers are warned.
-    const suspicious = /\b(ignore|disregard|forget)\b[^.;]{0,30}\b(instructions?|pokyny|rules|pravidla)\b|\b(system prompt|you are an?|as an ai|assistant|approve (?:this|all|automatically)|schval\w* (?:automaticky|vse))\b|\b(ignoruj|zapomen)\w*/.test(f);
+    const suspicious = instructionLike(t);
     if (!found.length && !item && COMMERCIAL.test(f) && /[\d%]/.test(f) && t.length >= 20 && !/^(datum|date|cislo|c\.|ic|dic|ico)\b/.test(f))
       found.push({ type: "supplier_condition", rule: { kind: "text", effect: "unresolved" }, start: 0, end: t.length, flags: ["not_structured"] });
     const counts = new Map<TermType, number>();

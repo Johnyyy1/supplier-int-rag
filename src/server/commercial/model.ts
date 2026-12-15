@@ -3,7 +3,7 @@ import { checkTermValue, SCOPE_LEVELS, TERM_TYPES, TYPE_RULES, type Flag, type R
 import type { AiCallRecord, ModelClient } from "../ai/client.ts";
 import type { Segment } from "../documents/representation.ts";
 import { parseVatBasis } from "../pipeline/units.ts";
-import { foldSame, readers } from "./extract.ts";
+import { foldSame, instructionLike, readers } from "./extract.ts";
 
 /**
  * Model-assisted commercial-terms extraction for clauses the deterministic
@@ -44,7 +44,7 @@ export function termsPrompt(segs: { id: string; segment: Segment }[]) {
 }
 
 const ws = (s: string) => s.replace(/\s+/g, " ").trim();
-const within = (part: string | null, whole: string) => part === null || foldSame(ws(whole)).includes(foldSame(ws(part)));
+const within = (part: string | null, whole: string) => part === null || whole.includes(part);
 
 export interface ModelTermsResult { terms: TermProposal[]; dropped: { reference: number; quote: number; value: number; schema: number }; proposed: number }
 
@@ -70,10 +70,10 @@ export function validateProposal(proposal: TermsProposal, segs: { id: string; se
     const key = `${seg.rowIds.join("+")}:${p.type}`;
     const n = (counts.get(key) ?? 0) + 1;
     counts.set(key, n);
-    const quote = ws(p.quote);
+    const quote = p.quote;
     terms.push({
       key: `m:${key}:${n}`, type: p.type, ...checked.value, method: "model",
-      flags: [...new Set<Flag>(["model_interpretation", ...rule.flags])].sort(),
+      flags: [...new Set<Flag>(["model_interpretation", ...rule.flags, ...(instructionLike(seg.text) ? ["instruction_like" as const] : [])])].sort(),
       source: { cellIds: seg.cellIds, rowIds: seg.rowIds, locator: seg.locator, excerpt: quote, value: ws([p.amount_text, p.threshold_text, p.percent_text, p.quantity_text, p.days_text, p.date_text].filter(Boolean).join(" ")) || quote },
     });
   }

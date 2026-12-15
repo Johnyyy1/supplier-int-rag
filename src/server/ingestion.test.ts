@@ -224,7 +224,16 @@ test("commercial review, comparison snapshots, carry-forward and soft deletion",
   await assert.rejects(decide({ basis: "0".repeat(64) }), { status: 409 });
   await assert.rejects(decide({ action: "correct", note: "reason", value: {} }), { status: 400 });
   for (const action of ["reject", "correct"]) await assert.rejects(decide({ action, value: t.proposed, note: " " }), { status: 400 });
-  await decide({ action: "correct", value: t.proposed, note: "checked" });
+  await decide({ action: "correct", value: { ...t.proposed, validity: { from: "2026-01-01", until: "2026-02-01" } }, note: "checked" });
+  const corrected = { workspaceId: A, documentId: doc.id, projectId: project.id, supplierId: doc.supplierId, documentVersionId: t.documentVersionId,
+    question: "shipping", termType: t.type, reviewStatus: "corrected" as const, kind: "text" as const };
+  const retrieval = await import("./retrieval/documents.ts");
+  assert.equal((await retrieval.searchChunks(getDb(), { ...corrected, validOn: "2026-02-01" })).length, 1);
+  assert.deepEqual(await retrieval.searchChunks(getDb(), { ...corrected, validOn: "2026-02-02" }), []);
+  assert.deepEqual(await retrieval.searchChunks(getDb(), { ...corrected, supplierId: B }), []);
+  assert.deepEqual(await retrieval.searchChunks(getDb(), { ...corrected, projectId: B }), []);
+  assert.deepEqual(await retrieval.searchChunks(getDb(), { ...corrected, documentVersionId: B }), []);
+  assert.deepEqual(await retrieval.searchChunks(getDb(), { ...corrected, kind: "table" }), []);
   await decide({ action: "reopen" });
   await decide();
   const { searchChunks, retrieveEvidence, assembleContext, chunkIndexStatus, indexChunkEmbeddings } = await import("./retrieval/documents.ts");
