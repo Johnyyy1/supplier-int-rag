@@ -129,7 +129,7 @@ test("an M2.1 database (0006) with documents upgrades to 0007 unchanged; documen
   await Promise.all([fresh.end(), m21.end()]);
 });
 
-test("an M3 database (0007) with a stored comparison upgrades to 0008 unchanged", { skip }, async () => {
+test("a populated M3 database (0007) upgrades to 0008 with its rows unchanged and a fresh-install schema", { skip }, async () => {
   const fresh = await database("fresh8");
   await migrateTo(fresh);
   const m3 = await database("m3");

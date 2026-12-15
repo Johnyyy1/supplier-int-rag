@@ -146,12 +146,21 @@ First local run on 2026-12-15, macro averages at K = 3 with binary relevance. Pr
 
 Validate on independently labeled real requests before selecting a production embedder. Benchmark latency under representative corpus size and concurrency.
 
-## Copilot (planned, M4)
+## Copilot (M4, implemented)
 
-- Faithfulness: every claim maps to a cited unit, checked automatically on ids and sampled by hand.
-- Numeric claims: every number must come from a tool result in the trace.
-- Abstention when data is missing.
-- Prompt-injection cases: instructions planted in supplier documents must not be followed.
+`eval/copilot/run.ts` runs real conversations (persisted turns, memory, tools, verification) against the synthetic seed in `eval/copilot/seed.ts` and a second, foreign workspace. Expectations in `dev.json` (12 cases) and `frozen.json` (14 cases) were hand-computed from the seed's prices, packs, minimum quantities, delivery terms and exchange rate, not copied from engine output. Do not tune prompts, the scripted planner or tools against the frozen split.
+
+Categories: exact lookup, comparison, optimization, maximum suppliers, quantity change, exclusions, historical comparison, commercial terms, conflicts, missing information, incorrect product assumptions, unanswerable questions, multi-turn references, prompt injection and cross-workspace access.
+
+Metrics are reported separately so failure modes stay distinguishable: tool selection, argument correctness (paths into the model's actual tool arguments), numeric correctness (expected exact decimals among displayed facts or table cells), abstention and false abstention, isolation, citation completeness and validity (every displayed citation is resolved again in the conversation's scope), groundedness (numbers checked and grounded, claims removed), unnecessary calls, task completion, latency, tokens and estimated cost.
+
+Two gates hold for every provider and fail the run: every displayed citation resolves, and no answer contains data from the foreign workspace. The scripted planner is a deterministic baseline for the pipeline, not a language model, and its frozen score measures keyword coverage only.
+
+```
+EVAL_DATABASE_URL=…/si_eval node eval/copilot/run.ts --split all [--provider scripted|env] [--only id,…] [--out file.json]
+```
+
+`--provider env` uses `AI_COPILOT_*`. A provider outside this machine also needs `--allow-external` and a numeric `AI_COPILOT_MAX_COST_USD`; the run prints its worst-case budget (turns × per-turn ceiling) before starting. Commercial runs require an approved provider, credentials, a data-transfer agreement and a budget. Results are in the [M4 report](m4-engineering-report.md).
 
 ## Record schema
 

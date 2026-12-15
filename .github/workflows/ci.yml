@@ -89,6 +89,12 @@ jobs:
         env:
           EVAL_DATABASE_URL: ${{ env.PG }}/si_eval
 
+      # Scripted planner, no model: fails on an unresolvable displayed citation or foreign-workspace data.
+      - name: Copilot end-to-end evaluation (synthetic, scripted planner)
+        run: node eval/copilot/run.ts --split all --out "$RUNNER_TEMP/copilot.json"
+        env:
+          EVAL_DATABASE_URL: ${{ env.PG }}/si_eval
+
       - name: Build
         run: npm run build
         env:

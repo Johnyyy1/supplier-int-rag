@@ -41,7 +41,7 @@ On an existing Homebrew PostgreSQL install pgvector for that server version (`br
 | 0007 | M2.2 adds `commercial_terms`, append-only `commercial_term_events`, `document_chunks`, `document_chunk_embeddings` and `documents.deleted_at` | `0007_m22_commercial_terms_rag.down.sql` |
 | 0008 | M4 adds `copilot_conversations` (workspace, owner, optional project, pinned context ids, soft delete) and `copilot_messages` (role, status, verified answer, memory, trace id, metrics). Additive. See [copilot.md](copilot.md) | `0008_m4_copilot_conversations.down.sql` |
 
-Rollbacks run newest first and are tested to return the schema to 0007, 0005 and then 0003 (`src/server/db/migrations.test.ts`). A 0007 database holding a stored comparison upgrades to 0008 with that comparison unchanged. Rolling back 0008 deletes all Copilot conversations. Rolling back 0007 destroys review history and makes deleted documents visible again. Back up first.
+Rollbacks run newest first and are tested to return the schema to 0007, 0005 and then 0003 (`src/server/db/migrations.test.ts`). A populated 0007 database upgrades to 0008 with its rows unchanged and the same schema as a fresh install. Rolling back 0008 deletes all Copilot conversations. Rolling back 0007 destroys review history and makes deleted documents visible again. Back up first.
 
 ### Verified upgrade paths (2026-12-13)
 
