@@ -1,3 +1,4 @@
+import { loadTerms, termHistory } from "./commercial/store.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { applicableEvents, fieldBasis, reviewedRecord, type ReviewEvent } from "../lib/review.ts";
@@ -361,6 +362,8 @@ export async function getDocumentDetail(workspaceId: string, documentId: string,
     : [];
   const review = (await reviewOverlay(db, workspaceId, [{ versionId: version.id, runId: version.currentRunId }])).get(version.id);
   return {
+    terms: version.currentRunId ? await loadTerms(db, workspaceId, [{ runId: version.currentRunId, documentVersionId: version.id, documentId, supplierId: doc.supplierId }]) : [],
+    termHistory: await termHistory(db, workspaceId, version.id),
     document: doc,
     version: { ...version, status: doc.status },
     runs: runList,

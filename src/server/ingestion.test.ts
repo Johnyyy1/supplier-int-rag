@@ -203,3 +203,50 @@ test("project counts include only their own documents and extracted items", { sk
   assert.equal(listed.supplierCount, 1);
   assert.equal((await records.getProject(A, project.id))!.offers[0].itemCount, 7);
 });
+
+test("commercial review, comparison snapshots, carry-forward and soft deletion", { skip }, async () => {
+  await clearQueue();
+  const { reviewTerm } = await import("./commercial/store.ts");
+  const { createRequest, getRequest } = await import("./procurement/requests.ts");
+  const { buildEngineInput } = await import("./procurement/inputs.ts");
+  const project = await records.createProject(A, { name: "Terms", baseCurrency: "CZK" });
+  const bytes = Buffer.concat([Buffer.from("Shipping 250 CZK;;;;;;;\r\n"), fixture("elmat-katalog.csv")]);
+  const doc = await upload(A, project.id, "terms.csv", bytes, "Terms supplier");
+  const processRun = async () => {
+    await runJob((await jobs.claimJob("terms"))!, csvProvider, storage);
+    return (await records.getDocumentDetail(A, doc.id))!.terms.find(t => t.type === "delivery_fee")!;
+  };
+  const t = await processRun();
+  assert.ok(t);
+  const input = { runId: t.runId, key: t.key, basis: t.basis, action: "approve" };
+  const decide = (patch = {}, workspace = A) => reviewTerm(workspace, "tester", doc.id, { ...input, ...patch });
+  await assert.rejects(decide({}, B), { status: 404 });
+  await assert.rejects(decide({ basis: "0".repeat(64) }), { status: 409 });
+  await assert.rejects(decide({ action: "correct", note: "reason", value: {} }), { status: 400 });
+  for (const action of ["reject", "correct"]) await assert.rejects(decide({ action, value: t.proposed, note: " " }), { status: 400 });
+  await decide({ action: "correct", value: t.proposed, note: "checked" });
+  await decide({ action: "reopen" });
+  await decide();
+  const req = await createRequest(A, "tester", { projectId: project.id, name: "Test" });
+  const snapshot = (await getRequest(A, req.id))!;
+  const { projectSources, syncCatalog } = await import("./matching/service.ts");
+  await syncCatalog(getDb(), A, (await projectSources(getDb(), A, project.id)).lines);
+  const [product] = await getDb().select().from(schema.supplierProducts).where(sql`supplier_id = ${doc.supplierId}`);
+  snapshot.current.payload.lines.push({ productId: product.productId!, id: "1", description: product.description, quantity: "1", unit: "ks", requiredBy: null, specifications: [], currentSupplierId: null });
+  const compare = async () => (await buildEngineInput(getDb(), A, snapshot, "2026-12-13")).input.offers;
+  assert.ok((await compare())[0].commercialTerms?.facts.some(f => f.termId === t.id && f.status === "approved"));
+  await records.reprocessDocument(A, doc.id);
+  const next = await processRun();
+  assert.equal(next.status, "approved");
+  await assert.rejects(decide(), { status: 409 });
+  // Simulate a changed extractor basis for the same stable key.
+  await getDb().execute(sql`update commercial_terms set basis = repeat('a',64) where id = ${next.id}`);
+  const detail = await records.getDocumentDetail(A, doc.id);
+  assert.equal(detail?.terms.find(x => x.id === next.id)?.status, "changed");
+  assert.equal(detail?.termHistory.length, 3);
+  await records.deleteDocument(A, doc.id);
+  assert.equal(await records.getDocumentDetail(A, doc.id), null);
+  assert.equal(await records.getDocumentFile(A, doc.id, storage), null);
+  assert.deepEqual(await compare(), []);
+  await upload(A, project.id, "terms.csv", bytes, "Terms supplier");
+});

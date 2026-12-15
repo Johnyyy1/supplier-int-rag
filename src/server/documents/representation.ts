@@ -8,7 +8,7 @@ import type { ParsedCell, ParsedDocument, ParsedRow } from "../pipeline/types.ts
  * from `extraction_runs.parsed`, so it can always be rebuilt; the version
  * string changes whenever the rules below change.
  */
-export const REPRESENTATION_VERSION = "docrep@2026-12-13.1";
+export const REPRESENTATION_VERSION = "docrep@2026-12-15.1";
 export const CHUNKER_VERSION = "chunk@2026-12-13.1";
 
 export interface CellRef { id: string; text: string; header: string | null; locator: string; /** Spreadsheet/CSV column, or PDF x position: aligns a cell with its header. */ col: string | number | null }
@@ -38,7 +38,7 @@ const looksHeader = (row: ParsedRow) => row.cells.length >= 3 && row.cells.filte
 const column = (cell: ParsedCell) => (cell.locator.kind === "xlsx" ? cell.locator.cell.replace(/\d+$/, "") : cell.locator.kind === "csv" ? cell.locator.column : cell.x ?? null);
 const ref = (cell: ParsedCell, header: string | null = null): CellRef => ({ id: cell.id, text: clean(cell.text), header, locator: formatLocator(cell.locator), col: column(cell) });
 const sentenceEnd = (s: string) => /[.!?:;]$/.test(s.trim());
-const isHeading = (text: string) => text.length <= 70 && !sentenceEnd(text) && /^[\p{Lu}\d]/u.test(text) && !/,\s/.test(text) && !/:\s/.test(text);
+const isHeading = (text: string) => text.length <= 70 && !/\d|zdarma|free shipping|free delivery/i.test(text) && !sentenceEnd(text) && /^[\p{Lu}\d]/u.test(text) && !/,\s/.test(text) && !/:\s/.test(text);
 
 export function buildRepresentation(parsed: ParsedDocument): DocumentRepresentation {
   const bySection = new Map<string, ParsedRow[]>();
