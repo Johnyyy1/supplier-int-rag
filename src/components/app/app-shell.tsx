@@ -132,6 +132,7 @@ function SidebarNavigation({ projectNames, collapsed = false, onNavigate }: { pr
         </div>
       </div>
     </div>
+    <div className="mt-1"><NavLink item={NAVIGATION[5]} active={isActive(pathname, "/copilot")} collapsed={collapsed} onNavigate={onNavigate} /></div>
     <div className="sidebar-group-label mt-6">Správa</div>
     <div className="space-y-1">{NAVIGATION.slice(2, 4).map(item => <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} collapsed={collapsed} onNavigate={onNavigate} />)}</div>
     <CreateProjectDialog open={creating} onOpenChange={setCreating} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck, CircleDashed, FolderSearch, Info, Plus } from "lucide-react";
+import { CircleCheck, CircleDashed, FolderSearch, Info, MessagesSquare, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { AddOffersDialog } from "@/components/app/add-offers-dialog";
@@ -55,10 +55,13 @@ export function RealProjectView({ id }: { id: string }) {
             {project.deliveryDeadline && <span className="tabular">Termín dodání {formatDate(project.deliveryDeadline)}</span>}
           </div>
         </div>
-        <Button size="lg" className="px-3" onClick={() => setAddOpen(true)}>
-          <Plus aria-hidden="true" />
-          Přidat nabídky
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild size="lg" variant="outline" className="px-3"><Link href={`/copilot?project=${project.id}`}><MessagesSquare aria-hidden="true" />Zeptat se Copilota</Link></Button>
+          <Button size="lg" className="px-3" onClick={() => setAddOpen(true)}>
+            <Plus aria-hidden="true" />
+            Přidat nabídky
+          </Button>
+        </div>
       </header>
 
       <p className="flex gap-2 rounded-lg bg-muted p-3 text-sm leading-normal text-muted-foreground">
