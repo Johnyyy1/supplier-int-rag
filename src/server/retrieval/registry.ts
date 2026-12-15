@@ -9,7 +9,7 @@ import { normalizeName, RequestError } from "../records.ts";
 import { TERM_STATUSES, TERM_TYPES } from "../../lib/commercial/terms.ts";
 import { CitationInput, resolveCitation, SourceReference } from "./citations.ts";
 import { buildContext, ContextBudget } from "./context.ts";
-import { retrieveEvidence, type RetrievalReader } from "./documents.ts";
+import { expandNeighbors, retrieveEvidence, type RetrievalReader } from "./documents.ts";
 import { retrievalIndexVersion, type RetrievalEvent, type RetrievalTelemetry } from "./observability.ts";
 import { currentProductSource } from "./products.ts";
 import { Question, understandQuery } from "./query.ts";
@@ -51,6 +51,7 @@ interface Operation {
   session: ToolSession;
   event: RetrievalEvent;
   modelBudget: z.infer<typeof ContextBudget>;
+  expandAdjacent: boolean;
 }
 
 function define<I, O>(input: z.ZodType<I>, output: z.ZodType<O>, run: (db: RetrievalReader, op: Operation, args: I) => Promise<O>) {
@@ -61,19 +62,22 @@ function historical(session: ToolSession, documentVersionId?: string) {
   return !!documentVersionId && session.historicalVersions?.has(documentVersionId) === true;
 }
 
-const retrieve = define(searchInput, contextOut, async (db, { session, event, modelBudget }, args) => {
+const retrieve = define(searchInput, contextOut, async (db, { session, event, modelBudget, expandAdjacent }, args) => {
   event.category = understandQuery(args.question).category;
-  event.configuration = "domain_lexical";
+  const expand = expandAdjacent && event.tool === "retrieveCommercialEvidence";
+  event.configuration = expand ? "domain_lexical_adjacent" : "domain_lexical";
+  const filters = { ...args, workspaceId: session.workspaceId, allowHistorical: historical(session, args.documentVersionId) };
   const evidence = await retrieveEvidence(db, {
-    ...args, workspaceId: session.workspaceId, allowHistorical: historical(session, args.documentVersionId),
+    ...filters,
     onSearch: ({ ms, ...metrics }) => Object.assign(event, metrics, { retrievalMs: ms }),
   });
   const start = performance.now();
+  const neighbors = expand ? await expandNeighbors(db, filters, evidence.passages) : [];
   const context = buildContext(evidence, {
     contextLimit: Math.min(args.budget.contextLimit, modelBudget.contextLimit),
     reservedTokens: Math.max(args.budget.reservedTokens, modelBudget.reservedTokens),
     evidenceTokens: Math.min(args.budget.evidenceTokens, modelBudget.evidenceTokens),
-  });
+  }, neighbors);
   event.contextMs = performance.now() - start;
   return context;
 });
@@ -132,7 +136,7 @@ export const copilotTools = { ...procurementTools, ...evidenceTools };
 
 export async function runCopilotTool(
   session: ToolSession, name: string, raw: unknown,
-  options: { correlationId?: string; record?: RetrievalTelemetry; modelBudget?: z.infer<typeof ContextBudget> } = {},
+  options: { correlationId?: string; record?: RetrievalTelemetry; modelBudget?: z.infer<typeof ContextBudget>; expandAdjacent?: boolean } = {},
 ) {
   const operationId = randomUUID();
   const started = performance.now();
@@ -157,7 +161,9 @@ export async function runCopilotTool(
       const evidenceTool = evidenceTools[name as EvidenceToolName];
       data = await readSnapshot(getDb(), async (db) => {
         await db.execute(sql`set local statement_timeout = '2s'`);
-        return (evidenceTool.run as (db: RetrievalReader, op: Operation, args: unknown) => Promise<unknown>)(db, { session, event, modelBudget: modelBudget.data }, args.data);
+        return (evidenceTool.run as (db: RetrievalReader, op: Operation, args: unknown) => Promise<unknown>)(db, {
+          session, event, modelBudget: modelBudget.data, expandAdjacent: options.expandAdjacent === true,
+        }, args.data);
       });
       data = evidenceTool.output.parse(data);
     } else {

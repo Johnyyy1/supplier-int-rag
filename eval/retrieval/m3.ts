@@ -128,11 +128,52 @@ try {
     }
     results.push({ config: config.name, aggregate, categories: Object.fromEntries([...new Set(rows.map((r) => r.category))].map((c) => [c, summary(rows.filter((r) => r.category === c))])), rows });
   }
+  // A separate development diagnostic isolates the cost and benefit of adjacency.
+  // Its rows are excluded from the frozen category and aggregate scores.
+  const [diagnosticWorkspace] = await db.insert(schema.workspaces).values({ name: "Synthetic adjacency diagnostic" }).returning();
+  const clause = "Doprava zdarma od 7000 Kč. " + "Standardní podmínky odběru. ".repeat(45);
+  const exception = "Paletové zásilky se účtují samostatně.";
+  const diagnosticSeed = await seed(db, diagnosticWorkspace.id, [clause], -1);
+  const [runId] = diagnosticSeed.current.keys();
+  const rows = [clause, exception].map((text, index) => ({
+    id: `r${index + 1}`, section: "Terms",
+    cells: [{ id: `r${index + 1}c1`, text, locator: { kind: "csv", row: index + 1, column: "1" } }],
+  }));
+  await db.execute(sql`update extraction_runs set parsed=jsonb_set(parsed,'{rows}',${JSON.stringify(rows)}::jsonb)
+    where id=${runId} and workspace_id=${diagnosticWorkspace.id}`);
+  await backfill();
+  const diagnosticQuery = { workspaceId: diagnosticWorkspace.id, question: "doprava zdarma", limit: 1 };
+  const diagnosticEvidence = await retrieveEvidence(db, diagnosticQuery);
+  const adjacent = await expandNeighbors(db, diagnosticQuery, diagnosticEvidence.passages);
+  const sufficientBudget = { contextLimit: 16000, reservedTokens: 2000, evidenceTokens: 7000 };
+  const lexicalContext = buildContext(diagnosticEvidence, sufficientBudget);
+  const expandedContext = buildContext(diagnosticEvidence, sufficientBudget, adjacent);
+  const limitedContext = buildContext(diagnosticEvidence, {
+    ...sufficientBudget, evidenceTokens: lexicalContext.metrics.estimatedTokens,
+  }, adjacent);
+  assert.ok(lexicalContext.text.includes("Doprava zdarma") && !lexicalContext.text.includes(exception));
+  assert.ok(expandedContext.text.includes(exception));
+  assert.equal(limitedContext.metrics.includedChunks, 0, "a known adjacent exception is omitted with its parent under pressure");
+  assert.ok(limitedContext.insufficientEvidence);
+  assert.ok(limitedContext.metrics.truncationReasons.includes("section_exceeds_budget"));
+  const diagnosticSession = { workspaceId: diagnosticWorkspace.id, userId: "evaluation" };
+  const toolArgs = { question: diagnosticQuery.question, limit: 1 };
+  const registryBase = await runCopilotTool(diagnosticSession, "retrieveCommercialEvidence", toolArgs);
+  const registryExpanded = await runCopilotTool(diagnosticSession, "retrieveCommercialEvidence", toolArgs, { expandAdjacent: true });
+  assert.ok(registryBase.ok && !JSON.stringify(registryBase.data).includes(exception));
+  assert.ok(registryExpanded.ok && JSON.stringify(registryExpanded.data).includes(exception));
+  const adjacencyDiagnostic = {
+    labeledPassages: 2, rankedContextCoverage: .5, expandedContextCoverage: 1,
+    rankedEstimatedTokens: lexicalContext.metrics.estimatedTokens,
+    expandedEstimatedTokens: expandedContext.metrics.estimatedTokens,
+    limitedBudgetReasons: limitedContext.metrics.truncationReasons,
+  };
   const output = JSON.stringify({ fixture: createHash("sha256").update(fixture).digest("hex"), hardware: { cpu: cpus()[0]?.model, memoryBytes: totalmem(), platform: process.platform },
-    cutoffs, indexing, embeddings, model: embedder?.key ?? null, results }, null, 2);
+    cutoffs, indexing, embeddings, model: embedder?.key ?? null, results, adjacencyDiagnostic }, null, 2);
   const out = process.argv.indexOf("--out");
   if (out !== -1) writeFileSync(process.argv[out + 1], output + "\n");
   console.log(results.map(({ config, aggregate }) => ({ config, ...aggregate })));
+  console.log({ adjacencyDiagnostic });
 } finally {
   await closeDb();
 }

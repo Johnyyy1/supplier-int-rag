@@ -5149,5 +5149,15 @@
         }
       ]
     }
-  ]
+  ],
+  "adjacencyDiagnostic": {
+    "labeledPassages": 2,
+    "rankedContextCoverage": 0.5,
+    "expandedContextCoverage": 1,
+    "rankedEstimatedTokens": 2277,
+    "expandedEstimatedTokens": 2633,
+    "limitedBudgetReasons": [
+      "section_exceeds_budget"
+    ]
+  }
 }

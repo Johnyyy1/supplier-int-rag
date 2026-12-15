@@ -40,7 +40,7 @@ export function understandQuery(raw: string) {
   let category: QueryCategory = "document";
   if (calculation) category = termTypes.length ? "mixed" : "procurement";
   else if (historical) category = "historical";
-  else if (exactCode || codes.length) category = "product";
+  else if (exactCode || codes.length) category = termTypes.length ? "mixed" : "product";
   else if (synthesis) category = "synthesis";
   else if (termTypes.length) category = "commercial";
   else if (/\b(?:supplier (?:lookup|profile)|who (?:is|supplies)|kdo (?:je|dodava)|kontakt na dodavatele)\b/.test(normalized)) category = "supplier";
@@ -52,7 +52,8 @@ export function understandQuery(raw: string) {
     lexicalTokens: [...new Set(normalized.match(/[a-z0-9]+/g) ?? [])].filter((token) => !stop.has(token)).slice(0, 32),
     aliases: matched.map((topic) => topic.lexemes).filter(Boolean),
     steps: category === "procurement" ? ["calculateScenarios"] as const
-      : category === "mixed" ? ["calculateScenarios", "retrieveCommercialEvidence"] as const
+      : category === "mixed" && calculation ? ["calculateScenarios", "retrieveCommercialEvidence"] as const
+      : category === "mixed" ? ["lookupProduct", "retrieveCommercialEvidence"] as const
       : category === "product" ? ["lookupProduct", "searchSupplierDocuments"] as const
       : category === "supplier" ? ["lookupSupplier"] as const
       : category === "commercial" ? ["retrieveCommercialEvidence"] as const

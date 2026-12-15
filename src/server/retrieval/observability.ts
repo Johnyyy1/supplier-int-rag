@@ -6,7 +6,7 @@ export interface RetrievalEvent {
   correlationId?: string;
   tool: string;
   category?: QueryCategory;
-  configuration?: "domain_lexical" | "structured" | "citation";
+  configuration?: "domain_lexical" | "domain_lexical_adjacent" | "structured" | "citation";
   indexVersion: typeof CHUNKER_VERSION;
   embeddingModel?: string | null;
   candidates?: Partial<Record<"identifier" | "lexical" | "semantic", number>>;

@@ -13,6 +13,8 @@ test("bilingual deterministic routing does not replace business literals", () =>
     ["calculateScenarios", "retrieveCommercialEvidence"]);
   assert.equal(understandQuery("Find all offers for manufacturer part 069731.").exactCode, "069731");
   assert.equal(understandQuery("Číslo dílu 69731.").exactCode, "69731");
+  assert.deepEqual(understandQuery("Is shipping free for manufacturer part 069731?").steps,
+    ["lookupProduct", "retrieveCommercialEvidence"]);
   assert.equal(understandQuery("kontakt na dodavatele").category, "supplier");
   assert.equal(understandQuery("Compare the previous offer").category, "historical");
   assert.equal(understandQuery("Compare offers across suppliers").category, "synthesis");
