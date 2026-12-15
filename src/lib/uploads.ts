@@ -119,6 +119,8 @@ export interface Run {
 }
 
 export interface DocumentDetail {
+  terms: import("./commercial/terms").StoredTerm[];
+  termHistory: import("./commercial/review").TermEvent[];
   document: RealDocument;
   version: {
     id: string;

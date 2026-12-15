@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { TYPE_LABEL, type TermType } from "@/lib/commercial/terms";
 import { formatDate } from "@/lib/format";
 import type { Amount, ComparisonResult, EngineInput, LineOption, RequestPayload, ScenarioResult } from "@/lib/procurement/terms";
 import { api, useApi } from "@/lib/uploads";
@@ -520,6 +521,31 @@ function ComparisonView({ detail }: { detail: ComparisonDetail }) {
           </table>
         </div>
         <p className="border-t px-4 py-2 text-xs text-muted-foreground">Částečné nabídky se neřadí spolu s úplnými; jejich součet nepokrývá celý požadavek.</p>
+      </section>
+
+      <section aria-labelledby="commercial-impact" className="divide-y rounded-xl border bg-card text-sm">
+        <h3 id="commercial-impact" className="px-4 py-3 font-medium">Jak podmínky ovlivnily pořadí</h3>
+        {result.suppliers.map(s => {
+          const offer = input.offers.find(o => o.id === s.offerId)!;
+          const best = result.suppliers.find(x => x.rank === 1);
+          const explanation = s.rank === 1 ? "Nejnižší celková cena mezi úplnými nabídkami včetně dopravy a poplatků."
+            : s.rank && best ? `Vyšší celková cena než u dodavatele ${best.supplierName} (${amount(best.total, cur)}).`
+            : s.missingLineIds.length ? `Chybějící položky: ${s.missingLineIds.length}. Nabídku nelze porovnat jako úplnou.`
+            : `Bez pořadí · ${CATEGORY[s.category].label}`;
+          return <div key={s.offerId} className="space-y-2 p-4 wrap-anywhere">
+            <h4 className="font-medium">{s.supplierName} · {amount(s.total, cur)}</h4>
+            <p>{explanation}</p>
+            <Link className="underline" href={`/documents/${offer.documentId}#commercial`}>{offer.filename}</Link>
+            {offer.conditions?.map((m,i) => <p key={i}>{m.message}</p>)}
+            {offer.commercialTerms?.facts.map((f,i) => (
+              <details key={i}>
+                <summary className="cursor-pointer py-1">{({applied:"Započteno",pending_review:"Čeká na kontrolu",rejected:"Zamítnuto",expired:"Platnost skončila",not_yet_valid:"Dosud neplatí",conflict:"Rozpor",unresolved:"Nevyřešená podmínka",information:"Pro informaci",superseded_by_line:"Použita položka",not_applicable:"Nepoužito"})[f.reason]} · {TYPE_LABEL[f.type as TermType]} · {f.summary}</summary>
+                <blockquote className="my-1 border-l-2 pl-3 text-muted-foreground">{f.excerpt}</blockquote>
+                <Link className="underline" href={`/documents/${f.documentId ?? offer.documentId}#term-${f.termId}`}>Otevřít zdroj {f.locator}</Link>
+              </details>
+            ))}
+          </div>;
+        })}
       </section>
 
       {result.missing.length > 0 && (

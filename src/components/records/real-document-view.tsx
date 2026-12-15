@@ -11,6 +11,7 @@ import { formatDate, formatLocator } from "@/lib/format";
 import { ACTIVE_STATUSES, api, useApi, type DocumentDetail, type FieldEvidence } from "@/lib/uploads";
 import { FIELD_LABEL, IssueList, LineItemCard, ReviewStateLabel } from "./extraction-ui";
 import { Header, pageClass } from "./record-ui";
+import { CommercialReview } from "./commercial-review";
 import { ReviewQueue } from "./review-queue";
 
 const dateTime = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Prague" });
@@ -158,6 +159,7 @@ export function RealDocumentView({ id }: { id: string }) {
         )}
       </section>
 
+      <CommercialReview data={data} active={active} reload={reload} />
       <ReviewQueue id={id} data={data} reload={reload} />
 
       {offer && (

@@ -52,7 +52,7 @@ export function applyCommercialTerms(offer: SupplierOffer, lines: OfferLine[], t
   const reportedPending = new Set<TermType>();
 
   const fact = (t: StoredTerm, applied: boolean, reason: AppliedFact["reason"], offerLineId?: string) =>
-    facts.set(`${t.id}:${offerLineId ?? ""}`, { termId: t.id, type: t.type, status: t.status, summary: describeRule(t.type, t.rule), scope: t.scope.level, documentVersionId: t.documentVersionId, excerpt: t.source.excerpt, locator: t.source.locator, applied, reason, ...(offerLineId ? { offerLineId } : {}) });
+    facts.set(`${t.id}:${offerLineId ?? ""}`, { documentId: t.documentId, termId: t.id, type: t.type, status: t.status, summary: describeRule(t.type, t.rule), scope: t.scope.level, documentVersionId: t.documentVersionId, excerpt: t.source.excerpt, locator: t.source.locator, applied, reason, ...(offerLineId ? { offerLineId } : {}) });
   const condition = (list: StoredTerm[], code: string, impact: Missing["impact"], message: string, extra: Partial<Missing> = {}) =>
     conditions.push({ code, impact, message, offerId: offer.id, termIds: list.map((x) => x.id), ...extra });
   const provenanceOf = (list: StoredTerm[]): Provenance => ({

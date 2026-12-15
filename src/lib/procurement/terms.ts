@@ -139,6 +139,7 @@ export interface SupplierOffer {
 }
 
 export interface AppliedFact {
+  documentId?: string;
   termId: string;
   type: string;
   status: string;
