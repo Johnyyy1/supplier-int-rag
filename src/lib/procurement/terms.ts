@@ -11,7 +11,9 @@ export type Provenance =
   | { kind: "review"; documentVersionId: string; field: string; actor: string | null; reviewedAt: string | null }
   | { kind: "request"; requestVersionId: string; lineId: string }
   | { kind: "match_decision"; decisionId: string | null; status: string }
-  | { kind: "offer_terms"; offerTermsId: string; actor: string; note: string };
+  | { kind: "offer_terms"; offerTermsId: string; actor: string; note: string }
+  /** Approved commercial terms extracted from supplier documents (M2.2). Several ids = several agreeing sources. */
+  | { kind: "commercial_term"; termIds: string[]; documentVersionIds: string[]; excerpt: string; locator: string | null };
 
 /**
  * A fact is either known, with its evidence, or explicitly unknown with a reason.
@@ -19,7 +21,7 @@ export type Provenance =
  */
 export type Term<T> =
   | { state: "known"; value: T; provenance: Provenance; inferred: boolean }
-  | { state: "unknown"; reason: "not_stated" | "unreadable" | "ambiguous" | "rejected_in_review" };
+  | { state: "unknown"; reason: "not_stated" | "unreadable" | "ambiguous" | "rejected_in_review" | "conflicting" | "pending_review"; detail?: string };
 
 export const known = <T>(value: T, provenance: Provenance, inferred = false): Term<T> => ({ state: "known", value, provenance, inferred });
 export const unknown = <T>(reason: Extract<Term<T>, { state: "unknown" }>["reason"] = "not_stated"): Term<T> => ({ state: "unknown", reason });
@@ -125,6 +127,31 @@ export interface SupplierOffer {
   /** Free text from the document, shown as evidence next to the structured terms. */
   deliveryTermsText: string | null;
   paymentTermsText: string | null;
+  /**
+   * M2.2, present only when the offer has extracted commercial terms (so inputs
+   * without them hash as before): approved terms that could not be applied
+   * exactly, conflicts and restrictions. Any non-info condition of an offer in
+   * an allocation makes that allocation conditional.
+   */
+  conditions?: Missing[];
+  /** Every extracted term considered for this offer and what happened to it, for explanations. */
+  commercialTerms?: { policy: string; facts: AppliedFact[] };
+}
+
+export interface AppliedFact {
+  documentId?: string;
+  termId: string;
+  type: string;
+  status: string;
+  summary: string;
+  scope: string;
+  documentVersionId: string;
+  excerpt: string;
+  locator: string | null;
+  /** True when the engine uses it as a number; false with a reason otherwise. */
+  applied: boolean;
+  reason: "applied" | "pending_review" | "rejected" | "expired" | "not_yet_valid" | "conflict" | "unresolved" | "information" | "superseded_by_line" | "not_applicable";
+  offerLineId?: string;
 }
 
 export interface ScenarioSpec {
@@ -163,6 +190,12 @@ export interface Missing {
   offerId: string;
   offerLineId?: string;
   requestLineId?: string;
+  /** Set when the fact is unknown because sources disagree, or because a proposal still waits for review. */
+  reason?: "conflicting" | "pending_review";
+  /** Extracted commercial terms behind this entry (links to their review). */
+  termIds?: string[];
+  /** An unmodeled condition that could make this offer cheaper (e.g. an order-value discount). */
+  mayLower?: boolean;
 }
 
 export interface Evidence { label: string; provenance: Provenance; value: string | null }

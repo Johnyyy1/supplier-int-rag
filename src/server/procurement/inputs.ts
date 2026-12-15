@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, ne } from "drizzle-orm";
+import { applyCommercialTerms } from "../../lib/commercial/resolve.ts";
 import { CALCULATION_POLICY, standardScenarios } from "../../lib/procurement/engine.ts";
 import { SOLVER_VERSION } from "../../lib/procurement/solver.ts";
 import type { Charge, Currency, EngineInput, MatchState, OfferLine, Provenance, SupplierOffer, Term } from "../../lib/procurement/terms.ts";
@@ -8,6 +9,7 @@ import { schema, type Db } from "../db/client.ts";
 import { projectSources } from "../matching/service.ts";
 import { BASE_UNITS, CURRENCIES, type BaseUnit } from "../pipeline/units.ts";
 import type { FieldEvidence } from "../pipeline/types.ts";
+import { loadTerms } from "../commercial/store.ts";
 import { latestOfferTerms, type ChargeInput } from "./offer-terms.ts";
 import type { getRequest } from "./requests.ts";
 
@@ -88,6 +90,7 @@ export async function buildEngineInput(db: Reader, workspaceId: string, snapshot
 
   const docs = sources.docs.filter((d) => d.currentRunId && sources.overlay.has(d.versionId));
   const terms = await latestOfferTerms(db, workspaceId, docs.map((d) => d.versionId));
+  const extracted = await loadTerms(db, workspaceId, docs.map((d) => ({ runId: d.currentRunId!, documentVersionId: d.versionId, documentId: d.id, supplierId: d.supplierId })));
   const offers: SupplierOffer[] = [];
   const lines: OfferLine[] = [];
   for (const doc of docs) {
@@ -131,8 +134,7 @@ export async function buildEngineInput(db: Reader, workspaceId: string, snapshot
       }));
     });
     if (!offerLines.length) continue;
-    lines.push(...offerLines);
-    offers.push({
+    const resolved = applyCommercialTerms({
       id: doc.versionId, documentId: doc.id, runId: doc.currentRunId!, supplierId: doc.supplierId, supplierName: doc.supplierName, filename: doc.filename,
       approved: header.approved,
       currency: fieldTerm(doc.versionId, header, headerEvidence, "currency", asCurrency),
@@ -141,7 +143,9 @@ export async function buildEngineInput(db: Reader, workspaceId: string, snapshot
       orderFee: chargeTerm(t?.terms.orderFee, t), minimumOrderValue: chargeTerm(t?.terms.minimumOrderValue, t),
       offerTermsId: t?.id ?? null,
       deliveryTermsText: header.fields.deliveryTerms?.value ?? null, paymentTermsText: header.fields.paymentTerms?.value ?? null,
-    });
+    }, offerLines, extracted, asOf);
+    offers.push(resolved.offer);
+    lines.push(...resolved.lines);
   }
   offers.sort((a, b) => a.id.localeCompare(b.id));
   lines.sort((a, b) => a.id.localeCompare(b.id));

@@ -4,11 +4,11 @@ Supplier Intelligence turns supplier offers (PDF, XLSX, CSV) into verified, sour
 
 Status labels used in this document: **Implemented** (in `main` or this branch, tested), **Partial**, **Planned**, **Unverified** (built but not exercised against the real dependency), **Debt** (known shortcut).
 
-Last updated 2026-12-13 on branch `feat/m1.1-m1.2-stability-ai-infra`.
+Last updated 2026-12-15 on branch `feat/m2.2-commercial-terms-rag`.
 
 ## System shape
 
-One Next.js 16 application and one or more Node worker processes, both on PostgreSQL. Originals live in a private S3-compatible bucket or a private local directory. No broker, no separate vector store, no microservices. These are deliberate choices: the queue and the future search index both fit in PostgreSQL at current scale, and every extra store would be another place where tenant isolation and consistency have to be proven.
+One Next.js 16 application and one or more Node worker processes, both on PostgreSQL. Originals live in a private S3-compatible bucket or a private local directory. No broker, no separate vector store, no microservices. These are deliberate choices: the queue and the search index both fit in PostgreSQL at current scale, and every extra store would be another place where tenant isolation and consistency have to be proven.
 
 ```
 browser ── Next.js route handlers (auth, origin check, workspace scoping)
@@ -25,7 +25,7 @@ browser ── Next.js route handlers (auth, origin check, workspace scoping)
 | Layer | Responsibility | Where | Status |
 | --- | --- | --- | --- |
 | Deterministic | Parsing, table mapping, number/unit/date parsing, VAT and price-basis derivation, consistency checks, identity rules, procurement eligibility, normalization and exact optimization | `src/server/pipeline/{parse,numbers,units,validate}.ts`, `extract/table.ts`, `src/lib/matching/engine.ts`, `src/lib/procurement/{engine,solver}.ts` | Implemented (procurement engine: M2.1, see [procurement.md](procurement.md)). `src/lib/domain/comparison.ts` remains for demo data only |
-| Retrieval | Identifier, lexical and vector search with metadata filters, rank fusion, context assembly | — | Planned (M3). `2307b7c` has an in-memory identifier + lexical candidate index for matching |
+| Retrieval | Identifier, lexical and vector search with metadata filters, rank fusion, context assembly | `src/server/retrieval/{products,documents}.ts` | Implemented for product candidates and cited document evidence |
 | Generative | Citing cells for free-text and unrecognized layouts, later explanation and conversational access | `src/server/ai`, `extract/prompt.ts` | Implemented for extraction. Copilot: Planned (M4) |
 
 Rules that cut across the layers:
@@ -66,7 +66,7 @@ On `feat/m2.1-procurement-engine` (migration 0006, see [procurement.md](procurem
 | `offer_terms` | Append-only reviewer-entered delivery, fees, minimum order value, availability and quantity breaks per offer version |
 | `procurement_comparisons` | Stored engine input and result, keyed by request version and input hash (idempotent, never rewritten) |
 
-Planned: document chunks for the copilot (M3/M4, see [RAG architecture](rag-architecture.md)). Typed read-only tool interfaces for it exist (`src/server/procurement/tools.ts`).
+Migration 0007 adds [commercial terms](commercial-terms.md) and [document retrieval](rag-architecture.md). The worker commits proposals and chunks alongside the run, then optionally indexes vectors. Human decisions are versioned separately. Comparison inputs capture the effective evidence and policy. A failed embedding call leaves the lexical index available. Conversational access remains planned. Typed read-only tool interfaces for it exist (`src/server/procurement/tools.ts`).
 
 ## Tenancy and security
 

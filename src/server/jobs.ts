@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { getDb, schema, type Db } from "./db/client.ts";
 import { enqueueMatching } from "./matching/jobs.ts";
 import type { ProcessResult } from "./pipeline/process.ts";
+import { storeRunArtifacts } from "./commercial/store.ts";
 
 /**
  * Durable job queue on PostgreSQL. Workers claim with FOR UPDATE SKIP LOCKED,
@@ -24,6 +25,7 @@ export interface ClaimedJob {
   format: "pdf" | "xlsx" | "csv";
   projectId: string;
   supplierId: string;
+  documentId: string;
 }
 
 export async function claimJob(workerId: string): Promise<ClaimedJob | null> {
@@ -51,6 +53,7 @@ export async function claimJob(workerId: string): Promise<ClaimedJob | null> {
       format: documents.format,
       projectId: documents.projectId,
       supplierId: documents.supplierId,
+      documentId: documents.id,
     })
     .from(jobs)
     .innerJoin(versions, eq(versions.id, jobs.documentVersionId))
@@ -110,6 +113,8 @@ export async function completeJob(job: ClaimedJob, result: ProcessResult) {
       .returning({ id: offers.id });
     if (result.items.length)
       await tx.insert(items).values(result.items.map((item) => ({ ...item, workspaceId: job.workspaceId, offerId: offer.id })));
+    // Term proposals and retrieval chunks belong to the run; review decisions carry over by basis (commercial/store.ts).
+    await storeRunArtifacts(tx, { workspaceId: job.workspaceId, projectId: job.projectId, supplierId: job.supplierId, documentId: job.documentId, documentVersionId: job.documentVersionId, runId: run.id }, result.representation, result.terms);
     const now = new Date();
     await tx
       .update(versions)

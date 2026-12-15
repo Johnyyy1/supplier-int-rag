@@ -81,6 +81,13 @@ jobs:
       - name: Procurement evaluation (synthetic, hand-computed; any failed check fails)
         run: node eval/procurement/run.ts --out "$RUNNER_TEMP/procurement.json"
 
+      - name: Commercial terms and lexical document retrieval (synthetic)
+        run: |
+          node eval/commercial/run.ts
+          node eval/retrieval/run.ts
+        env:
+          EVAL_DATABASE_URL: ${{ env.PG }}/si_eval
+
       - name: Build
         run: npm run build
         env:
@@ -99,8 +106,12 @@ jobs:
           timeout 60 bash -c 'until curl -sf -o /dev/null -u ci:ci-password-not-secret localhost:3123/dashboard; do sleep 1; done'
           npm run test:e2e || { tail -50 "$RUNNER_TEMP/server.log"; exit 1; }
           # Procurement workflow on a seeded disposable database (truncates si_e2e, so it runs last).
-          PROJECT=$(node e2e/seed-procurement.ts | node -e 'let s="";process.stdin.on("data",(d)=>s+=d).on("end",()=>console.log(JSON.parse(s).projectId))')
+          node e2e/seed-procurement.ts > "$RUNNER_TEMP/seed.json"
+          PROJECT=$(node -p "require(process.argv[1]).projectId" "$RUNNER_TEMP/seed.json")
+          DOCUMENT=$(node -p "require(process.argv[1]).documentId" "$RUNNER_TEMP/seed.json")
           E2E_PROJECT=$PROJECT node e2e/procurement.mjs || { tail -50 "$RUNNER_TEMP/server.log"; exit 1; }
+
+          E2E_DOCUMENT=$DOCUMENT node e2e/commercial.mjs
 
       - name: Dependency audit (high and critical fail; moderate tracked in docs/security-dependencies.md)
         run: npm audit --audit-level=high

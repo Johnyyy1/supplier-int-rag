@@ -7,7 +7,7 @@ import { z } from "zod";
  */
 
 export type ProviderName = "ollama" | "openai" | "anthropic" | "gemini" | "mock";
-export type Workload = "extraction" | "matching" | "embeddings" | "reranking" | "copilot";
+export type Workload = "extraction" | "commercial_terms" | "matching" | "embeddings" | "reranking" | "copilot";
 
 /** What the provider's API natively offers. Nothing here is emulated. */
 export interface Capabilities {

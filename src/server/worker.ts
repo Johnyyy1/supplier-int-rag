@@ -2,10 +2,11 @@
 // Separate from the web server so processing survives closed browsers and
 // never blocks an HTTP request. Safe to run several instances.
 import { hostname } from "node:os";
-import { closeDb } from "./db/client.ts";
+import { indexChunkEmbeddings } from "./retrieval/documents.ts";
+import { getDb, closeDb } from "./db/client.ts";
 import { claimJob, completeJob, failJob, recoverStaleJobs, retryJob, setStage, type ClaimedJob } from "./jobs.ts";
 import type { ModelClient } from "./ai/client.ts";
-import { describeWorkload, extractionClientFromEnv, workloadFromEnv } from "./ai/config.ts";
+import { commercialTermsClientFromEnv, describeWorkload, extractionClientFromEnv, workloadFromEnv } from "./ai/config.ts";
 import { ProviderError } from "./ai/core.ts";
 import { embedderFromEnv, type Embedder } from "./ai/embeddings.ts";
 import { claimMatchingRun, failRun, recoverStaleRuns, type MatchingRun } from "./matching/jobs.ts";
@@ -23,7 +24,7 @@ const workerId = `${hostname()}:${process.pid}`;
 const log = (event: string, fields: Record<string, unknown> = {}) =>
   console.log(JSON.stringify({ time: new Date().toISOString(), worker: workerId, event, ...fields }));
 
-export async function runJob(job: ClaimedJob, provider: ModelClient, storage = storageFromEnv()) {
+export async function runJob(job: ClaimedJob, provider: ModelClient, storage = storageFromEnv(), termsProvider: ModelClient | null = null, embedder: Embedder | null = null) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(new Error("Job timed out")), JOB_TIMEOUT_MS);
   log("job.start", { job: job.id, version: job.documentVersionId, format: job.format, attempt: job.attempts });
@@ -32,12 +33,20 @@ export async function runJob(job: ClaimedJob, provider: ModelClient, storage = s
     const result = await processDocument({
       bytes,
       format: job.format,
-      provider,
+      provider, termsProvider,
       signal: controller.signal,
       traceId: job.id,
       onStage: (stage) => setStage(job, stage),
     });
     await completeJob(job, result);
+    if (embedder) {
+      try {
+        const stats = await indexChunkEmbeddings(getDb(), embedder, job.workspaceId, { documentId: job.documentId, signal: controller.signal });
+        log("document.indexed", { job: job.id, model: embedder.key, ...stats });
+      } catch {
+        log("document.embedding_failed", { job: job.id, model: embedder.key, fallback: "lexical" });
+      }
+    }
     const d = result.diagnostics;
     // Allow-listed fields only: diagnostics also hold table header text, which is document content.
     log("job.done", { job: job.id, status: result.status, rows: d.rows, items: d.acceptedItems, itemsMethod: d.itemsMethod, parseMs: d.parseMs, llmMs: d.llmMs, validationMs: d.validationMs, ai: d.ai });
@@ -90,6 +99,7 @@ async function main() {
       log("worker.stopping", { signal });
     });
   const embedder = embedderFromEnv();
+  const termsProvider = commercialTermsClientFromEnv();
   log("worker.start", { ...describeWorkload(config), embeddings: embedder ? { key: embedder.key, dataBoundary: embedder.dataBoundary } : null });
   let lastRecovery = 0;
   while (!stopping) {
@@ -102,7 +112,7 @@ async function main() {
       }
       // Alternate: one document job, then one bounded matching batch, so neither queue starves the other.
       const job = await claimJob(workerId);
-      if (job) await runJob(job, provider);
+      if (job) await runJob(job, provider, undefined, termsProvider, embedder);
       const run = await claimMatchingRun(workerId);
       if (run) await runMatching(run, embedder);
       if (!job && !run) await new Promise((resolve) => setTimeout(resolve, POLL_MS));

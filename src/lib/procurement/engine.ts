@@ -91,7 +91,16 @@ function convertCharge(input: EngineInput, offer: SupplierOffer, term: Term<Char
   return { amount: knownAmount(fixed(div(mul(charge.amount, f.num), f.den, 2))), lower: null };
 }
 
-const missing = (code: string, impact: Missing["impact"], message: string, offerId: string, extra: Partial<Missing> = {}): Missing => ({ code, impact, message, offerId, ...extra });
+const missing = (code: string, impact: Missing["impact"], message: string, offerId: string, extra: Partial<Missing> = {}): Missing => {
+  const m: Missing = { code, impact, message, offerId, ...extra };
+  // An extracted-terms detail ("sources disagree", "proposal waits for review") replaces the generic text's ending.
+  if (extra.reason && (extra as { detail?: string }).detail) m.message = `${message} ${(extra as { detail?: string }).detail}`;
+  delete (m as { detail?: string }).detail;
+  return m;
+};
+/** Reason and detail of an unknown term, when it is unknown because of extracted commercial terms (M2.2). */
+const why = (t: Term<unknown>): Partial<Missing> =>
+  t.state === "unknown" && (t.reason === "conflicting" || t.reason === "pending_review") ? ({ reason: t.reason, detail: t.detail } as Partial<Missing>) : {};
 
 const MISSING_TEXT: Record<string, string> = {
   vat_basis_unknown: "Není známo, zda cena obsahuje DPH.",
@@ -185,7 +194,7 @@ function buildOptions(input: EngineInput, line: RequestLine, offerLine: OfferLin
   for (const d of tiers) evidence.push({ label: `Množstevní cena od ${fmt(d.fromQuantity)}`, provenance: d.provenance, value: d.unitPrice });
 
   const notes: Missing[] = [];
-  if (validUntil === undefined) notes.push(missing("validity_unknown", "feasibility", "Nabídka neuvádí platnost.", offer.id, { offerLineId: offerLine.id, requestLineId: line.id }));
+  if (validUntil === undefined) notes.push(missing("validity_unknown", "feasibility", why(offer.validUntil).reason ? "Platnost nabídky není jednoznačná." : "Nabídka neuvádí platnost.", offer.id, { offerLineId: offerLine.id, requestLineId: line.id, ...why(offer.validUntil) }));
   if (line.requiredBy && days === undefined) notes.push(missing("delivery_time_unknown", "feasibility", `Dodací lhůta není známa; termín ${line.requiredBy} nelze ověřit.`, offer.id, { offerLineId: offerLine.id, requestLineId: line.id }));
   if (available === undefined) notes.push(missing("availability_unknown", "info", "Dostupné množství není uvedeno.", offer.id, { offerLineId: offerLine.id, requestLineId: line.id }));
   if (!packaging) notes.push(missing("packaging_not_stated", "info", "Balení neuvedeno; počítá se s prodejem po cenové jednotce.", offer.id, { offerLineId: offerLine.id, requestLineId: line.id }));
@@ -246,11 +255,12 @@ function offerTerms(input: EngineInput, offer: SupplierOffer): OfferTerms {
     minimum_order_value_unknown: ["Minimální hodnota objednávky není známa.", "feasibility"],
   };
   const deliveryMatters = !(delivery.amount.state === "known" && delivery.amount.value === "0.00");
+  const sourceOf = { delivery_fee_unknown: offer.deliveryFee, free_delivery_unknown: offer.freeDeliveryFrom, order_fee_unknown: offer.orderFee, minimum_order_value_unknown: offer.minimumOrderValue } as const;
   for (const [code, part] of [["delivery_fee_unknown", delivery], ["free_delivery_unknown", free], ["order_fee_unknown", orderFee], ["minimum_order_value_unknown", minimumOrder]] as const) {
     if (!part.amount || part.amount.state === "known") continue;
     if (code === "free_delivery_unknown" && !deliveryMatters) continue;
     const detail = part.amount.missing.map((m) => MISSING_TEXT[m.split(":")[1]]).filter(Boolean).join(" ");
-    out.push(missing(code, describe[code][1], `${describe[code][0]}${detail ? ` ${detail}` : ""}`, offer.id));
+    out.push(missing(code, describe[code][1], `${describe[code][0]}${detail ? ` ${detail}` : ""}`, offer.id, why(sourceOf[code])));
   }
   return { delivery, freeFrom: free, orderFee, minimumOrder, missing: out };
 }
@@ -314,7 +324,17 @@ function runScenario(ctx: Context, spec: ScenarioSpec): ScenarioResult {
     for (const offerId of Object.keys(a.goods)) deps.push(...ctx.terms.get(offerId)!.missing);
     return deps;
   };
-  const conditionsOf = (a: Assignment, byId: Map<string, LineOption>): Missing[] => a.choice.flatMap((key) => byId.get(key)!.missing.filter((m) => m.impact === "feasibility"));
+  // Commercial-term conditions (M2.2) of the offers and offer lines an allocation uses.
+  const offerConditions = (a: Assignment, byId: Map<string, LineOption>): Missing[] => {
+    const usedLines = new Set(a.choice.map((key) => byId.get(key)!.offerLineId));
+    return Object.keys(a.goods).sort().flatMap((id) => (ctx.offers.get(id)!.conditions ?? []).filter((c) => c.impact !== "info" && (!c.offerLineId || usedLines.has(c.offerLineId))));
+  };
+  const conditionsOf = (a: Assignment, byId: Map<string, LineOption>): Missing[] => [...a.choice.flatMap((key) => byId.get(key)!.missing.filter((m) => m.impact === "feasibility")), ...offerConditions(a, byId)];
+  /** Unmodeled discounts of offers this scenario could use but does not: they could make another allocation cheaper. */
+  const cheaperUnknowns = (a: Assignment) => {
+    const allowed = new Set([...ctx.options.values()].flat().filter(allow).map((x) => x.offerId));
+    return [...allowed].filter((id) => !(id in a.goods)).sort().flatMap((id) => (ctx.offers.get(id)!.conditions ?? []).filter((c) => c.mayLower));
+  };
 
   const base = { id: spec.id, label: spec.label, spec, unboundedOptions };
   const solverInfo = (r: SolverResult, byId: Map<string, LineOption>) => ({ status: r.status, nodes: r.nodes, proof: r.proof, alternatives: r.alternatives.map((a) => allocationOf(a, byId)) });
@@ -329,14 +349,16 @@ function runScenario(ctx: Context, spec: ScenarioSpec): ScenarioResult {
       return s + (free.freeFrom !== null && v.best!.goods[id] >= free.freeFrom ? 0n : toMinor((t.delivery.amount as { value: string }).value));
     }, 0n);
     const conditions = conditionsOf(v.best, verified.byId);
-    const robust = o.status === "optimal" && !!o.best && o.best.cost >= v.best.cost && unboundedOptions === 0;
+    const lower = cheaperUnknowns(v.best);
+    const robust = o.status === "optimal" && !!o.best && o.best.cost >= v.best.cost && unboundedOptions === 0 && !lower.length;
     const proven = v.status === "optimal";
     const reasons = [
       !proven && "výpočet byl zastaven limitem, optimum není prokázáno",
       !robust && o.best && o.best.cost < v.best.cost && `při příznivých neznámých podmínkách může vyjít levněji (dolní mez ${fmt(fromMinor(o.best.cost))} ${input.request.currency})`,
       !robust && unboundedOptions > 0 && `${unboundedOptions} nabídek má cenu, kterou nelze ohraničit (chybí DPH nebo kurz)`,
       !robust && o.status !== "optimal" && "kontrolu neznámých podmínek nebylo možné dokončit",
-      conditions.length > 0 && `${conditions.length} podmínek proveditelnosti není ověřeno (platnost, dodací lhůta)`,
+      lower.length > 0 && `${lower.length} nezapočtených slev jiných nabídek by mohlo vést k levnějšímu nákupu`,
+      conditions.length > 0 && `${conditions.length} podmínek není ověřeno (platnost, dodací lhůta, obchodní podmínky)`,
     ].filter(Boolean) as string[];
     return {
       ...base,
@@ -345,7 +367,7 @@ function runScenario(ctx: Context, spec: ScenarioSpec): ScenarioResult {
       allocation: allocationOf(v.best, verified.byId),
       totals: { goods: fromMinor(goods), delivery: fromMinor(delivery), fees: fromMinor(fixedTotal - delivery), total: fromMinor(v.best.cost) },
       supplierIds: v.best.suppliers, offerIds: Object.keys(v.best.goods).sort(),
-      conditions,
+      conditions: lower.length ? [...conditions, ...lower] : conditions,
       optimistic: optimisticInfo(v.best.cost),
       solver: solverInfo(v, verified.byId),
       explanation: proven
@@ -435,7 +457,9 @@ export function compareOffers(input: EngineInput): ComparisonResult {
     const missingLines = req.lines.filter((l) => !covered.includes(l.id)).map((l) => l.id);
     const t = terms.get(offer.id)!;
     const optionMissing = covered.flatMap((id) => (options.get(id) ?? []).filter(only).flatMap((o) => o.missing));
-    const dedup = [...new Map([...t.missing, ...optionMissing].map((m) => [`${m.code}:${m.offerLineId ?? ""}:${m.requestLineId ?? ""}`, m])).values()];
+    const coveredOfferLines = new Set(covered.flatMap((id) => (options.get(id) ?? []).filter(only).map((o) => o.offerLineId)));
+    const own = (offer.conditions ?? []).filter((c) => !c.offerLineId || coveredOfferLines.has(c.offerLineId));
+    const dedup = [...new Map([...t.missing, ...optionMissing, ...own].map((m) => [`${m.code}:${m.offerLineId ?? ""}:${m.requestLineId ?? ""}:${(m.termIds ?? []).join(",")}`, m])).values()];
     const result: SupplierResult = {
       offerId: offer.id, supplierId: offer.supplierId, supplierName: offer.supplierName, filename: offer.filename,
       category: "ineligible", coveredLineIds: covered, missingLineIds: missingLines, allocation: [],
@@ -477,12 +501,16 @@ export function compareOffers(input: EngineInput): ComparisonResult {
 
   const scenarios = input.scenarios.map((spec) => runScenario(ctx, spec));
   const savings = computeSavings(ctx, scenarios);
-  const allMissing = [...new Map([...[...terms.values()].flatMap((t) => t.missing), ...[...options.values()].flat().flatMap((o) => o.missing)]
-    .map((m) => [`${m.code}:${m.offerId}:${m.offerLineId ?? ""}:${m.requestLineId ?? ""}`, m])).values()];
+  const allMissing = [...new Map([...[...terms.values()].flatMap((t) => t.missing), ...[...options.values()].flat().flatMap((o) => o.missing), ...[...offers.values()].flatMap((o) => o.conditions ?? [])]
+    .map((m) => [`${m.code}:${m.offerId}:${m.offerLineId ?? ""}:${m.requestLineId ?? ""}:${(m.termIds ?? []).join(",")}`, m])).values()];
   const main = scenarios.find((s) => s.id === "lowest") ?? scenarios[0] ?? null;
   const warnings: string[] = [];
   if (main?.optimistic && main.status !== "infeasible") warnings.push(`Neznámé podmínky mohou změnit pořadí: s příznivými hodnotami by nákup mohl stát ${fmt(main.optimistic.total)} ${req.currency}.`);
   if (main && main.unboundedOptions > 0) warnings.push(`${main.unboundedOptions} nabídek nelze porovnat, protože chybí sazba DPH nebo kurz.`);
+  const conflicts = allMissing.filter((m) => m.reason === "conflicting").length;
+  if (conflicts) warnings.push(`${conflicts} ${conflicts === 1 ? "obchodní podmínka si odporuje" : "obchodních podmínek si odporuje"} mezi zdroji; do vyřešení se nepovažují za známé.`);
+  const pendingTerms = allMissing.filter((m) => m.reason === "pending_review").length;
+  if (pendingTerms) warnings.push(`${pendingTerms} ${pendingTerms === 1 ? "navržená obchodní podmínka čeká" : "navržených obchodních podmínek čeká"} na kontrolu.`);
   const uncovered = lineResults.filter((l) => !l.options.length);
   if (uncovered.length) warnings.push(`${uncovered.length} ${uncovered.length === 1 ? "řádek nemá" : "řádky nemají"} žádnou způsobilou nabídku.`);
   const basis = req.priceBasis === "net" ? "bez DPH" : "s DPH";

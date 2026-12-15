@@ -1,6 +1,6 @@
 # Evaluation strategy
 
-How quality is measured for every layer, how production models are chosen, and what the current numbers do and do not show. Status as of 2026-12-13.
+How quality is measured for every layer, how production models are chosen, and what the current numbers do and do not show. Status as of 2026-12-15.
 
 ## Rules
 
@@ -112,12 +112,39 @@ Further automated checks (`npm test`):
 
 **Empirical evaluation on real offers: not done.** Protocol: [procurement-evaluation-protocol.md](procurement-evaluation-protocol.md).
 
-## Retrieval (product candidates measured above; general retrieval planned, M3)
+## Commercial terms
 
-- Labeled query → relevant-unit pairs drawn from real requests: code lookups, descriptive lookups, Czech with and without diacritics, and unit variants.
-- Metrics: Recall@k at the candidate cutoff, MRR, and latency.
-- Reported per channel (identifier, lexical, vector, fused), so each channel's contribution is visible.
-- Includes an isolation test: two workspaces with identical products, and zero foreign results allowed.
+Run `node eval/commercial/run.ts` offline. Commit `4e46823` froze synthetic dev and held-out examples before first scoring. Each row gives text, expected type or null, rule kind, primary value or null, optional qualifier and optional product scope. Product rows supply known row membership as the parser would. Scope scores therefore measure rule behavior given row membership. The set tests single clauses, with one expected type per positive example. Precision and recall score type detection. Numeric checks compare the primary amount, quantity, days or percentage. Qualifiers test comparators, fee thresholds, day kinds, discount breakpoints and instruction flags. Citation checks require the supplied cell, locator, excerpt and value span. Unknown checks cover absent and unresolved values. False approvals count proposals accepted with no decision. The separate procurement check uses the two offers in P01 with goods totals of 1000 and 955 CZK. A fee of 20 leaves B cheaper, 70 makes A cheaper. Conflicting approved fees and pending fees must stay unknown.
+
+First run on 2026-12-15 yielded precision and recall of 1.0 on both splits, no false approvals, and all four procurement checks passed. Dev had 10 examples, 9 positives and 8 numeric checks. Held-out had 15 examples, 13 positives, 9 numeric checks, 5 qualifiers, 4 unknown checks and 13 correct scopes and citations. These small synthetic sets now serve as regression cases.
+
+### Real-data gate
+
+Blocked pending authorized data. Follow [the real procurement protocol](procurement-evaluation-protocol.md) for consent, independent labeling, request-level separation, adjudication and decision reconciliation. Store private inputs outside the repository. Freeze labels and record the policy and corpus hashes before scoring. For the clause component, provide 300–500 annotated rows in the dev JSON format and run `node eval/commercial/run.ts --authorized-local /private/path/labels.json` offline. The runner reports aggregate scores and missed row numbers. It rejects combining local data with paid mode. This component check does not measure document parsing, matching or final decisions. Complete the separate end-to-end reconciliation before claiming pilot readiness.
+
+### Paid benchmark templates
+
+These commands are opt-in, for synthetic dev clauses only, and have not been run. After authorization set the corresponding API key, exact model, current sourced `AI_PRICING_JSON` and an approved `BENCHMARK_USD` per invocation (maximum 10). Set a provider spending cap too. Estimates depend on the configured prices. Each call reserves 32,000 input and 16,000 output tokens at those rates. The runner disables retries and fallbacks and stops on missing prices, unknown usage cost, an exceeded reservation or insufficient budget. It rejects CI.
+
+```sh
+AI_COMMERCIAL_TERMS_PROVIDER=openai AI_COMMERCIAL_TERMS_MODEL="$OPENAI_BENCH_MODEL" node eval/commercial/run.ts --paid-synthetic
+AI_COMMERCIAL_TERMS_PROVIDER=anthropic AI_COMMERCIAL_TERMS_MODEL="$ANTHROPIC_BENCH_MODEL" node eval/commercial/run.ts --paid-synthetic
+AI_COMMERCIAL_TERMS_PROVIDER=gemini AI_COMMERCIAL_TERMS_MODEL="$GEMINI_BENCH_MODEL" node eval/commercial/run.ts --paid-synthetic
+```
+
+## Retrieval
+
+Set `EVAL_DATABASE_URL` to the marked disposable `si_eval`. The runner truncates it. Run `node eval/retrieval/run.ts` for CI or append `--ollama` for local Qwen3 embedding 0.6B at 1024 dimensions. The corpus contains 12 synthetic documents and 16 Czech and English questions. A second workspace, older version and superseded run contain matching identifiers. Each mode must exclude them. Repeated backfill must add nothing. Lexical CI requires mean recall and reciprocal rank of at least 0.5. Timing is informational.
+
+First local run on 2026-12-15, macro averages at K = 3 with binary relevance. Precision divides by three even if fewer passages return. Reciprocal rank uses zero when no relevant answer appears. Mean latency includes query embedding and SQL, excluding indexing. All three modes passed isolation and stale exclusion.
+
+| Mode | Recall@3 | Precision@3 | MRR@3 | nDCG@3 | Mean ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Identifier + lexical | 0.6875 | 0.2500 | 0.7500 | 0.7016 | 1.43 |
+| Semantic | 0.6563 | 0.2500 | 0.7188 | 0.6544 | 22.06 |
+| Hybrid | 0.7813 | 0.2917 | 0.8438 | 0.7794 | 24.95 |
+
+Validate on independently labeled real requests before selecting a production embedder. Benchmark latency under representative corpus size and concurrency.
 
 ## Copilot (planned, M4)
 

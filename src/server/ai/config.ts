@@ -13,7 +13,7 @@ import { anthropicAdapter, geminiAdapter, ollamaAdapter, openaiAdapter } from ".
  *   AI_<WORKLOAD>_MAX_ATTEMPTS per provider (default 3)
  *   AI_<WORKLOAD>_EFFORT       provider reasoning effort, where the API has one
  *
- * WORKLOAD is EXTRACTION, MATCHING, EMBEDDINGS, RERANKING or COPILOT.
+ * WORKLOAD is EXTRACTION, COMMERCIAL_TERMS, MATCHING, EMBEDDINGS, RERANKING or COPILOT.
  * Credentials: OPENAI_API_KEY, GEMINI_API_KEY, ANTHROPIC_API_KEY (or the SDK's
  * own credential chain). They are read here and never logged or stored.
  * A fallback to a different provider outside this machine requires
@@ -124,5 +124,11 @@ export function describeWorkload(config: WorkloadConfig) {
 /** The document-extraction client, or null when extraction is not configured. */
 export function extractionClientFromEnv(env: Env = process.env): ModelClient | null {
   const config = workloadFromEnv("extraction", env);
+  return config && createModelClient(config, { prices: pricesFromEnv(env) });
+}
+
+/** Model fallback for commercial-terms clauses the rules cannot structure (opt-in), or null when not configured. */
+export function commercialTermsClientFromEnv(env: Env = process.env): ModelClient | null {
+  const config = workloadFromEnv("commercial_terms", env);
   return config && createModelClient(config, { prices: pricesFromEnv(env) });
 }

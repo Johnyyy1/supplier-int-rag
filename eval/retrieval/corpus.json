@@ -1,0 +1,19 @@
+{
+ "documents":[
+ "Doprava zdarma od 5000 Kč bez DPH.",
+ "Payment terms: Net 30 days.",
+ "Jistič LTN-16B-1, jmenovitý proud 16 A.",
+ "Lead time 8 working days after confirmation.",
+ "Sleva 4 % od 100 ks.",
+ "Shipping fee 25 EUR for orders below 500 EUR.",
+ "Platnost nabídky do 31.12.2027.",
+ "Kabel CYKY-J 3x2,5 pro pevné uložení.",
+ "Minimum order value 200 EUR.",
+ "Splatnost faktur 14 dní.",
+ "Handling fee 15 EUR. Except for collection in person.",
+ "Skladem 30 ks, další dodávka dle dohody."
+ ],
+ "queries":[
+ ["doprava zdarma",[0]],["payment terms",[1,9]],["LTN16B1",[2]],["lead time",[3]],["množstevní sleva",[4]],["shipping fee",[5]],["platnost nabidky",[6]],["kabel CYKY",[7]],["minimum order",[8]],["splatnost faktur",[9,1]],["handling collection",[10]],["skladem",[11]],["when does the quote expire",[6]],["jak dlouho čekáme na expedici",[3]],["cost of transport",[0,5]],["discount for bulk purchases",[4]]
+ ]
+}

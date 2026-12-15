@@ -50,6 +50,13 @@
       "when": 1797182684400,
       "tag": "0006_m21_procurement",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797186543072,
+      "tag": "0007_m22_commercial_terms_rag",
+      "breakpoints": true
     }
   ]
 }

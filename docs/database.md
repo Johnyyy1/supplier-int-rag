@@ -38,8 +38,9 @@ On an existing Homebrew PostgreSQL install pgvector for that server version (`br
 | 0004 | `pg_trgm`; canonical `products`, `supplier_products` (identity key, normalized attributes, versioned representation), `match_candidates`, `match_decisions`; matching queue columns `run_after`, `locked_at`, `locked_by`, `last_error`, `cursor` | `0004_m2_product_identity.down.sql` |
 | 0005 | `vector`; `product_embeddings` keyed by (supplier product, model key), with a `CHECK` that the vector has the declared dimensions | `0005_pgvector_embeddings.down.sql` |
 | 0006 | M2.1: `procurement_requests`, `procurement_request_versions`, `offer_terms`, `procurement_comparisons` (additive; see [procurement.md](procurement.md)) | `0006_m21_procurement.down.sql` |
+| 0007 | M2.2 adds `commercial_terms`, append-only `commercial_term_events`, `document_chunks`, `document_chunk_embeddings` and `documents.deleted_at` | `0007_m22_commercial_terms_rag.down.sql` |
 
-Rollbacks run newest first and are tested to return the schema to 0005 and then 0003 (`src/server/db/migrations.test.ts`). They drop M2/M2.1 data: back up first.
+Rollbacks run newest first and are tested to return the schema to 0005 and then 0003 (`src/server/db/migrations.test.ts`). Rolling back 0007 destroys review history and makes deleted documents visible again. Back up first.
 
 ### Verified upgrade paths (2026-12-13)
 
@@ -57,9 +58,13 @@ Rollbacks run newest first and are tested to return the schema to 0005 and then 
 
 ## Tests use their own databases
 
-Integration tests (`TEST_DATABASE_URL`), the matching evaluation (`EVAL_DATABASE_URL`) and the procurement browser seed (`e2e/seed-procurement.ts`) **truncate** their database. They refuse to run unless the database carries the marker `COMMENT ON DATABASE … IS 'si:disposable'` (`src/server/db/disposable.ts`); a database with real data is never marked. `npm run db:test:create` creates, marks and migrates `si_test`, `si_eval` and `si_e2e` on the Docker server (`DB_ADMIN_URL` to override). CI marks its database the same way. `migrations.test.ts` creates and drops `si_mig_*` databases, only on a server whose test database is marked.
+Integration tests (`TEST_DATABASE_URL`), the matching and document retrieval evaluations (`EVAL_DATABASE_URL`) and the procurement browser seed (`e2e/seed-procurement.ts`) **truncate** their database. They refuse to run unless the database carries the marker `COMMENT ON DATABASE … IS 'si:disposable'` (`src/server/db/disposable.ts`); a database with real data is never marked. `npm run db:test:create` creates, marks and migrates `si_test`, `si_eval` and `si_e2e` on the Docker server (`DB_ADMIN_URL` to override). CI marks its database the same way. `migrations.test.ts` creates and drops `si_mig_*` databases, only on a server whose test database is marked.
 
-### Inventory of the local Docker server (2026-12-13)
+### Inventory of the local Docker server (2026-12-15)
+
+`si_localcopy` lives on the Docker PostgreSQL server at `127.0.0.1:54329` in the compose volume. It preserves real development records for upgrade comparison, including supplier identities, commercial values, parsed content and private storage references. Protect it and its backups like the originals. Never mark it disposable, delete it, index it, send it to providers or use it for seeds. Keep the Homebrew database and `.data/` untouched. Only `si_test`, `si_eval` and `si_e2e` are disposable here.
+
+For a marked disposable database migrated through 0007, run `DATABASE_URL=… node src/server/documents/backfill.ts`. It reads stored parsed runs, reconstructs product row membership and writes missing deterministic artifacts transactionally per run. It skips deleted documents, failed runs and runs already containing artifacts. It does not repair partial runs or generate vectors.
 
 | Database | Purpose | Marked disposable |
 | --- | --- | --- |
@@ -67,6 +72,6 @@ Integration tests (`TEST_DATABASE_URL`), the matching evaluation (`EVAL_DATABASE
 | `si_test`, `si_eval` | integration tests, matching evaluation | yes |
 | `si_e2e` | procurement browser check (created in the M2.1 cycle) | yes |
 | `si_ci`, `si_ui`, `si_fresh03`, `si_fresh_all` | leftovers of earlier verification cycles (CI rehearsal, UI checks, fresh-install checks) | no |
-| `si_localcopy` | restored copy of the real development data from the M2 upgrade check | no; **contains real data, delete when no longer needed** |
+| `si_localcopy` | restored copy of the real development data from the M2 upgrade check | no; **protected real data, preserve** |
 
 The leftovers were not created in this cycle and were left untouched. The real development database is the Homebrew PostgreSQL 15.20 `supplier_intelligence` on the default port (no pgvector, migrations 0000–0003); it was only read, never migrated. The Homebrew server also hosts older `supplier_intelligence_test`, `_m15_test` and `_m2_test` databases.

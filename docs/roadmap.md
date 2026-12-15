@@ -1,6 +1,6 @@
 # Roadmap
 
-Status as of 2026-12-13. Labels: **Done** (merged or on this branch, verified), **Partial**, **Planned**. The product scope is in [PRD.md](../PRD.md), the system design in [architecture.md](architecture.md). The Czech working notes [baseline-audit.md](baseline-audit.md) and [milestone-2-plan.md](milestone-2-plan.md) are the audit and plan this roadmap builds on.
+Status as of 2026-12-15. Labels: **Done** (merged or on this branch, verified), **Partial**, **Planned**. The product scope is in [PRD.md](../PRD.md), the system design in [architecture.md](architecture.md). The Czech working notes [baseline-audit.md](baseline-audit.md) and [milestone-2-plan.md](milestone-2-plan.md) are the audit and plan this roadmap builds on.
 
 **Processing target.** The PRD sets a target of processing a typical test bundle within two minutes in a defined test environment (PRD.md success metrics and non-functional requirements). This has **not** been measured in production. The only measurements are on local development hardware (Apple M4, 16 GB, Ollama 9B): 10–18 s per readable regression document with table mapping, 93–106 s without. They say nothing about production latency, which depends on the chosen provider, document sizes and worker concurrency.
 
@@ -26,7 +26,7 @@ Ollama, OpenAI, Anthropic and Gemini adapters behind one client: per-workload co
 
 **Acceptance still open:** choose a production extraction model with the benchmark protocol in [evaluation-strategy.md](evaluation-strategy.md#model-selection-protocol). This needs authorization and a budget for paid calls.
 
-## Milestone 2: human review + product matching (Implemented on `feat/m2-product-intelligence`, not merged)
+## Milestone 2: human review + product matching (Merged)
 
 Integrates the useful parts of `2307b7c` (migrations 0001–0003 verbatim) and fixes its review findings. Every fix has a PostgreSQL regression test (`src/server/matching.test.ts`).
 
@@ -46,7 +46,7 @@ Integrates the useful parts of `2307b7c` (migrations 0001–0003 verbatim) and f
 
 **Not done / limits (after the M2.1 cycle):** provisional product names are the first member's description. Category rules exist only for cables and breakers, now as an extensible `CATEGORY_POLICIES` table; other products use generic attributes. The labelled set is small and synthetic. Resolved in M2.1: item cards show the human review state; inferred price basis / VAT basis can be confirmed once per assumption group and then bulk-approved; leading-zero and shortened-manufacturer variants go to review instead of a hard conflict (policy `.3`).
 
-## Milestone 2.1: procurement decision engine (Implemented on `feat/m2.1-procurement-engine`, not pushed, not merged)
+## Milestone 2.1: procurement decision engine (Merged)
 
 Details: [procurement.md](procurement.md).
 
@@ -59,11 +59,11 @@ Details: [procurement.md](procurement.md).
 - **Copilot preparation:** typed read-only tools over the engine and stored comparisons.
 - **Evaluation:** synthetic, hand-computed dataset (25 cases, 235 checks, all pass), solver oracle and property tests. **No empirical evaluation yet** ([protocol](procurement-evaluation-protocol.md)).
 
-**Release gates still open:** first GitHub CI run (needs authorization to push); empirical evaluation on real offers; production auth beyond Basic Auth.
+## Milestone 2.2 — commercial terms and document retrieval (implemented locally)
 
-**Recommended next milestone (M2.2): real-offer pilot readiness.** Extract delivery/fee/MOV terms as cited, reviewable fields; run the evaluation protocol on 300–500 real lines; quantity splitting across suppliers if pilots need it (MILP backend behind the solver interface); then M3 retrieval for the copilot.
+Cited extraction, decision history, conflict handling and comparison explanations are in [commercial terms](commercial-terms.md). Document passages, evidence selection and context assembly are implemented. The branch is unpushed. Remote CI, authorized real-offer evaluation on 300–500 lines and production model selection remain open.
 
-## Milestone 3: hybrid retrieval (Partial: foundations for product matching)
+## Milestone 3: hybrid retrieval (Partial: product matching and document passages)
 
 **Done on this branch:**
 - pgvector migration with extension checks ([database.md](database.md)).
@@ -74,7 +74,7 @@ Details: [procurement.md](procurement.md).
 On the labelled set the vector channel did **not** beat lexical, so it is off unless `AI_EMBEDDINGS_*` is configured.
 
 **Still planned:**
-- Document passages and review events as retrieval units for the copilot.
+- Independent review-event search and copilot integration.
 - An HNSW index once volume needs it.
 - Choosing an embedding model on real data. Paid providers are not evaluated.
 - The local PostgreSQL 15.20 (Homebrew) still has no pgvector. Development and CI use the Docker image.
