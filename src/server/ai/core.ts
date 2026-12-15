@@ -14,6 +14,12 @@ export interface Capabilities {
   structuredOutput: boolean;
   embeddings: boolean;
   reasoningEffort: boolean;
+  /** Native function/tool calling in a multi-turn conversation. */
+  toolCalling: boolean;
+  /** The API can force a tool call (or a specific tool). Without it the orchestrator can only instruct. */
+  forcedToolChoice: boolean;
+  /** Token streaming is not wired for any adapter: answers are verified before display (docs/copilot.md). */
+  tokenStreaming: false;
 }
 
 export interface GenerateRequest<T> {
@@ -21,6 +27,36 @@ export interface GenerateRequest<T> {
   prompt: string;
   schema: z.ZodType<T>;
   signal?: AbortSignal;
+}
+
+/** A tool the model may call. `parameters` is JSON Schema (zod's input view). */
+export interface ToolSpec { name: string; description: string; parameters: Record<string, unknown> }
+/** `arguments` is the parsed JSON object, or `undefined` when the provider returned unparseable arguments. */
+export interface ToolCall { id: string; name: string; arguments: unknown }
+/**
+ * Provider-neutral conversation. `raw` keeps the provider's own assistant
+ * output (OpenAI items, Anthropic blocks, Gemini parts with thought signatures)
+ * so the same adapter can replay it exactly; other adapters ignore it.
+ */
+export type ChatMessage =
+  | { role: "user"; content: string }
+  | { role: "assistant"; content: string; toolCalls: ToolCall[]; provider?: ProviderName; raw?: unknown }
+  | { role: "tool"; callId: string; name: string; content: string };
+export type ToolChoice = "auto" | "required" | { name: string };
+export interface ChatRequest {
+  system: string;
+  messages: ChatMessage[];
+  tools: ToolSpec[];
+  toolChoice: ToolChoice;
+  maxOutputTokens: number;
+  signal?: AbortSignal;
+}
+export interface ChatTurn {
+  text: string;
+  toolCalls: ToolCall[];
+  usage: Usage | null;
+  servedModel: string;
+  raw?: unknown;
 }
 
 /** Token counts as billed: `inputTokens` excludes cached input, `outputTokens` includes reasoning. */
@@ -45,6 +81,8 @@ export interface ModelProvider {
   /** `local` = inference on this machine; `external` = document text leaves it. */
   dataBoundary: "local" | "external";
   call<T>(request: GenerateRequest<T>): Promise<ProviderResult<T>>;
+  /** One conversational turn with native tool calling. Present only when `capabilities.toolCalling`. */
+  chat?(request: ChatRequest): Promise<ChatTurn>;
 }
 
 export type ErrorCode =
@@ -131,8 +169,8 @@ export function validateOutput<T>(schema: z.ZodType<T>, text: string | undefined
 }
 
 /** JSON Schema for a provider's structured-output parameter. */
-export function jsonSchema(schema: z.ZodType): Record<string, unknown> {
-  const result = z.toJSONSchema(schema) as Record<string, unknown>;
+export function jsonSchema(schema: z.ZodType, io: "input" | "output" = "output"): Record<string, unknown> {
+  const result = z.toJSONSchema(schema, { io }) as Record<string, unknown>;
   delete result.$schema;
   return result;
 }

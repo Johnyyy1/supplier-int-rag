@@ -6,11 +6,14 @@ import {
   ProviderError,
   validateOutput,
   type Capabilities,
+  type ChatRequest,
+  type ChatTurn,
   type Fetch,
   type GenerateRequest,
   type ModelProvider,
   type ProviderResult,
 } from "./core.ts";
+import { anthropicChat, geminiChat, ollamaChat, openaiChat } from "./chat.ts";
 
 /**
  * One adapter per provider API. Each sends exactly one request per call and
@@ -43,8 +46,10 @@ export function ollamaAdapter(options: AdapterOptions): ModelProvider {
   return {
     name: "ollama",
     model: options.model,
-    capabilities: { structuredOutput: true, embeddings: true, reasoningEffort: false },
+    // Tool calling depends on the pulled model's template; ollama has no tool_choice.
+    capabilities: { structuredOutput: true, embeddings: true, reasoningEffort: false, toolCalling: true, forcedToolChoice: false, tokenStreaming: false },
     dataBoundary: isLoopback(baseUrl) ? "local" : "external",
+    chat: ollamaChat({ model: options.model, baseUrl, fetch: fetchImpl }),
     async call({ system, prompt, schema, signal }) {
       const body = (await postJson(fetchImpl, "ollama", `${baseUrl}/api/chat`, {}, {
         model: options.model,
@@ -79,8 +84,9 @@ export function openaiAdapter(options: AdapterOptions): ModelProvider {
   return {
     name: "openai",
     model: options.model,
-    capabilities: { structuredOutput: true, embeddings: true, reasoningEffort: true },
+    capabilities: { structuredOutput: true, embeddings: true, reasoningEffort: true, toolCalling: true, forcedToolChoice: true, tokenStreaming: false },
     dataBoundary: "external",
+    chat: openaiChat({ model: options.model, apiKey: options.apiKey, baseUrl, effort: options.effort, fetch: fetchImpl }),
     async call({ system, prompt, schema, signal }) {
       if (!options.apiKey) throw new ProviderError("OPENAI_API_KEY is not set", "config", { provider: "openai" });
       const body = (await postJson(fetchImpl, "openai", `${baseUrl}/responses`, { authorization: `Bearer ${options.apiKey}` }, {
@@ -123,8 +129,9 @@ export function geminiAdapter(options: AdapterOptions): ModelProvider {
   return {
     name: "gemini",
     model: options.model,
-    capabilities: { structuredOutput: true, embeddings: true, reasoningEffort: false },
+    capabilities: { structuredOutput: true, embeddings: true, reasoningEffort: false, toolCalling: true, forcedToolChoice: true, tokenStreaming: false },
     dataBoundary: "external",
+    chat: geminiChat({ model: options.model, apiKey: options.apiKey, baseUrl, fetch: fetchImpl }),
     async call({ system, prompt, schema, signal }) {
       if (!options.apiKey) throw new ProviderError("GEMINI_API_KEY is not set", "config", { provider: "gemini" });
       const body = (await postJson(fetchImpl, "gemini", `${baseUrl}/models/${encodeURIComponent(options.model)}:generateContent`, { "x-goog-api-key": options.apiKey }, {
@@ -159,8 +166,9 @@ export function anthropicAdapter(options: AdapterOptions): ModelProvider {
   return {
     name: "anthropic",
     model: options.model,
-    capabilities: { structuredOutput: true, embeddings: false, reasoningEffort: true },
+    capabilities: { structuredOutput: true, embeddings: false, reasoningEffort: true, toolCalling: true, forcedToolChoice: true, tokenStreaming: false },
     dataBoundary: "external",
+    chat: anthropicChat(client, options.model),
     async call<T>({ system, prompt, schema, signal }: GenerateRequest<T>): Promise<ProviderResult<T>> {
       let response;
       try {
@@ -206,12 +214,19 @@ export function anthropicAdapter(options: AdapterOptions): ModelProvider {
  */
 export function mockAdapter(
   respond: (request: GenerateRequest<unknown>) => string | Promise<string>,
-  overrides: Partial<Pick<ModelProvider, "model" | "dataBoundary">> & { capabilities?: Partial<Capabilities> } = {},
+  overrides: Partial<Pick<ModelProvider, "model" | "dataBoundary">> & { capabilities?: Partial<Capabilities>; chat?: (request: ChatRequest) => ChatTurn | Promise<ChatTurn> } = {},
 ): ModelProvider {
+  const chat = overrides.chat;
   return {
     name: "mock",
     model: overrides.model ?? "mock-1",
-    capabilities: { structuredOutput: true, embeddings: false, reasoningEffort: false, ...overrides.capabilities },
+    capabilities: { structuredOutput: true, embeddings: false, reasoningEffort: false, toolCalling: !!chat, forcedToolChoice: !!chat, tokenStreaming: false, ...overrides.capabilities },
+    ...(chat ? {
+      async chat(request: ChatRequest) {
+        if (request.signal?.aborted) throw request.signal.reason;
+        return chat(request);
+      },
+    } : {}),
     dataBoundary: overrides.dataBoundary ?? "local",
     async call(request) {
       if (request.signal?.aborted) throw request.signal.reason;
