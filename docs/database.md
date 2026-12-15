@@ -39,8 +39,9 @@ On an existing Homebrew PostgreSQL install pgvector for that server version (`br
 | 0005 | `vector`; `product_embeddings` keyed by (supplier product, model key), with a `CHECK` that the vector has the declared dimensions | `0005_pgvector_embeddings.down.sql` |
 | 0006 | M2.1: `procurement_requests`, `procurement_request_versions`, `offer_terms`, `procurement_comparisons` (additive; see [procurement.md](procurement.md)) | `0006_m21_procurement.down.sql` |
 | 0007 | M2.2 adds `commercial_terms`, append-only `commercial_term_events`, `document_chunks`, `document_chunk_embeddings` and `documents.deleted_at` | `0007_m22_commercial_terms_rag.down.sql` |
+| 0008 | M4 adds `copilot_conversations` (workspace, owner, optional project, pinned context ids, soft delete) and `copilot_messages` (role, status, verified answer, memory, trace id, metrics). Additive. See [copilot.md](copilot.md) | `0008_m4_copilot_conversations.down.sql` |
 
-Rollbacks run newest first and are tested to return the schema to 0005 and then 0003 (`src/server/db/migrations.test.ts`). Rolling back 0007 destroys review history and makes deleted documents visible again. Back up first.
+Rollbacks run newest first and are tested to return the schema to 0007, 0005 and then 0003 (`src/server/db/migrations.test.ts`). A 0007 database holding a stored comparison upgrades to 0008 with that comparison unchanged. Rolling back 0008 deletes all Copilot conversations. Rolling back 0007 destroys review history and makes deleted documents visible again. Back up first.
 
 ### Verified upgrade paths (2026-12-13)
 
@@ -70,7 +71,7 @@ For a marked disposable database migrated through 0007, run `DATABASE_URL=… no
 | --- | --- | --- |
 | `supplier_intelligence` | default dev database of the compose file | no |
 | `si_test`, `si_eval` | integration tests, matching evaluation | yes |
-| `si_e2e` | procurement browser check (created in the M2.1 cycle) | yes |
+| `si_e2e` | procurement and Copilot browser checks (created in the M2.1 cycle) | yes |
 | `si_ci`, `si_ui`, `si_fresh03`, `si_fresh_all` | leftovers of earlier verification cycles (CI rehearsal, UI checks, fresh-install checks) | no |
 | `si_localcopy` | restored copy of the real development data from the M2 upgrade check | no; **protected real data, preserve** |
 
