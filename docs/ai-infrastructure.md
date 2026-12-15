@@ -4,6 +4,8 @@ Provider-neutral model access for every AI workload. Code: `src/server/ai/`. Sta
 
 Local Ollama with Qwen on an Apple Silicon laptop is a **development and test backend only**. Its latency and quality are not production numbers, and nothing here is tuned around it. Production providers and models will be chosen by the benchmark in [evaluation-strategy.md](evaluation-strategy.md).
 
+Setting an external embedding provider now also sends document chunk text after ingestion. Enabling external `AI_COMMERCIAL_TERMS_PROVIDER` sends selected supplier clauses. Obtain data-owner authorization for each workload. Leave both unset for deterministic terms and lexical document search. Local Ollama is for development only.
+
 ## Layout
 
 | File | Role |
@@ -27,7 +29,7 @@ AI_<WORKLOAD>_FALLBACK      optional, "provider:model,provider:model"
 AI_<WORKLOAD>_TIMEOUT_MS    per attempt, default 180000
 AI_<WORKLOAD>_MAX_ATTEMPTS  per provider, default 3
 AI_<WORKLOAD>_EFFORT        reasoning effort, only where the API has one
-WORKLOAD = EXTRACTION | MATCHING | EMBEDDINGS | RERANKING | COPILOT
+WORKLOAD = EXTRACTION | COMMERCIAL_TERMS | MATCHING | EMBEDDINGS | RERANKING | COPILOT
 ```
 
 Credentials: `OPENAI_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY` (or the Anthropic SDK credential chain). Base URLs: `OLLAMA_URL`, `OPENAI_BASE_URL`, `GEMINI_BASE_URL`, `ANTHROPIC_BASE_URL`. Keys are read only in `config.ts`, passed to adapters, and never logged, described or stored. Milestone 1 variables (`EXTRACTION_PROVIDER`, `OLLAMA_MODEL`, `ANTHROPIC_MODEL`) still configure extraction. Only local Ollama keeps a development default model.
@@ -35,8 +37,9 @@ Credentials: `OPENAI_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY` (or the Ant
 | Workload | Used by | Status |
 | --- | --- | --- |
 | extraction | Offer header always. Line items when the table mapper does not recognize the layout | Implemented |
+| commercial_terms | Optional fallback for ambiguous or unstructured clauses | `AI_COMMERCIAL_TERMS_*` selects a separate client. At most 60 segments per run. Citations must resolve verbatim and values are parsed locally. Every output awaits review. |
 | matching | Reserved. Matching is deterministic and makes no model calls; a model may only ever explain, never establish equivalence | Config only |
-| embeddings | Matching candidates (semantic channel) | Implemented in `embeddings.ts`, separate from `createModelClient`: Ollama, OpenAI, Gemini, mock. `AI_EMBEDDINGS_MODEL` and `AI_EMBEDDINGS_DIMENSIONS` are required, there is no fallback, and `AI_EMBEDDINGS_VERSION` forces re-indexing. Only Ollama is live-verified (`qwen3-embedding:0.6b`, 1024 dimensions) |
+| embeddings | Matching candidates and document chunks (semantic channel) | Implemented in `embeddings.ts`, separate from `createModelClient`: Ollama, OpenAI, Gemini, mock. `AI_EMBEDDINGS_MODEL` and `AI_EMBEDDINGS_DIMENSIONS` are required, there is no fallback, and `AI_EMBEDDINGS_VERSION` forces re-indexing. Only Ollama is live-verified (`qwen3-embedding:0.6b`, 1024 dimensions) |
 | reranking | M3, only if evaluation shows a gain | Config only |
 | copilot | M4 | Config only |
 

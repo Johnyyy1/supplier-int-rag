@@ -1,10 +1,11 @@
 # Retrieval architecture
 
-**Status (2026-12-13, branch `feat/m2-product-intelligence`):**
+**Status (2026-12-15, branch `feat/m2.2-commercial-terms-rag`):**
 - **Implemented and tested:** product retrieval for matching candidates in `src/server/retrieval/products.ts`:
   - identifier, `pg_trgm` and pgvector exact KNN channels, RRF fusion, workspace filter inside SQL;
   - the `product_embeddings` table and the embedding client `src/server/ai/embeddings.ts`.
-- **Planned:** document passages and review events as units for the copilot (M4), and HNSW.
+- **Implemented** document passages and commercial evidence in `src/server/retrieval/documents.ts`.
+- **Planned** standalone review events as units for the copilot (M4), and HNSW.
 
 Sections below say which part is which.
 
@@ -66,39 +67,15 @@ Every channel query filters on `workspace_id` (and project when given) **inside 
 - Numeric questions are answered by calling the comparison engine (tool use), not by reading numbers out of context.
 - Content is untrusted. Supplier documents are data. Instructions inside them are never followed. Prompts mark document text as quoted data, and the copilot has no write tools.
 
-## Schema sketch for general retrieval units (planned; product embeddings are migrated in 0005)
+## Document retrieval in migration 0007
 
-```sql
-CREATE EXTENSION IF NOT EXISTS pg_trgm;   -- available
-CREATE EXTENSION IF NOT EXISTS unaccent;  -- available
-CREATE EXTENSION IF NOT EXISTS vector;    -- needs pgvector on the server
+`buildRepresentation` groups parsed rows by section. Table chunks repeat headers, keep rows whole and retain cell locators. Paragraph exceptions travel with the preceding text. Key-value lines retain labels. `storeRunArtifacts` commits chunks with proposals. Stored hashes key vectors per workspace and model. `chunkIndexStatus` counts distinct visible hashes. `indexChunkEmbeddings` selects missing hashes in batches, commits each batch and reports counts and elapsed time. The worker logs no passage text on failure.
 
-CREATE TABLE retrieval_units (
-  id uuid PRIMARY KEY,
-  workspace_id uuid NOT NULL REFERENCES workspaces(id),
-  project_id uuid REFERENCES projects(id),
-  run_id uuid NOT NULL REFERENCES extraction_runs(id) ON DELETE CASCADE,
-  kind text NOT NULL,                      -- line_item | passage | review_event
-  source_ref jsonb NOT NULL,               -- item id or row range + locator
-  text text NOT NULL,
-  normalized text NOT NULL,                -- unaccent(lower(text))
-  identifiers text[] NOT NULL DEFAULT '{}',
-  chunker_version text NOT NULL
-);
-CREATE INDEX ON retrieval_units (workspace_id, kind);
-CREATE INDEX ON retrieval_units USING gin (normalized gin_trgm_ops);
-CREATE INDEX ON retrieval_units USING gin (identifiers);
+`searchChunks` filters in PostgreSQL before ranking. Every channel requires workspace, a visible document, latest version and current run. Optional filters cover project, supplier, document, version, kind, term type, review status and inclusive validity date. The last three must match the same cited term. The SQL applies corrected validity only when the latest decision matches the basis.
 
-CREATE TABLE retrieval_embeddings (
-  unit_id uuid REFERENCES retrieval_units(id) ON DELETE CASCADE,
-  model text NOT NULL,
-  embedding vector(1024),                  -- dimension fixed per model
-  input_hash text NOT NULL,
-  PRIMARY KEY (unit_id, model)
-);
-```
+Exact normalized identifiers lead. Lexical search uses up to 32 ASCII alphanumeric tokens after diacritic folding, OR prefix queries with the simple dictionary and `ts_rank_cd`. It has no Czech stemming. Semantic search uses exact cosine distance within model and dimension. Hybrid ranking adds 1/(60 + rank) per lexical or semantic channel. Missing embeddings leave lexical and identifier search usable.
 
-Units are written in the same transaction that makes a run current, so the index never points at a superseded run. Embeddings are filled asynchronously by a queue job, and the lexical and identifier channels work before they exist.
+`retrieveEvidence` maps Czech and English keywords to term types. Pass explicit scope filters and a validity date when applicable. Structured evidence includes approved or corrected terms separately from proposed or changed ones, overlapping rule disagreements, missing types and ranked passages. Rule differences are potential contradictions for a reviewer. Procurement decisions use the engine. `assembleContext` emits source IDs, quoted data, status and contradictions within a character budget. It deduplicates passage hashes and keeps selected chunks of a section together. Missing facts, conflicts or omitted sections can make evidence insufficient. This is a server library. No chat UI or answer model is connected.
 
 ## Evaluation
 
