@@ -4,7 +4,7 @@
 
 **An evidence-first procurement intelligence platform.** Supplier Intelligence is a personal Applied AI engineering project that turns supplier offers into auditable purchasing decisions. It focuses on Czech electrical-material wholesalers, but the workflow is designed around general procurement concepts.
 
-> **Portfolio MVP — not a production-ready customer service.** The application is implemented and tested with synthetic data. Commercial model adapters are implemented but have not been evaluated through live paid APIs; real supplier-data validation, an independent security review and production-like operational verification remain open.
+> **Portfolio MVP — not a production-ready customer service.** The application is implemented and tested with synthetic data. AI features were tested only with local and free LLM models, never with paid models. Commercial model adapters are implemented but have not been evaluated through live paid APIs; real supplier-data validation, an independent security review and production-like operational verification remain open.
 
 ## What it does
 
