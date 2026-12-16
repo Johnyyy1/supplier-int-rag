@@ -29,6 +29,10 @@ const contextOut = z.object({
   entries: z.array(z.object({ sources: z.array(SourceReference), text: z.string() })),
   text: z.string(), missingEvidence: z.array(z.enum(TERM_TYPES)), insufficientEvidence: z.boolean(),
   potentialConflicts: z.array(z.array(SourceReference.optional())),
+  possibleConflicts: z.array(z.object({
+    kind: z.enum(["approved", "provisional", "approved_vs_provisional"]), type: z.enum(TERM_TYPES), supplierId: z.string(), supplierName: z.string().nullable(),
+    terms: z.array(z.object({ source: SourceReference, status: z.string(), value: z.string(), quote: z.string() })),
+  })),
   metrics: z.object({
     retrievedChunks: z.number(), includedChunks: z.number(), excludedChunks: z.number(), duplicates: z.number(),
     estimatedTokens: z.number(), chunkCoverage: z.number().nullable(), truncationReasons: z.array(z.string()),
@@ -79,6 +83,11 @@ const retrieve = define(searchInput, contextOut, async (db, { session, event, mo
     evidenceTokens: Math.min(args.budget.evidenceTokens, modelBudget.evidenceTokens),
   }, neighbors);
   event.contextMs = performance.now() - start;
+  const ids = [...new Set(context.possibleConflicts.map((c) => c.supplierId))];
+  if (ids.length) {
+    const names = new Map((await db.execute<{ id: string; name: string }>(sql`select id,name from suppliers where workspace_id=${session.workspaceId} and id in ${ids}`)).map((r) => [r.id, r.name]));
+    for (const c of context.possibleConflicts) c.supplierName = names.get(c.supplierId) ?? null;
+  }
   return context;
 });
 
