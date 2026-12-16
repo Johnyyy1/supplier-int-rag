@@ -98,7 +98,7 @@ try {
     assert.match(await current.innerText(), /^Který dodavatel má nejnižší ověřenou celkovou cenu\?/);
     await answers().nth(3).waitFor(); // four answered turns (the cancelled one was never sent)
     await shot("06-history");
-    await page.getByRole("link", { name: "Nová" }).click();
+    await page.getByRole("link", { name: "Nová", exact: true }).click();
     await page.waitForURL((url) => url.searchParams.get("c") && url.href !== conversationUrl);
     await page.getByRole("heading", { level: 1, name: "Nová konverzace" }).waitFor();
     await page.goBack();
@@ -137,6 +137,26 @@ try {
     const anonymous = await browser.newContext();
     assert.equal((await anonymous.request.get(`${base}/api/copilot/conversations/${id}`)).status(), 401, "unauthenticated");
     await anonymous.close();
+  });
+
+  // M4 regression: reviewing a document with a second version was refused with 409.
+  await step("a document's second version can be reviewed in the browser", async () => {
+    await page.goto(`${base}/documents/${seed.revisedDocumentId}`);
+    await page.getByRole("heading", { name: "Kontrola extrakce" }).waitFor();
+    // The seeded records are approved; show them. Retry until hydration makes the toggle react.
+    const shown = page.getByRole("button", { name: "Jen neschválené" });
+    for (let i = 0; i < 20 && !(await shown.count()); i++) {
+      await page.getByRole("button", { name: "Zobrazit i schválené" }).click();
+      await page.waitForTimeout(250);
+    }
+    await page.getByRole("button", { name: /^Zkontrolovat\s*: Údaje nabídky$/ }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: /^Upravit\s*Dodací podmínky$/ }).click();
+    await dialog.getByLabel(/Nová hodnota: dodací podmínky/).fill("Doprava zdarma (kontrola e2e)");
+    const saved = page.waitForResponse((r) => r.url().endsWith(`/api/documents/${seed.revisedDocumentId}/review`));
+    await dialog.getByRole("button", { name: "Uložit opravu" }).click();
+    assert.equal((await saved).status(), 200, "review of version 2 accepted");
+    await page.getByText("Kontrola uložena").waitFor();
   });
 
   assert.deepEqual(errors, [], "no page or console errors");

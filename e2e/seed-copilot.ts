@@ -13,5 +13,5 @@ const { DEV_WORKSPACE_ID } = await import("../src/server/auth.ts");
 const { seedCopilotWorkspace } = await import("../eval/copilot/seed.ts");
 const own = await seedCopilotWorkspace(DEV_WORKSPACE_ID, "Rozvaděč RH1 – Copilot (syntetická data)");
 const foreign = await seedCopilotWorkspace("00000000-0000-4000-8000-0000000000f2", "Cizí prostor");
-console.log(JSON.stringify({ projectId: own.projectId, requestId: own.requestId, comparisonId: own.comparisons.current, documentId: own.documents.elmat.documentId, foreignComparisonId: foreign.comparisons.current }));
+console.log(JSON.stringify({ projectId: own.projectId, requestId: own.requestId, comparisonId: own.comparisons.current, documentId: own.documents.elmat.documentId, revisedDocumentId: own.documents.oez.documentId, foreignComparisonId: foreign.comparisons.current }));
 await closeDb();
