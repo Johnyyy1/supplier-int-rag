@@ -1,17 +1,12 @@
 // Run after seed-procurement.ts using the returned documentId.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { authedContext } from "./auth.mjs";
 const id = process.env.E2E_DOCUMENT;
 assert.ok(id);
 const browser = await chromium.launch({ channel: "chrome" });
 try {
-  const page = await browser.newPage({
-    locale: "cs-CZ",
-    httpCredentials: {
-      username: process.env.E2E_AUTH_USERNAME,
-      password: process.env.E2E_AUTH_PASSWORD,
-    },
-  });
+  const page = await (await authedContext(browser, { locale: "cs-CZ" })).newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(

@@ -110,6 +110,21 @@ test("uploads are checked by content, not by name or MIME type", { skip }, async
   assert.equal(suppliers.filter((s) => records.normalizeName(s.name) === "elmat distribuce s.r.o.").length, 1);
 });
 
+test("a workspace cannot queue more extraction work than its cap; other workspaces are unaffected", { skip }, async () => {
+  await clearQueue();
+  process.env.MAX_PENDING_JOBS_PER_WORKSPACE = "1";
+  try {
+    const a = await records.createProject(A, { name: "Fronta A", baseCurrency: "CZK" });
+    const b = await records.createProject(B, { name: "Fronta B", baseCurrency: "CZK" });
+    await upload(A, a.id, "first.csv", fixture("elmat-katalog.csv"));
+    await assert.rejects(upload(A, a.id, "second.csv", new TextEncoder().encode("kód;název\nX;Y\n")), { status: 429 });
+    await upload(B, b.id, "b.csv", fixture("elmat-katalog.csv"));
+  } finally {
+    delete process.env.MAX_PENDING_JOBS_PER_WORKSPACE;
+    await clearQueue();
+  }
+});
+
 test("a job is processed once, results persist, and reprocessing keeps history", { skip }, async () => {
   await clearQueue();
   const project = await records.createProject(A, { name: "Životní cyklus", baseCurrency: "CZK" });

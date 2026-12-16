@@ -14,6 +14,7 @@ import { answerText, DEFAULT_LIMITS, runCopilot, type Limits, type Memory, type 
 import { scriptedProvider } from "./scripted.ts";
 import { readSnapshot } from "../matching/service.ts";
 import { CitationInput, resolveCitation } from "../retrieval/citations.ts";
+import { commitTurn, keepAlive, leaseSettings, releaseTurn, reserveTurn } from "./lease.ts";
 
 /**
  * Conversations are owned by one user in one workspace. Every read and write
@@ -28,7 +29,11 @@ type Env = Record<string, string | undefined>;
 export const CreateInput = z.object({
   projectId: z.uuid().optional(), requestId: z.uuid().optional(), comparisonId: z.uuid().optional(), documentId: z.uuid().optional(),
 }).strict();
-export const QuestionInput = z.object({ question: z.string().trim().min(1).max(2000).refine((v) => !v.includes("\0")) }).strict();
+export const QuestionInput = z.object({
+  question: z.string().trim().min(1).max(2000).refine((v) => !v.includes("\0")),
+  /** Client idempotency key: a retry with the same key replays the stored answer instead of paying again. */
+  requestKey: z.uuid().optional(),
+}).strict();
 
 /** Resolves and authorizes the scope ids; all must belong to the workspace and to one project. */
 export async function resolveContext(session: Session, raw: unknown) {
@@ -80,6 +85,8 @@ export async function createConversation(session: Session, raw: unknown) {
     eq(conversations.workspaceId, session.workspaceId), eq(conversations.ownerId, session.userId), isNull(conversations.deletedAt),
     projectId ? eq(conversations.projectId, projectId) : isNull(conversations.projectId), sql`${conversations.context} = ${JSON.stringify(context)}::jsonb`,
     sql`not exists (select 1 from copilot_messages m where m.workspace_id = ${conversations.workspaceId} and m.conversation_id = ${conversations.id})`,
+    // A running turn stores its question only at the end; its conversation is not empty.
+    sql`not exists (select 1 from copilot_turn_leases l where l.workspace_id = ${conversations.workspaceId} and l.conversation_id = ${conversations.id})`,
   )).limit(1);
   if (empty) return { id: empty.id, reused: true };
   const [row] = await getDb().insert(conversations).values({ workspaceId: session.workspaceId, ownerId: session.userId, projectId, context, title: "Nová konverzace" }).returning();
@@ -153,53 +160,59 @@ export function copilotFromEnv(env: Env = process.env): CopilotRuntime | null {
 
 // --- turns -----------------------------------------------------------------------------
 
-// shortcut: in-process guard, one running turn per conversation and two per user; move to a DB lease with several app instances.
-const running = new Set<string>();
-const perUser = new Map<string, number>();
-
 /**
  * Validates, authorizes and reserves a turn before any response is streamed, so
- * errors keep their HTTP status. The returned function runs the turn once.
+ * errors keep their HTTP status. The returned function runs the turn once. A
+ * request key that already has a stored answer replays it without inference.
  */
-export async function startTurn(session: Session, conversationId: string, raw: unknown, runtime: CopilotRuntime) {
+export async function startTurn(session: Session, conversationId: string, raw: unknown, runtime: CopilotRuntime, settings = leaseSettings()) {
   const input = QuestionInput.safeParse(raw);
   if (!input.success) throw new RequestError(400, "Otázka musí mít 1 až 2000 znaků.");
   const row = await owned(session, conversationId);
-  const userKey = `${session.workspaceId}:${session.userId}`;
-  if (running.has(row.id)) throw new RequestError(409, "V této konverzaci už běží odpověď.");
-  if ((perUser.get(userKey) ?? 0) >= 2) throw new RequestError(429, "Běží příliš mnoho odpovědí najednou.");
-  running.add(row.id);
-  perUser.set(userKey, (perUser.get(userKey) ?? 0) + 1);
-  const release = () => {
-    running.delete(row.id);
-    perUser.set(userKey, (perUser.get(userKey) ?? 1) - 1);
-  };
+  const requestKey = input.data.requestKey ?? randomUUID();
+  const reservation = await reserveTurn({ workspaceId: session.workspaceId, userId: session.userId, conversationId: row.id, requestKey }, settings);
+  if (reservation.kind === "replay") {
+    const { question, answer } = reservation;
+    return async (emit: (e: StreamEvent) => void) => {
+      emit({ type: "accepted", messageId: question.id, traceId: answer.traceId ?? randomUUID() });
+      emit({ type: "answer", message: toMessage(answer) });
+    };
+  }
+  const { lease } = reservation;
   return async (emit: (e: StreamEvent) => void, signal: AbortSignal) => {
+    const lost = new AbortController();
+    const stop = keepAlive(lease, () => lost.abort());
     try {
       const db = getDb();
       const history = await db.select().from(messages).where(and(eq(messages.workspaceId, session.workspaceId), eq(messages.conversationId, row.id), eq(messages.status, "complete")))
         .orderBy(desc(messages.sequence)).limit(runtime.limits.historyTurns * 2);
-      const [question] = await db.insert(messages).values({ workspaceId: session.workspaceId, conversationId: row.id, role: "user", content: input.data.question }).returning();
+      // Question and answer are written together at the end, so a crashed turn leaves nothing half-stored.
+      const questionId = randomUUID();
       const traceId = randomUUID();
-      emit({ type: "accepted", messageId: question.id, traceId });
+      emit({ type: "accepted", messageId: questionId, traceId });
       const result = await runCopilot({
         session, scope: await describeScope(session, row), question: input.data.question, client: runtime.client, limits: runtime.limits,
         history: history.reverse().map((h) => ({ role: h.role, content: h.content, memory: h.memory as Memory | null })),
-        emit, signal, traceId, today: pragueDate(),
+        emit, signal: AbortSignal.any([signal, lost.signal]), traceId, today: pragueDate(),
       });
       const status = result.cancelled ? "cancelled" : result.answer.status === "failed" ? "failed" : "complete";
-      const [saved] = await db.insert(messages).values({
-        workspaceId: session.workspaceId, conversationId: row.id, role: "assistant", content: answerText(result.answer), status,
-        answer: result.answer as unknown as Record<string, unknown>, memory: result.memory as unknown as Record<string, unknown>, traceId, metrics: result.metrics as unknown as Record<string, unknown>,
-      }).returning();
       // The first question names the conversation.
       const title = row.title === "Nová konverzace" ? input.data.question.replace(/\s+/g, " ").slice(0, 80) : row.title;
-      await db.update(conversations).set({ updatedAt: new Date(), title }).where(and(eq(conversations.workspaceId, session.workspaceId), eq(conversations.id, row.id)));
+      const saved = await commitTurn(lease, async (tx) => {
+        await tx.insert(messages).values({ id: questionId, workspaceId: session.workspaceId, conversationId: row.id, role: "user", content: input.data.question, requestKey });
+        const [answer] = await tx.insert(messages).values({
+          workspaceId: session.workspaceId, conversationId: row.id, role: "assistant", content: answerText(result.answer), status, requestKey,
+          answer: result.answer as unknown as Record<string, unknown>, memory: result.memory as unknown as Record<string, unknown>, traceId, metrics: result.metrics as unknown as Record<string, unknown>,
+        }).returning();
+        await tx.update(conversations).set({ updatedAt: new Date(), title }).where(and(eq(conversations.workspaceId, session.workspaceId), eq(conversations.id, row.id)));
+        return answer;
+      });
       // Operational telemetry: ids, counts, timings, cost. Never the question, answer or document text.
       console.log(JSON.stringify({ event: "copilot.turn", ...result.metrics, conversationId: row.id }));
       emit({ type: "answer", message: toMessage(saved) });
     } finally {
-      release();
+      stop();
+      await releaseTurn(lease).catch(() => undefined); // expires on its own if the database is unreachable
     }
   };
 }

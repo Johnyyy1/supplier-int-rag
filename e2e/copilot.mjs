@@ -8,15 +8,14 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import { chromium } from "playwright";
+import { authedContext } from "./auth.mjs";
 
 const base = process.env.E2E_BASE ?? "http://localhost:3123";
 const seed = JSON.parse(process.env.E2E_SEED ?? "null");
 if (!seed?.requestId) throw new Error("E2E_SEED is required");
 const shots = process.env.E2E_SCREENSHOTS;
 const browser = await chromium.launch({ channel: "chrome" });
-const credentials = process.env.E2E_AUTH_USERNAME ? { username: process.env.E2E_AUTH_USERNAME, password: process.env.E2E_AUTH_PASSWORD ?? "" } : null;
-const auth = credentials ? { httpCredentials: credentials } : {};
-const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "cs-CZ", ...auth });
+const context = await authedContext(browser, { viewport: { width: 1440, height: 1000 }, locale: "cs-CZ" });
 const page = await context.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
@@ -99,7 +98,7 @@ try {
     assert.match(await current.innerText(), /^Který dodavatel má nejnižší ověřenou celkovou cenu\?/);
     await answers().nth(3).waitFor(); // four answered turns (the cancelled one was never sent)
     await shot("06-history");
-    await page.getByRole("link", { name: "Nová" }).click();
+    await page.getByRole("link", { name: "Nová", exact: true }).click();
     await page.waitForURL((url) => url.searchParams.get("c") && url.href !== conversationUrl);
     await page.getByRole("heading", { level: 1, name: "Nová konverzace" }).waitFor();
     await page.goBack();
@@ -112,7 +111,7 @@ try {
   });
 
   await step("mobile 390 px: no horizontal overflow, conversations in a sheet", async () => {
-    const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "cs-CZ", hasTouch: true, ...auth });
+    const mobile = await authedContext(browser, { viewport: { width: 390, height: 844 }, locale: "cs-CZ", hasTouch: true });
     const p = await mobile.newPage();
     await p.goto(conversationUrl);
     await p.getByRole("article", { name: "Odpověď Copilota" }).first().waitFor();
@@ -138,6 +137,26 @@ try {
     const anonymous = await browser.newContext();
     assert.equal((await anonymous.request.get(`${base}/api/copilot/conversations/${id}`)).status(), 401, "unauthenticated");
     await anonymous.close();
+  });
+
+  // M4 regression: reviewing a document with a second version was refused with 409.
+  await step("a document's second version can be reviewed in the browser", async () => {
+    await page.goto(`${base}/documents/${seed.revisedDocumentId}`);
+    await page.getByRole("heading", { name: "Kontrola extrakce" }).waitFor();
+    // The seeded records are approved; show them. Retry until hydration makes the toggle react.
+    const shown = page.getByRole("button", { name: "Jen neschválené" });
+    for (let i = 0; i < 20 && !(await shown.count()); i++) {
+      await page.getByRole("button", { name: "Zobrazit i schválené" }).click();
+      await page.waitForTimeout(250);
+    }
+    await page.getByRole("button", { name: /^Zkontrolovat\s*: Údaje nabídky$/ }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: /^Upravit\s*Dodací podmínky$/ }).click();
+    await dialog.getByLabel(/Nová hodnota: dodací podmínky/).fill("Doprava zdarma (kontrola e2e)");
+    const saved = page.waitForResponse((r) => r.url().endsWith(`/api/documents/${seed.revisedDocumentId}/review`));
+    await dialog.getByRole("button", { name: "Uložit opravu" }).click();
+    assert.equal((await saved).status(), 200, "review of version 2 accepted");
+    await page.getByText("Kontrola uložena").waitFor();
   });
 
   assert.deepEqual(errors, [], "no page or console errors");

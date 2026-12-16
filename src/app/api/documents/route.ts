@@ -21,4 +21,4 @@ export const POST = (request: Request) =>
       bytes: new Uint8Array(await file.arrayBuffer()),
     });
     return Response.json({ document }, { status: 201 });
-  });
+  }, { limit: "upload" });

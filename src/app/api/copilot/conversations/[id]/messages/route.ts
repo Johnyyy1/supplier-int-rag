@@ -47,4 +47,4 @@ export const POST = (request: Request, ctx: RouteContext<"/api/copilot/conversat
       },
     });
     return new Response(stream, { headers: { "Content-Type": "text/event-stream; charset=utf-8", "X-Accel-Buffering": "no" } });
-  });
+  }, { access: "read", limit: "copilot" });

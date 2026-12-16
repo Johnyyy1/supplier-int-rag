@@ -104,7 +104,11 @@ On the labelled set the vector channel did **not** beat lexical, so it is off un
 
 Bilingual query routing, lexical retrieval, version-specific evidence and citation checks, a typed read-only registry and synthetic performance measurement are implemented locally. The frozen synthetic set supports the lexical default. Remotely verified M2.2 CI is green. M3 remote CI, real-data retrieval and commercial model comparisons remain separate gates. See [the engineering report](m3-engineering-report.md).
 
-### Milestone 5 (proposed)
+### Milestone 5.1: production readiness (implemented locally, release gates open)
+
+Sessions, workspaces, memberships, invitations and roles; PostgreSQL row-level security with a restricted app role; cross-instance Copilot leases with idempotent replay; rate and queue limits; security headers, readiness probes, restore drill and storage migration tool; budget-bounded paid benchmark harness. Not deployed, not pushed, no paid evaluation run. Status and gates: [M5.1 engineering report](m5.1-engineering-report.md).
+
+### Milestone 5 (original proposal)
 
 1. Identity and tenancy: identity provider sessions, workspace memberships and roles, PostgreSQL row-level security as defense in depth, a database lease for concurrent turns and cross-instance rate limits.
 2. Provider selection: with approval and a budget, run `eval/copilot/run.ts --provider env --allow-external` for one or two commercial models. Choose the model by tool-selection, argument and abstention scores against cost and latency, not by name.

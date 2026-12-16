@@ -27,4 +27,4 @@ export const POST = (request: Request, ctx: RouteContext<"/api/procurement/reque
       case "restore": await setArchived(workspaceId, id, false); return Response.json({ ok: true });
       default: throw new RequestError(400, "Neplatná akce.");
     }
-  });
+  }, { limit: "procurement" });

@@ -137,7 +137,7 @@ export async function searchChunks(db: RetrievalReader, q: Search) {
   const lists: Parameters<typeof fuse>[0] = {};
   async function rank(channel: Channel, score: SQL, where: SQL, join = sql.empty()) {
     const rows = await db.execute<Passage & { score: number }>(
-      sql`select ${passageFields},${score} score from ${visibleChunks(q)} ${join} where ${where} ${filter} order by score desc nulls last,c.id limit ${k * 3}`,
+      sql`select ${passageFields},${score} score from ${visibleChunks(q)} ${join} where ${where} ${filter} order by score desc nulls last,c.content_hash,c.id limit ${k * 3}`,
     );
     lists[channel] = rows.map(({ score, ...r }) => {
       byId.set(r.id, r);

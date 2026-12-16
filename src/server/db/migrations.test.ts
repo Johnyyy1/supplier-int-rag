@@ -44,7 +44,10 @@ async function shape(sql: postgres.Sql) {
   const columns = await sql`select table_name, column_name, data_type, udt_name, is_nullable, column_default from information_schema.columns where table_schema = 'public' order by 1, 2`;
   const indexes = await sql`select tablename, indexname, indexdef from pg_indexes where schemaname = 'public' order by 1, 2`;
   const constraints = await sql`select c.conrelid::regclass::text as tbl, c.conname, pg_get_constraintdef(c.oid) as def from pg_constraint c join pg_namespace n on n.oid = c.connamespace where n.nspname = 'public' order by 1, 2`;
-  return JSON.parse(JSON.stringify({ columns, indexes, constraints }));
+  const policies = await sql`select tablename, policyname, roles::text, cmd, qual, with_check from pg_policies where schemaname = 'public' order by 1, 2`;
+  const rls = await sql`select relname from pg_class where relnamespace = 'public'::regnamespace and relrowsecurity order by 1`;
+  const functions = await sql`select p.proname, pg_get_function_identity_arguments(p.oid) as args, p.prosecdef from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'app\_%' order by 1, 2`;
+  return JSON.parse(JSON.stringify({ columns, indexes, constraints, policies, rls, functions }));
 }
 
 after(async () => {
@@ -74,7 +77,7 @@ test("an M1 database with data upgrades to the same schema as a fresh install, d
   await Promise.all([fresh.end(), m1.end()]);
 });
 
-test("the M2, M2.1, M2.2 and M4 rollback scripts return the schema to migration 0003", { skip }, async () => {
+test("the M2 to M5.1 rollback scripts return the schema to migration 0003", { skip }, async () => {
   const at3 = await database("at3");
   await migrateTo(at3, 4);
   const at5 = await database("at5");
@@ -83,8 +86,16 @@ test("the M2, M2.1, M2.2 and M4 rollback scripts return the schema to migration 
   await migrateTo(at6, 7);
   const at7 = await database("at7");
   await migrateTo(at7, 8);
+  const at8 = await database("at8");
+  await migrateTo(at8, 9);
+  const at9 = await database("at9");
+  await migrateTo(at9, 10);
   const full = await database("down");
   await migrateTo(full);
+  await full.unsafe(await readFile("drizzle/rollback/0010_m5_tenant_isolation.down.sql", "utf8"));
+  assert.deepEqual(await shape(full), await shape(at9), "0010 rollback returns to 0009");
+  await full.unsafe(await readFile("drizzle/rollback/0009_m5_identity.down.sql", "utf8"));
+  assert.deepEqual(await shape(full), await shape(at8), "0009 rollback returns to 0008");
   await full.unsafe(await readFile("drizzle/rollback/0008_m4_copilot_conversations.down.sql", "utf8"));
   assert.deepEqual(await shape(full), await shape(at7), "0008 rollback returns to 0007");
   await full.unsafe(await readFile("drizzle/rollback/0007_m22_commercial_terms_rag.down.sql", "utf8"));
@@ -93,7 +104,7 @@ test("the M2, M2.1, M2.2 and M4 rollback scripts return the schema to migration 
   assert.deepEqual(await shape(full), await shape(at5), "0006 rollback returns to 0005");
   for (const file of ["0005_pgvector_embeddings", "0004_m2_product_identity"]) await full.unsafe(await readFile(`drizzle/rollback/${file}.down.sql`, "utf8"));
   assert.deepEqual(await shape(full), await shape(at3));
-  await Promise.all([at3.end(), at5.end(), at6.end(), at7.end(), full.end()]);
+  await Promise.all([at3.end(), at5.end(), at6.end(), at7.end(), at8.end(), at9.end(), full.end()]);
 });
 
 test("an M2 database (0005) with matching data upgrades to 0006 unchanged", { skip }, async () => {
@@ -103,7 +114,7 @@ test("an M2 database (0005) with matching data upgrades to 0006 unchanged", { sk
   await migrateTo(m2, 6);
   await m2`insert into workspaces (id, name) values ('00000000-0000-4000-8000-000000000001', 'W')`;
   await m2`insert into products (workspace_id, name, category, created_by) values ('00000000-0000-4000-8000-000000000001', 'CYKY-J 3x2,5', 'cable', 'system')`;
-  const fingerprint = () => m2`select (select md5(string_agg(t::text, '|' order by t::text)) from products t) as p, (select md5(string_agg(t::text, '|' order by t::text)) from workspaces t) as w`;
+  const fingerprint = () => m2`select (select md5(string_agg(t::text, '|' order by t::text)) from products t) as p, (select md5(string_agg(t::text, '|' order by t::text)) from (select id, name, created_at from workspaces) t) as w`;
   const before = await fingerprint();
   await migrateTo(m2);
   assert.deepEqual(await shape(m2), await shape(fresh));
@@ -143,4 +154,65 @@ test("a populated M3 database (0007) upgrades to 0008 with its rows unchanged an
   assert.deepEqual(await fingerprint(), before);
   assert.equal((await m3`select count(*)::int as n from copilot_conversations`)[0].n, 0);
   await Promise.all([fresh.end(), m3.end()]);
+});
+
+const W1 = "00000000-0000-4000-8000-000000000001";
+const W2 = "00000000-0000-4000-8000-000000000009";
+async function populated(sql: postgres.Sql) {
+  await sql`insert into workspaces (id, name) values (${W1}, 'W'), (${W2}, 'X')`;
+  await sql`insert into projects (id, workspace_id, name, base_currency) values ('00000000-0000-4000-8000-000000000002', ${W1}, 'P', 'CZK'), ('00000000-0000-4000-8000-000000000012', ${W2}, 'Q', 'CZK')`;
+  await sql`insert into suppliers (id, workspace_id, name, normalized_name) values ('00000000-0000-4000-8000-000000000003', ${W1}, 'S', 's')`;
+  await sql`insert into documents (id, workspace_id, project_id, supplier_id, filename, format) values ('00000000-0000-4000-8000-000000000004', ${W1}, '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003', 'a.csv', 'csv')`;
+  await sql`insert into copilot_conversations (workspace_id, owner_id, project_id, title) values (${W1}, 'u', '00000000-0000-4000-8000-000000000002', 'T')`;
+}
+
+test("a populated M4 database (0008) upgrades to 0010 with its rows unchanged and a fresh-install schema", { skip }, async () => {
+  const fresh = await database("fresh10");
+  await migrateTo(fresh);
+  const m4 = await database("m4");
+  await migrateTo(m4, 9);
+  await populated(m4);
+  const fingerprint = () => m4`select
+    (select md5(string_agg(t::text, '|' order by t::text)) from (select id, name, created_at from workspaces) t) as w,
+    (select md5(string_agg(t::text, '|' order by t::text)) from projects t) as p,
+    (select md5(string_agg(t::text, '|' order by t::text)) from documents t) as d,
+    (select md5(string_agg(t::text, '|' order by t::text)) from copilot_conversations t) as c`;
+  const before = await fingerprint();
+  await migrateTo(m4);
+  assert.deepEqual(await shape(m4), await shape(fresh));
+  assert.deepEqual(await fingerprint(), before);
+  assert.deepEqual((await m4`select slug from workspaces order by id`).map((r) => r.slug), [W1, W2], "existing workspaces get their id as slug");
+  assert.equal((await m4`select count(*)::int as n from pg_policies where policyname = 'tenant_isolation'`)[0].n, 27);
+  await Promise.all([fresh.end(), m4.end()]);
+});
+
+test("0010 refuses to install over rows that already reference another workspace", { skip }, async () => {
+  const bad = await database("crossref");
+  await migrateTo(bad, 10);
+  await populated(bad);
+  // A document of W1 pointing at W2's project: possible before composite keys existed.
+  await bad`update documents set project_id = '00000000-0000-4000-8000-000000000012'`;
+  await assert.rejects(migrateTo(bad), /documents_project_id_tfk|foreign key/);
+  assert.equal((await bad`select count(*)::int as n from pg_policies`)[0].n, 0, "nothing of 0010 was applied");
+  await bad.end();
+});
+
+test("every tenant table has row-level security and every tenant foreign key has a composite tenant key", { skip }, async () => {
+  const db = await database("coverage");
+  await migrateTo(db);
+  const control = ["workspace_members", "workspace_invitations"];
+  const tenant = (await db`select table_name from information_schema.columns where table_schema = 'public' and column_name = 'workspace_id' order by 1`).map((r) => r.table_name).filter((t) => !control.includes(t));
+  const secured = (await db`select tablename from pg_policies where schemaname = 'public' and policyname = 'tenant_isolation'`).map((r) => r.tablename);
+  assert.deepEqual(tenant.filter((t) => !secured.includes(t)), [], "tenant tables without a policy (add one in a migration)");
+  const unguarded = await db`
+    select c.conrelid::regclass::text as child, a.attname as col from pg_constraint c
+    join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+    where c.contype = 'f' and array_length(c.conkey, 1) = 1 and c.connamespace = 'public'::regnamespace and c.confrelid <> 'workspaces'::regclass
+      and c.conrelid::regclass::text = any(${tenant}) and c.confrelid::regclass::text = any(${tenant})
+      and not exists (select 1 from pg_constraint t where t.conrelid = c.conrelid and t.conname = c.conrelid::regclass::text || '_' || a.attname || '_tfk')`;
+  assert.deepEqual([...unguarded], [], "foreign keys between tenant tables without a composite tenant key");
+  const privileges = await db`select table_name, privilege_type from information_schema.role_table_grants where grantee = 'si_app' and privilege_type in ('UPDATE', 'DELETE')
+    and table_name in ('review_events', 'commercial_term_events', 'matching_events', 'offer_terms', 'procurement_comparisons', 'procurement_request_versions')`;
+  assert.deepEqual([...privileges], [], "audit tables are insert-only for the app role");
+  await db.end();
 });

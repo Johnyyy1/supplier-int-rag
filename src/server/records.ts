@@ -159,6 +159,17 @@ export async function listSuppliers(workspaceId: string) {
 
 // --- documents ---
 
+/** Caps queued extraction work per workspace so one tenant cannot starve the shared workers. */
+async function assertQueueRoom(workspaceId: string) {
+  const max = Number(process.env.MAX_PENDING_JOBS_PER_WORKSPACE ?? 50);
+  // shortcut: count-then-insert can overshoot by concurrent uploads; acceptable for a soft fairness cap.
+  const [{ pending }] = await getDb()
+    .select({ pending: sql<number>`count(*)::int` })
+    .from(jobs)
+    .where(and(eq(jobs.workspaceId, workspaceId), inArray(jobs.status, ["queued", "running"])));
+  if (pending >= max) throw new RequestError(429, "Ve frontě je příliš mnoho dokumentů. Počkejte na dokončení zpracování.");
+}
+
 /**
  * Validates and stores an upload, then queues processing. The extension
  * decides the claimed format, the bytes must match it, and the browser's
@@ -183,6 +194,7 @@ export async function createUpload(
     .from(projects)
     .where(and(eq(projects.workspaceId, workspaceId), eq(projects.id, input.projectId)));
   if (!project) throw new RequestError(404, "Projekt neexistuje.");
+  await assertQueueRoom(workspaceId);
 
   const sha256 = createHash("sha256").update(input.bytes).digest("hex");
   const [duplicate] = await db
@@ -386,6 +398,7 @@ export async function reprocessDocument(workspaceId: string, documentId: string)
   const detail = await getDocumentDetail(workspaceId, documentId);
   if (!detail) throw new RequestError(404, "Dokument neexistuje.");
   if (detail.activeJob) throw new RequestError(409, "Dokument se už zpracovává.");
+  await assertQueueRoom(workspaceId);
   try {
     await getDb().transaction(async (tx) => {
       await tx.insert(jobs).values({ workspaceId, documentVersionId: detail.version.id });

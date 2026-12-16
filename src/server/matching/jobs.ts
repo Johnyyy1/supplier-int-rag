@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { POLICY } from "../../lib/matching/engine.ts";
-import { getDb, pgCode, schema, type Db } from "../db/client.ts";
+import { getDb, pgCode, runAsTenant, schema, type Db } from "../db/client.ts";
 
 /**
  * Matching job queue on PostgreSQL.
@@ -17,7 +17,7 @@ import { getDb, pgCode, schema, type Db } from "../db/client.ts";
  * processes a bounded batch, re-queuing itself at the back for the rest.
  */
 
-const { matchingRuns: runs, documents, documentVersions: versions } = schema;
+const { matchingRuns: runs } = schema;
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 export type MatchingRun = typeof runs.$inferSelect;
 
@@ -31,22 +31,11 @@ export async function enqueueMatching(tx: Tx | Db, workspaceId: string, projectI
     .onConflictDoUpdate({ target: runs.projectId, targetWhere: sql`${runs.status} = 'queued'`, set: { cursor: null, policy: POLICY } });
 }
 
+/** Claims across workspaces through app_claim_matching_run (ids only); the run is read in its workspace. */
 export async function claimMatchingRun(workerId: string, db: Db = getDb()): Promise<MatchingRun | null> {
-  const [claimed] = await db.execute<{ id: string }>(sql`
-    update ${runs} set status = 'running', locked_at = now(), locked_by = ${workerId}, attempts = attempts + 1
-    where id = (
-      select r.id from ${runs} r
-      where r.status = 'queued' and r.run_after <= now()
-        and not exists (select 1 from ${runs} x where x.project_id = r.project_id and x.status = 'running')
-        and not exists (
-          select 1 from ${documents} d join ${versions} v on v.document_id = d.id
-          where d.project_id = r.project_id and v.status in ('uploaded', 'queued', 'parsing', 'extracting'))
-      order by r.run_after, r.created_at
-      for update skip locked
-      limit 1)
-    returning id`);
+  const [claimed] = await db.execute<{ id: string; workspace_id: string }>(sql`select id, workspace_id from app_claim_matching_run(${workerId})`);
   if (!claimed) return null;
-  const [run] = await db.select().from(runs).where(eq(runs.id, claimed.id));
+  const [run] = await runAsTenant(claimed.workspace_id, () => getDb().select().from(runs).where(and(eq(runs.workspaceId, claimed.workspace_id), eq(runs.id, claimed.id))));
   return run;
 }
 
@@ -83,8 +72,11 @@ export async function failRun(run: MatchingRun, message: string, db: Db = getDb(
 
 /** Runs whose worker died are requeued (or failed when out of attempts) after `staleSeconds`. */
 export async function recoverStaleRuns(staleSeconds: number, db: Db = getDb()) {
-  const stale = await db.select().from(runs)
-    .where(and(eq(runs.status, "running"), sql`${runs.lockedAt} < now() - make_interval(secs => ${staleSeconds})`));
-  for (const run of stale) await failRun(run, "Worker stopped responding", db, 0); // a lost worker is not the run's fault: no backoff
+  const stale = await db.execute<{ id: string; workspace_id: string }>(sql`select id, workspace_id from app_stale_work('matching', ${staleSeconds})`);
+  for (const { id, workspace_id: workspaceId } of stale)
+    await runAsTenant(workspaceId, async () => {
+      const [run] = await getDb().select().from(runs).where(eq(runs.id, id));
+      if (run) await failRun(run, "Worker stopped responding", getDb(), 0); // a lost worker is not the run's fault: no backoff
+    });
   return stale.length;
 }

@@ -6,7 +6,7 @@ import { processDocument } from "../pipeline/process.ts";
 import { createModelClient, summarizeCalls, type AiCallRecord, type WorkloadConfig } from "./client.ts";
 import { describeWorkload, workloadFromEnv, workloadSpec } from "./config.ts";
 import { ProviderError, type ModelProvider } from "./core.ts";
-import { estimateCost } from "./pricing.ts";
+import { DEFAULT_PRICES, estimateCost } from "./pricing.ts";
 import { anthropicAdapter, geminiAdapter, mockAdapter, ollamaAdapter, openaiAdapter } from "./providers.ts";
 
 const Schema = z.object({ value: z.string().nullable() });
@@ -224,6 +224,9 @@ test("programming errors are not treated as provider failures", async () => {
 test("cost estimates use exact decimals and stay unknown without a price", () => {
   const prices = { "anthropic:claude-opus-5-5": { input: "4", output: "20", cachedInput: "0.2", source: "test" } };
   assert.equal(estimateCost("anthropic", "claude-opus-5-5", { inputTokens: 1000, outputTokens: 500, cachedInputTokens: 2000 }, prices), "0.0144");
+  // Haiku 5.5 bills a prompt over 100K tokens at its higher prices, cached part included.
+  assert.equal(estimateCost("anthropic", "claude-haiku-5-5", { inputTokens: 90_000, outputTokens: 1000, cachedInputTokens: 0 }, DEFAULT_PRICES), "0.0095");
+  assert.equal(estimateCost("anthropic", "claude-haiku-5-5", { inputTokens: 90_000, outputTokens: 1000, cachedInputTokens: 20_000 }, DEFAULT_PRICES), "0.0485");
   assert.equal(estimateCost("openai", "unknown", { inputTokens: 1, outputTokens: 1, cachedInputTokens: 0 }, prices), null);
   assert.equal(estimateCost("ollama", "qwen", { inputTokens: 1, outputTokens: 1, cachedInputTokens: 0 }, prices), "0");
   const base = { traceId: "t", workload: "extraction", provider: "p", model: "m", servedModel: "m", dataBoundary: "local", promptVersion: null, attempts: 1, outcome: "ok", latencyMs: 5, usage: null, fallbackFrom: null } as const;

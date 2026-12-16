@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { getDb, schema, type Db } from "./db/client.ts";
+import { getDb, runAsTenant, schema, type Db } from "./db/client.ts";
 import { enqueueMatching } from "./matching/jobs.ts";
 import type { ProcessResult } from "./pipeline/process.ts";
 import { storeRunArtifacts } from "./commercial/store.ts";
@@ -28,21 +28,14 @@ export interface ClaimedJob {
   documentId: string;
 }
 
+/**
+ * Claims the next job of any workspace through app_claim_processing_job, the only
+ * cross-workspace step (it returns ids only); the rest runs in the job's workspace.
+ */
 export async function claimJob(workerId: string): Promise<ClaimedJob | null> {
-  const db = getDb();
-  const claimed = await db.execute<{ id: string }>(sql`
-    update ${jobs} set status = 'running', locked_at = now(), locked_by = ${workerId}, attempts = attempts + 1
-    where id = (
-      select id from ${jobs}
-      where status = 'queued' and run_after <= now()
-      order by run_after, created_at
-      for update skip locked
-      limit 1
-    )
-    returning id`);
-  const id = claimed[0]?.id;
-  if (!id) return null;
-  const [row] = await db
+  const [claimed] = await getDb().execute<{ id: string; workspace_id: string }>(sql`select id, workspace_id from app_claim_processing_job(${workerId})`);
+  if (!claimed) return null;
+  const [row] = await runAsTenant(claimed.workspace_id, () => getDb()
     .select({
       id: jobs.id,
       workspaceId: jobs.workspaceId,
@@ -58,7 +51,7 @@ export async function claimJob(workerId: string): Promise<ClaimedJob | null> {
     .from(jobs)
     .innerJoin(versions, eq(versions.id, jobs.documentVersionId))
     .innerJoin(documents, eq(documents.id, versions.documentId))
-    .where(eq(jobs.id, id));
+    .where(and(eq(jobs.workspaceId, claimed.workspace_id), eq(jobs.id, claimed.id))));
   return { ...row, startedAt: new Date() };
 }
 
@@ -179,29 +172,25 @@ export async function retryJob(job: ClaimedJob, message: string) {
  * reclaimed. After `staleSeconds` they are requeued, or failed when out of attempts.
  */
 export async function recoverStaleJobs(staleSeconds: number) {
-  const db = getDb();
-  const stale = await db
-    .select({ id: jobs.id, attempts: jobs.attempts, maxAttempts: jobs.maxAttempts, documentVersionId: jobs.documentVersionId })
-    .from(jobs)
-    .where(and(eq(jobs.status, "running"), sql`${jobs.lockedAt} < now() - make_interval(secs => ${staleSeconds})`));
-  for (const job of stale) {
+  const stale = await getDb().execute<{ id: string; workspace_id: string }>(sql`select id, workspace_id from app_stale_work('processing', ${staleSeconds})`);
+  for (const { id, workspace_id: workspaceId } of stale) await runAsTenant(workspaceId, () => getDb().transaction(async (tx) => {
+    const [job] = await tx.select({ attempts: jobs.attempts, maxAttempts: jobs.maxAttempts, documentVersionId: jobs.documentVersionId }).from(jobs).where(eq(jobs.id, id));
+    if (!job) return;
     const exhausted = job.attempts >= job.maxAttempts;
-    await db.transaction(async (tx) => {
-      const recovered = await tx
-        .update(jobs)
-        .set(exhausted ? { status: "failed", finishedAt: new Date(), lastError: "Worker stopped responding" } : { status: "queued", lockedAt: null, lockedBy: null, lastError: "Worker stopped responding" })
-        .where(and(eq(jobs.id, job.id), eq(jobs.status, "running"), sql`${jobs.lockedAt} < now() - make_interval(secs => ${staleSeconds})`))
-        .returning({ id: jobs.id });
-      if (!recovered.length) return;
-      await tx
-        .update(versions)
-        .set(
-          exhausted
-            ? { status: "failed", errorCode: "worker_lost", errorMessage: "Zpracování opakovaně nedoběhlo.", finishedAt: new Date() }
-            : { status: "queued", errorCode: "retrying", errorMessage: "Zpracování bylo přerušeno, opakujeme." },
-        )
-        .where(eq(versions.id, job.documentVersionId));
-    });
-  }
+    const recovered = await tx
+      .update(jobs)
+      .set(exhausted ? { status: "failed", finishedAt: new Date(), lastError: "Worker stopped responding" } : { status: "queued", lockedAt: null, lockedBy: null, lastError: "Worker stopped responding" })
+      .where(and(eq(jobs.id, id), eq(jobs.status, "running"), sql`${jobs.lockedAt} < now() - make_interval(secs => ${staleSeconds})`))
+      .returning({ id: jobs.id });
+    if (!recovered.length) return;
+    await tx
+      .update(versions)
+      .set(
+        exhausted
+          ? { status: "failed", errorCode: "worker_lost", errorMessage: "Zpracování opakovaně nedoběhlo.", finishedAt: new Date() }
+          : { status: "queued", errorCode: "retrying", errorMessage: "Zpracování bylo přerušeno, opakujeme." },
+      )
+      .where(eq(versions.id, job.documentVersionId));
+  }));
   return stale.length;
 }

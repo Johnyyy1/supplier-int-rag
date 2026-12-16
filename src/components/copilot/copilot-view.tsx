@@ -140,7 +140,7 @@ function Conversation({ id, title, config, sidebar, onChanged }: { id: string; t
     let accepted = false;
     try {
       const response = await fetch(`/api/copilot/conversations/${id}/messages`, {
-        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question }), signal: controller.signal,
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, requestKey: crypto.randomUUID() }), signal: controller.signal,
       });
       if (!response.ok || !response.body) {
         const body = await response.json().catch(() => ({}));

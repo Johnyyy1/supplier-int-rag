@@ -3,7 +3,7 @@
 // never blocks an HTTP request. Safe to run several instances.
 import { hostname } from "node:os";
 import { indexChunkEmbeddings } from "./retrieval/documents.ts";
-import { getDb, closeDb } from "./db/client.ts";
+import { getDb, closeDb, runAsTenant } from "./db/client.ts";
 import { claimJob, completeJob, failJob, recoverStaleJobs, retryJob, setStage, type ClaimedJob } from "./jobs.ts";
 import type { ModelClient } from "./ai/client.ts";
 import { commercialTermsClientFromEnv, describeWorkload, extractionClientFromEnv, workloadFromEnv } from "./ai/config.ts";
@@ -24,7 +24,12 @@ const workerId = `${hostname()}:${process.pid}`;
 const log = (event: string, fields: Record<string, unknown> = {}) =>
   console.log(JSON.stringify({ time: new Date().toISOString(), worker: workerId, event, ...fields }));
 
-export async function runJob(job: ClaimedJob, provider: ModelClient, storage = storageFromEnv(), termsProvider: ModelClient | null = null, embedder: Embedder | null = null) {
+/** Processes one claimed job inside its workspace's database scope (row-level security applies). */
+export function runJob(job: ClaimedJob, provider: ModelClient, storage = storageFromEnv(), termsProvider: ModelClient | null = null, embedder: Embedder | null = null) {
+  return runAsTenant(job.workspaceId, () => processJob(job, provider, storage, termsProvider, embedder));
+}
+
+async function processJob(job: ClaimedJob, provider: ModelClient, storage: ReturnType<typeof storageFromEnv>, termsProvider: ModelClient | null, embedder: Embedder | null) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(new Error("Job timed out")), JOB_TIMEOUT_MS);
   log("job.start", { job: job.id, version: job.documentVersionId, format: job.format, attempt: job.attempts });
@@ -73,7 +78,9 @@ export async function runJob(job: ClaimedJob, provider: ModelClient, storage = s
 }
 
 /** One bounded matching batch. Failures are retried with backoff by the matching queue. */
-export async function runMatching(run: MatchingRun, embedder: Embedder | null) {
+export const runMatching = (run: MatchingRun, embedder: Embedder | null) => runAsTenant(run.workspaceId, () => matchOnce(run, embedder));
+
+async function matchOnce(run: MatchingRun, embedder: Embedder | null) {
   log("matching.start", { run: run.id, project: run.projectId, attempt: run.attempts });
   try {
     const outcome = await runMatchingJob(run, matchingConfig(embedder));
