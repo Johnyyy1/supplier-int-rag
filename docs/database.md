@@ -19,6 +19,22 @@ Data persists in the named volume `supplier-intelligence_pgdata`. `docker compos
 
 ### Backup and restore
 
+`scripts/restore-drill.sh <source-url>` runs the whole drill: `pg_dump -Fc` of the source (read-only), restore into a new database marked `si:disposable`, then a comparison of every public table's row count and content hash, the row-level security policies, the `app_*` functions, the migration count and the extensions, and finally a drop of the copy (`KEEP=1` keeps it). Roles are cluster-wide and not in a dump: on a new server restore `pg_dumpall --roles-only` (or create `si_app` and the login role, below) first.
+
+Verified 2026-12-16 on the disposable `si_e2e` (35 tables after the browser tests): identical, dump 0 s, restore 1 s, 249 KB. On the kept copy the restricted role saw 0 projects without a tenant scope and 2 inside the dev workspace's scope. Timings for a production-sized database are not measured.
+
+### Application role
+
+Migrations run as the database owner. The application connects as a login role that is a member of `si_app` and has neither SUPERUSER nor BYPASSRLS; `/api/ready` reports not ready in production otherwise.
+
+```sql
+CREATE ROLE si_web LOGIN PASSWORD '…' NOBYPASSRLS IN ROLE si_app;
+```
+
+Operator tools that read across workspaces (`identity-admin.ts`, `storage-migrate.ts`, `restore-drill.sh`) run as the owner from an operator machine, never in the web process.
+
+Manual commands, for reference:
+
 ```sh
 docker compose exec -T postgres pg_dump -U si -Fc <db> > backup.dump
 docker compose exec -T postgres createdb -U si <new_db>
@@ -40,8 +56,10 @@ On an existing Homebrew PostgreSQL install pgvector for that server version (`br
 | 0006 | M2.1: `procurement_requests`, `procurement_request_versions`, `offer_terms`, `procurement_comparisons` (additive; see [procurement.md](procurement.md)) | `0006_m21_procurement.down.sql` |
 | 0007 | M2.2 adds `commercial_terms`, append-only `commercial_term_events`, `document_chunks`, `document_chunk_embeddings` and `documents.deleted_at` | `0007_m22_commercial_terms_rag.down.sql` |
 | 0008 | M4 adds `copilot_conversations` (workspace, owner, optional project, pinned context ids, soft delete) and `copilot_messages` (role, status, verified answer, memory, trace id, metrics). Additive. See [copilot.md](copilot.md) | `0008_m4_copilot_conversations.down.sql` |
+| 0009 | M5.1 identity: `auth_users`, `auth_sessions`, `auth_accounts`, `auth_verifications`, `auth_rate_limits`, `workspace_members`, `workspace_invitations`, `copilot_turn_leases`; `workspaces.slug/logo/metadata` (existing rows get `slug = id`); `copilot_messages.request_key` with a unique partial index. Additive. See [authentication.md](authentication.md) | `0009_m5_identity.down.sql` |
+| 0010 | M5.1 tenant isolation: role `si_app` (NOLOGIN, no BYPASSRLS), row-level security policy `tenant_isolation` on 27 tables, 40 composite tenant foreign keys, insert-only grants on 6 audit tables, four SECURITY DEFINER worker functions. Refuses to apply if existing rows already reference another workspace. See [tenancy.md](tenancy.md) | `0010_m5_tenant_isolation.down.sql` (keeps the role) |
 
-Rollbacks run newest first and are tested to return the schema to 0007, 0005 and then 0003 (`src/server/db/migrations.test.ts`). A populated 0007 database upgrades to 0008 with its rows unchanged and the same schema as a fresh install. Rolling back 0008 deletes all Copilot conversations. Rolling back 0007 destroys review history and makes deleted documents visible again. Back up first.
+Rollbacks run newest first and are tested to return the schema to 0009, 0008, 0007, 0005 and then 0003. A populated 0008 database upgrades to 0010 with every row unchanged and the same schema as a fresh install (`migrations.test.ts`). Earlier: rollbacks were tested to return the schema to 0007, 0005 and then 0003 (`src/server/db/migrations.test.ts`). A populated 0007 database upgrades to 0008 with its rows unchanged and the same schema as a fresh install. Rolling back 0008 deletes all Copilot conversations. Rolling back 0007 destroys review history and makes deleted documents visible again. Back up first.
 
 ### Verified upgrade paths (2026-12-13)
 

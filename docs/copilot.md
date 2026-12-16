@@ -58,7 +58,11 @@ One agent. The task is a short plan over a few deterministic tools, so several c
 | History | 6 turns | `AI_COPILOT_HISTORY_TURNS` | older turns omitted |
 | Per attempt | 90 s, 2 attempts | `AI_COPILOT_TIMEOUT_MS`, `AI_COPILOT_MAX_ATTEMPTS` | retried, then failed |
 
-An identical repeated call returns `duplicate_call` without running. Two repeats force the final answer. Concurrency is one running turn per conversation (409) and two per user (429), held in process memory. A deployment with several application instances needs a database lease instead.
+An identical repeated call returns `duplicate_call` without running. Two repeats force the final answer.
+
+**Across instances (M5.1, `copilot/lease.ts`).** A running turn holds a row in `copilot_turn_leases`. It is reserved in a transaction that takes a per-workspace advisory lock, removes expired leases, and checks one turn per conversation (409), `COPILOT_MAX_ACTIVE_PER_USER` (2) and `COPILOT_MAX_ACTIVE_PER_WORKSPACE` (6) (429). The holder renews the lease every `COPILOT_LEASE_SECONDS / 3` (default 30 s TTL). If its process dies, the lease expires and the next request takes over. A token fences commits: the question, the answer, the conversation update and the lease release are written in one transaction only while the holder's token is still in the row. A holder that lost its lease aborts its model call and stores nothing.
+
+The client sends a `requestKey` (UUID) per question. A retry with the same key gets the stored answer replayed without inference; while the first attempt still runs it gets 409 `turn_in_progress` (another question gets `conversation_busy`). A crashed attempt stores nothing, so its retry runs again; the tokens it used are spent. Tested with separate Node processes in `src/server/copilot-orchestration.test.ts`.
 
 Configuration: `AI_COPILOT_PROVIDER` and `AI_COPILOT_MODEL` as for every workload ([AI infrastructure](ai-infrastructure.md)). `AI_COPILOT_PROVIDER=scripted` selects a deterministic keyword planner (`copilot/scripted.ts`) with no language model. It is used for browser tests, CI and demos and is labeled in the interface. When nothing is configured, conversations stay readable and asking returns 503.
 

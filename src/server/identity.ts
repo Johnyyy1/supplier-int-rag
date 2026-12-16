@@ -95,7 +95,7 @@ export function authConfig(env: Env = process.env) {
         create: {
           // Invitation-only sign-up: an account can be created for an email with a pending invitation.
           before: async (user: { email: string }) => {
-            if (signupGate.bypass || env.AUTH_SIGNUP === "open") return;
+            if (signupGate.bypass || (env.AUTH_SIGNUP === "open" && stage !== "production")) return; // open sign-up never in production
             const [invited] = await controlPlaneDb().select({ id: schema.workspaceInvitations.id }).from(schema.workspaceInvitations)
               .where(and(sql`lower(${schema.workspaceInvitations.email}) = lower(${user.email})`, eq(schema.workspaceInvitations.status, "pending"), gt(schema.workspaceInvitations.expiresAt, new Date())))
               .limit(1);
