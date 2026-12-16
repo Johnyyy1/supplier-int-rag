@@ -9,6 +9,8 @@ export interface Price {
   output: string;
   cachedInput?: string;
   source: string;
+  /** YYYY-MM-DD the price was last checked on the provider's official page; paid benchmarks require a recent one. */
+  verifiedAt?: string;
 }
 
 /**

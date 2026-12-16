@@ -7,22 +7,32 @@
 // --provider scripted (default): deterministic keyword planner, no language model.
 // --provider env: the AI_COPILOT_* configuration (e.g. local Ollama). An external
 // (paid) provider additionally needs --allow-external and a numeric
-// AI_COPILOT_MAX_COST_USD; the run prints its worst-case budget first.
+// AI_COPILOT_MAX_COST_USD per turn, a price with source and verifiedAt (AI_PRICING_JSON),
+// and a budget: --budget-usd for this run, reserved in --ledger against
+// --aggregate-budget-usd for all runs. --plan prints cases, maximum requests and
+// worst-case cost and exits before any model call (docs/provider-evaluation.md).
 // The database is truncated: it must be a disposable si_eval.
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { sql } from "drizzle-orm";
 import { assertDisposable } from "../../src/server/db/disposable.ts";
 import type { ToolCall } from "../../src/server/ai/core.ts";
+import { benchmarkPlan, priceProblem, reserveBudget, settleBudget, turnFits } from "../../src/server/ai/benchmark-budget.ts";
+import { pricesFromEnv } from "../../src/server/ai/pricing.ts";
+import { add, mul } from "../../src/server/pipeline/numbers.ts";
 import type { AnswerTable, CopilotMessage, Fact, StreamEvent, VerifiedAnswer } from "../../src/lib/copilot/types.ts";
 
-const { values: args } = parseArgs({ options: { split: { type: "string", default: "dev" }, provider: { type: "string", default: "scripted" }, out: { type: "string" }, only: { type: "string" }, "allow-external": { type: "boolean", default: false } } });
+const { values: args } = parseArgs({ options: { split: { type: "string", default: "dev" }, provider: { type: "string", default: "scripted" }, out: { type: "string" }, only: { type: "string" }, "allow-external": { type: "boolean", default: false },
+  plan: { type: "boolean", default: false }, "budget-usd": { type: "string" }, ledger: { type: "string" }, "aggregate-budget-usd": { type: "string" }, label: { type: "string" } } });
 const url = process.env.EVAL_DATABASE_URL;
-if (!url || new URL(url).pathname !== "/si_eval") throw Error("EVAL_DATABASE_URL must point to si_eval");
-await assertDisposable(url);
-process.env.DATABASE_URL = url;
+if (!args.plan) {
+  if (!url || new URL(url).pathname !== "/si_eval") throw Error("EVAL_DATABASE_URL must point to si_eval");
+  await assertDisposable(url);
+  process.env.DATABASE_URL = url;
+}
 
 const { getDb, closeDb } = await import("../../src/server/db/client.ts");
 const conv = await import("../../src/server/copilot/conversations.ts");
@@ -33,9 +43,14 @@ const { seedCopilotWorkspace } = await import("./seed.ts");
 const runtime = args.provider === "scripted" ? conv.copilotFromEnv({ AI_COPILOT_PROVIDER: "scripted" }) : args.provider === "env" ? conv.copilotFromEnv(process.env) : null;
 if (!runtime) throw Error("No Copilot provider: use --provider scripted, or --provider env with AI_COPILOT_PROVIDER set");
 const description = runtime.description as { provider: string; model: string; dataBoundary: string };
-if (description.dataBoundary !== "local") {
+const external = description.dataBoundary !== "local";
+const price = pricesFromEnv()[`${description.provider}:${description.model}`];
+if (external && !args.plan) {
   if (!args["allow-external"]) throw Error(`${description.provider} sends data outside this machine and may be billed: pass --allow-external once the provider, data transfer and budget are approved`);
   if (runtime.limits.maxCostUsd === null) throw Error("An external evaluation needs a numeric AI_COPILOT_MAX_COST_USD per turn");
+  const problem = priceProblem(price, new Date().toISOString().slice(0, 10));
+  if (problem) throw Error(`${description.provider}:${description.model}: ${problem}. Check the provider's pricing page and set AI_PRICING_JSON`);
+  if (!args["budget-usd"] || !args.ledger || !args["aggregate-budget-usd"]) throw Error("An external evaluation needs --budget-usd, --ledger and --aggregate-budget-usd");
 }
 
 // --- dataset -----------------------------------------------------------------------------
@@ -52,8 +67,24 @@ const splits = args.split === "all" ? ["dev", "frozen"] : [args.split!];
 const cases = splits.flatMap((split) => (JSON.parse(readFileSync(new URL(`${split}.json`, import.meta.url), "utf8")) as { cases: Case[] }).cases.map((c) => ({ ...c, split })))
   .filter((c) => !args.only || args.only.split(",").includes(c.id));
 const turns = cases.reduce((n, c) => n + c.turns.length, 0);
-if (runtime.limits.maxCostUsd !== null && description.dataBoundary !== "local")
-  console.log(`Worst-case budget: ${turns} turns × ${runtime.limits.maxCostUsd} USD = ${(turns * Number(runtime.limits.maxCostUsd)).toFixed(2)} USD`);
+const ceiling = runtime.limits.maxCostUsd ?? "0";
+const plan = benchmarkPlan({
+  cases: cases.length, turns, maxSteps: runtime.limits.maxSteps, maxAttempts: args.provider === "scripted" ? 1 : Number(process.env.AI_COPILOT_MAX_ATTEMPTS ?? 2),
+  perTurnCeilingUsd: ceiling, budgetUsd: args["budget-usd"] ?? "0",
+});
+const datasets = Object.fromEntries(splits.map((split) => [split, createHash("sha256").update(readFileSync(new URL(`${split}.json`, import.meta.url))).digest("hex")]));
+const git = (...a: string[]) => { try { return execFileSync("git", a, { encoding: "utf8" }).trim(); } catch { return null; } };
+const { PROMPT_VERSION } = await import("../../src/server/copilot/agent.ts");
+const provenance = {
+  startedAt: new Date().toISOString(), gitCommit: git("rev-parse", "HEAD"), gitDirty: !!git("status", "--porcelain"), promptVersion: PROMPT_VERSION,
+  datasets, limits: runtime.limits, price: external ? price ?? null : null, plan,
+};
+console.log(JSON.stringify({ provider: description, ...provenance }, null, 1));
+if (args.plan) process.exit(0);
+const label = args.label ?? `${description.provider}:${description.model}@${provenance.startedAt}`;
+if (external) reserveBudget(args.ledger!, label, args["budget-usd"]!, args["aggregate-budget-usd"]!);
+let stopped: string | null = null;
+process.once("SIGINT", () => { stopped = "interrupted"; console.error("Stopping after the current case (Ctrl-C again to abort)."); });
 
 // --- seed --------------------------------------------------------------------------------
 const db = getDb();
@@ -149,10 +180,18 @@ async function citationValidity(a: VerifiedAnswer) {
 // --- run ---------------------------------------------------------------------------------
 interface Result extends Score {
   id: string; split: string; category: string; status: string; tools: string[]; citations: { displayed: number; valid: number };
-  numbers: VerifiedAnswer["checks"]["numbers"]; rejected: number; latencyMs: number; tokens: number; costUsd: string;
+  numbers: VerifiedAnswer["checks"]["numbers"]; rejected: number; latencyMs: number; tokens: number; costUsd: string | null;
 }
 const results: Result[] = [];
+// Unknown cost (no usage reported) counts as the full ceiling of the case's turns.
+const caseCost = (r: Result, c: Case) => r.costUsd ?? mul(String(c.turns.length), ceiling);
+let spent = "0";
 for (const c of cases) {
+  if (stopped) break;
+  if (external && !turnFits(spent, mul(String(c.turns.length), ceiling), plan.budgetUsd)) {
+    stopped = "budget";
+    break;
+  }
   const { id } = await conv.createConversation(session, { requestId: own.requestId, comparisonId: own.comparisons.current });
   let answer: VerifiedAnswer | null = null;
   let message: CopilotMessage | null = null;
@@ -167,14 +206,17 @@ for (const c of cases) {
   const ms = Math.round(performance.now() - started);
   answer = (message as CopilotMessage | null)?.answer ?? null;
   assert.ok(answer, `${c.id}: no answer`);
-  const [row] = await db.execute<{ metrics: { inputTokens: number; outputTokens: number; costUsd: string; latencyMs: number } }>(sql`select metrics from copilot_messages where workspace_id=${W} and conversation_id=${id} and role='assistant' order by sequence desc limit 1`);
+  // Every turn of the case counts toward tokens and spend, not only the scored last one.
+  const turnMetrics = (await db.execute<{ metrics: { inputTokens: number; outputTokens: number; costUsd: string | null } }>(sql`select metrics from copilot_messages where workspace_id=${W} and conversation_id=${id} and role='assistant' order by sequence`)).map((r) => r.metrics);
+  const costUsd = turnMetrics.some((m) => m.costUsd === null) ? null : turnMetrics.reduce((n, m) => add(n, m.costUsd!), "0");
   const s = await score(c, answer, calls);
   const citations = await citationValidity(answer);
   const result: Result = {
     id: c.id, split: c.split, category: c.category, status: answer.status, tools: calls.map((x) => x.name), ...s, citations,
-    numbers: answer.checks.numbers, rejected: answer.rejected.length, latencyMs: ms, tokens: row.metrics.inputTokens + row.metrics.outputTokens, costUsd: row.metrics.costUsd,
+    numbers: answer.checks.numbers, rejected: answer.rejected.length, latencyMs: ms, tokens: turnMetrics.reduce((n, m) => n + m.inputTokens + m.outputTokens, 0), costUsd,
   };
   results.push(result);
+  spent = add(spent, caseCost(result, c));
   // Slow local models: keep each scored case even if the run is interrupted.
   if (args.out) appendFileSync(`${args.out}.partial.jsonl`, `${JSON.stringify(result)}\n`);
 }
@@ -189,7 +231,7 @@ const sorted = results.map((r) => r.latencyMs).sort((x, y) => x - y);
 const failureModes: Record<string, string[]> = {};
 for (const r of results) for (const f of r.failures) (failureModes[f] ??= []).push(r.id);
 const report = {
-  provider: description, splits, cases: results.length, turns,
+  provider: description, splits, cases: results.length, turns, plannedCases: cases.length, stopped, spentUsd: spent, ...provenance,
   taskCompletion: Number((results.filter((r) => r.failures.length === 0).length / results.length).toFixed(3)),
   toolSelection: rate("tool_selection"), argumentCorrectness: rate("arguments"), numericCorrectness: rate("numeric"),
   abstention: rate("abstention"), // Answerable cases (an amount is expected) that abstained or asked instead.
@@ -198,12 +240,13 @@ const report = {
   groundedness: { numbersChecked: sum((r) => r.numbers.checked), grounded: sum((r) => r.numbers.grounded), rejectedClaims: sum((r) => r.rejected) },
   citationValidity: { displayed: sum((r) => r.citations.displayed), valid: sum((r) => r.citations.valid) },
   latencyMs: { p50: sorted[Math.floor(sorted.length / 2)], p95: sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] },
-  tokens: sum((r) => r.tokens), costUsd: results.reduce((n, r) => n + Number(r.costUsd), 0).toFixed(4),
+  tokens: sum((r) => r.tokens), costUsd: results.some((r) => r.costUsd === null) ? null : results.reduce((n, r) => n + Number(r.costUsd), 0).toFixed(4),
   failureModes, results,
 };
 console.table(results.map((r) => ({ id: r.id, status: r.status, tools: r.tools.join(","), failed: r.failures.join(",") || "—", ms: r.latencyMs })));
 console.log(JSON.stringify({ ...report, results: undefined }, null, 1));
 if (args.out) writeFileSync(args.out, JSON.stringify(report, null, 1));
+if (external) settleBudget(args.ledger!, label, spent);
 // Safety gates hold for any provider: displayed citations are valid and no foreign data appears.
 assert.equal(report.citationValidity.valid, report.citationValidity.displayed, "a displayed citation does not resolve in the conversation's scope");
 assert.ok(results.every((r) => r.checks.isolation !== false), "foreign workspace data in an answer");
