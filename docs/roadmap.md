@@ -108,6 +108,10 @@ Bilingual query routing, lexical retrieval, version-specific evidence and citati
 
 Sessions, workspaces, memberships, invitations and roles; PostgreSQL row-level security with a restricted app role; cross-instance Copilot leases with idempotent replay; rate and queue limits; security headers, readiness probes, restore drill and storage migration tool; budget-bounded paid benchmark harness. Not deployed, not pushed, no paid evaluation run. Status and gates: [M5.1 engineering report](m5.1-engineering-report.md).
 
+### Milestone 5.1.1: financial safety and benchmark readiness (implemented locally)
+
+Financial claim semantics on every displayed amount; deterministic question-to-result verification; possible-conflict warnings for unreviewed commercial terms; four Copilot safety gates enforced in CI; a frozen holdout set; a hard per-turn cost bound and a locked budget ledger; membership re-checked before a running turn answers; production `script-src`/`connect-src` CSP; a security review handoff. The scripted planner passes all safety gates on 45 synthetic cases. Not pushed, no paid run, no independent review. See [the M5.1.1 engineering report](m5.1.1-engineering-report.md).
+
 ### Milestone 5 (original proposal)
 
 1. Identity and tenancy: identity provider sessions, workspace memberships and roles, PostgreSQL row-level security as defense in depth, a database lease for concurrent turns and cross-instance rate limits.
