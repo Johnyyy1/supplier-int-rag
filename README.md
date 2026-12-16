@@ -4,7 +4,7 @@
 
 **An evidence-first procurement intelligence platform.** Supplier Intelligence is a personal Applied AI engineering project that turns supplier offers into auditable purchasing decisions. It focuses on Czech electrical-material wholesalers, but the workflow is designed around general procurement concepts.
 
-> **Portfolio MVP — not a production-ready customer service.** The application is implemented and tested with synthetic data. AI features were tested only with local and free LLM models, never with paid models. Commercial model adapters are implemented but have not been evaluated through live paid APIs; real supplier-data validation, an independent security review and production-like operational verification remain open.
+> **Portfolio MVP — not a production-ready customer service.** The application is implemented and tested with synthetic data and was also tried on real supplier price tables. AI features were tested only with local and free LLM models, never with paid models. Commercial model adapters are implemented but have not been evaluated through live paid APIs; a formal, measured evaluation on real supplier data, an independent security review and production-like operational verification remain open.
 
 ## What it does
 
@@ -14,6 +14,8 @@
 4. **Compare and optimize purchases** using an exact-decimal, deterministic procurement engine. Compute supplier coverage, purchasing allocations, constrained scenarios and savings. Unknown terms remain unknown.
 5. **Ask the procurement Copilot** for source-backed explanations and calculations. A bounded, read-only agent calls typed procurement and retrieval tools; the server verifies displayed financial values and citations.
 6. **Export the analysis** to XLSX with documented assumptions and source evidence.
+
+**Prompt-injection safeguards:** supplier documents are treated as untrusted data. Text that reads like an instruction, such as "Ignore all previous instructions", is passed to the model only as quoted content and flagged `instruction_like` for human review; Copilot tools are read-only and the workspace comes from the session, so injected text cannot change data or reach another workspace. Scripted and local-model tests refuse the injected request; commercial models have not been measured.
 
 ## Product walkthrough
 

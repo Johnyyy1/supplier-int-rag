@@ -1,6 +1,6 @@
 # Real supplier data evaluation (M5.2 protocol, **blocked**)
 
-**Status: blocked.** No authorized real supplier data is available, and no approval exists to send real documents to an external model provider. Nothing in this protocol has been run. All evaluation so far uses synthetic data.
+**Status: blocked.** No authorized real supplier data is available, and no approval exists to send real documents to an external model provider. Nothing in this protocol has been run. The application was tried informally on real supplier price tables, but all measured evaluation so far uses synthetic data.
 
 ## Preconditions (all required before step 1)
 
