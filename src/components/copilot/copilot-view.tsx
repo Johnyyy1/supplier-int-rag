@@ -12,7 +12,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { Textarea } from "@/components/ui/textarea";
 import { TOOL_LABEL, type ConversationScope, type ConversationSummary, type CopilotMessage, type StreamEvent } from "@/lib/copilot/types";
 import { formatDate } from "@/lib/format";
-import { api, type ApiError, useApi } from "@/lib/uploads";
+import { api, useApi } from "@/lib/uploads";
 import { cn } from "@/lib/utils";
 import { AnswerView } from "./answer-view";
 
@@ -46,8 +46,16 @@ export function CopilotView() {
     const body = Object.fromEntries(Object.entries(CONTEXT).flatMap(([key, field]) => (search.get(key) ? [[field, search.get(key)]] : [])));
     api.send<{ id: string }>("/api/copilot/conversations", "POST", body)
       .then((r) => router.replace(`/copilot?c=${r.id}`))
-      .catch((e: ApiError) => setCreateError(e.status === 401 ? "Copilot pracuje nad daty v databázi pracovního prostoru, a proto ve veřejné ukázce bez přihlášení neběží. Jak odpovídá, ukazuje README v repozitáři na GitHubu." : e.message));
+      .catch((e: Error) => setCreateError(e.message));
   }, [contextKey, router]);
+
+  // 401: public demo without an account; 503: deployment without a database. The Copilot needs both.
+  if (list.error?.status === 401 || list.error?.status === 503) return (
+    <StateMessage icon={MessagesSquare} title="Copilot v ukázce neběží" className="min-h-[60dvh] justify-center"
+      description="Copilot počítá a cituje nad daty pracovního prostoru v databázi, kterou veřejná ukázka nemá. Zbytek aplikace běží na ukázkových datech. Jak Copilot pracuje, popisuje repozitář na GitHubu.">
+      <Button asChild variant="outline"><a href="https://github.com/Johnyyy1/supplier-int-rag#readme" target="_blank" rel="noopener noreferrer">Otevřít na GitHubu</a></Button>
+    </StateMessage>
+  );
 
   const sidebar = <ConversationList list={list.data?.conversations ?? null} current={id} />;
   return (
