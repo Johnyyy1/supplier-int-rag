@@ -298,6 +298,31 @@ test("conversations are owned per user and workspace; foreign and mixed scopes a
   await assert.rejects(conv.getConversation(alice, id), { status: 404 });
 });
 
+test("a member removed while a turn runs gets no answer, and nothing is stored", { skip }, async () => {
+  const [user] = await getDb().insert((await import("./db/client.ts")).schema.authUsers).values({ name: "Bob", email: `bob-${randomUUID()}@example.test` }).returning();
+  const { schema } = await import("./db/client.ts");
+  await getDb().insert(schema.workspaceMembers).values({ workspaceId: A, userId: user.id, role: "analyst" });
+  const bob = { workspaceId: A, userId: user.id, role: "analyst" as const };
+  const runtime = conv.copilotFromEnv({ AI_COPILOT_PROVIDER: "scripted" })!;
+  const turn = async (revoke: boolean) => {
+    const { id } = await conv.createConversation(bob, { requestId: a.requestId, comparisonId: a.comparisons.current });
+    const run = await conv.startTurn(bob, id, { question: "Jaká je nejlevnější kombinace dodavatelů?" }, runtime);
+    // Revoked after the request was authorized, before the turn finishes.
+    if (revoke) await getDb().delete(schema.workspaceMembers).where(sql`user_id = ${user.id}`);
+    const events: { type: string; code?: string }[] = [];
+    await run((e) => events.push(e), new AbortController().signal);
+    const stored = await getDb().execute<{ n: number }>(sql`select count(*)::int n from copilot_messages where conversation_id = ${id}`);
+    return { events, stored: stored[0].n };
+  };
+  const kept = await turn(false);
+  assert.ok(kept.events.some((e) => e.type === "answer"));
+  assert.equal(kept.stored, 2);
+  const removed = await turn(true);
+  assert.ok(!removed.events.some((e) => e.type === "answer"), "no workspace data after revocation");
+  assert.deepEqual(removed.events.at(-1), { type: "error", code: "forbidden", message: "Přístup k pracovnímu prostoru byl odebrán." });
+  assert.equal(removed.stored, 0);
+});
+
 test("a turn persists question and verified answer, locks the conversation, and logs no text", { skip }, async () => {
   const runtime = conv.copilotFromEnv({ AI_COPILOT_PROVIDER: "scripted" })!;
   const { id } = await conv.createConversation(alice, { requestId: a.requestId, comparisonId: a.comparisons.current });
