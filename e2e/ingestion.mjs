@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
+import { authedContext } from "./auth.mjs";
 
 const base = process.env.E2E_BASE ?? "http://localhost:3123";
 const fixtures = new URL("../eval/fixtures/", import.meta.url).pathname;
@@ -14,8 +15,7 @@ const timeout = Number(process.env.E2E_PROCESSING_TIMEOUT_MS ?? 15 * 60 * 1000);
 const FINAL = /Ke kontrole|Zpracováno|Selhalo/;
 
 const browser = await chromium.launch({ channel: "chrome" });
-const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "cs-CZ",
-  ...(process.env.E2E_AUTH_USERNAME ? { httpCredentials: { username: process.env.E2E_AUTH_USERNAME, password: process.env.E2E_AUTH_PASSWORD ?? "" } } : {}) })).newPage();
+const page = await (await authedContext(browser, { viewport: { width: 1440, height: 900 }, locale: "cs-CZ" })).newPage();
 const errors = [];
 page.on("pageerror", (error) => errors.push(error.message));
 const step = (message) => console.log(`✓ ${message}`);

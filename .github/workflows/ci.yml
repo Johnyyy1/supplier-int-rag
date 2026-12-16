@@ -33,10 +33,12 @@ jobs:
       PG: postgresql://si:si-ci-only@127.0.0.1:5432
       NEXT_TELEMETRY_DISABLED: "1"
       # App settings for the build and smoke tests; tests and evals use their own *_DATABASE_URL.
-      AUTH_MODE: basic
-      AUTH_USERNAME: ci
-      AUTH_PASSWORD: ci-password-not-secret
-      AUTH_WORKSPACE_ID: 00000000-0000-4000-8000-000000000001
+      # Real session sign-in. APP_ENV=local because the CI server is plain http on localhost
+      # (preview and production require an https APP_URL and secure cookies).
+      AUTH_MODE: session
+      APP_ENV: local
+      APP_URL: http://localhost:3123
+      AUTH_SECRET: ci-only-auth-secret-not-for-any-deployment
       STORAGE_DRIVER: local
     steps:
       - uses: actions/checkout@v4
@@ -106,16 +108,21 @@ jobs:
           DATABASE_URL: ${{ env.PG }}/si_e2e
           STORAGE_DIR: ${{ runner.temp }}/uploads
           E2E_BASE: http://localhost:3123
-          E2E_AUTH_USERNAME: ci
-          E2E_AUTH_PASSWORD: ci-password-not-secret
+          E2E_EMAIL: ci@example.test
+          E2E_PASSWORD: ci-password-not-secret
           # Deterministic keyword planner: no language model, no external calls.
           AI_COPILOT_PROVIDER: scripted
         run: |
+          # The demo workspace's owner; rerun after seeding because the seed truncates workspaces.
+          owner() { node src/server/identity-admin.ts create-workspace --name Dev --email "$E2E_EMAIL" --owner-name CI --workspace-id 00000000-0000-4000-8000-000000000001 --password-env E2E_PASSWORD; }
+          owner
           npx next start -p 3123 > "$RUNNER_TEMP/server.log" 2>&1 &
-          timeout 60 bash -c 'until curl -sf -o /dev/null -u ci:ci-password-not-secret localhost:3123/dashboard; do sleep 1; done'
+          timeout 60 bash -c 'until curl -sf -o /dev/null localhost:3123/sign-in; do sleep 1; done'
           npm run test:e2e || { tail -50 "$RUNNER_TEMP/server.log"; exit 1; }
+          node e2e/identity.mjs || { tail -50 "$RUNNER_TEMP/server.log"; exit 1; }
           # Procurement workflow on a seeded disposable database (truncates si_e2e, so it runs last).
           node e2e/seed-procurement.ts > "$RUNNER_TEMP/seed.json"
+          owner
           PROJECT=$(node -p "require(process.argv[1]).projectId" "$RUNNER_TEMP/seed.json")
           DOCUMENT=$(node -p "require(process.argv[1]).documentId" "$RUNNER_TEMP/seed.json")
           E2E_PROJECT=$PROJECT node e2e/procurement.mjs || { tail -50 "$RUNNER_TEMP/server.log"; exit 1; }

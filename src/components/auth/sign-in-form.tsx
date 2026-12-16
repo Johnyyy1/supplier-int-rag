@@ -25,8 +25,9 @@ export function SignInForm() {
     router.refresh();
   }
 
+  // method=post: a submit before hydration must never put the password in the URL.
   return (
-    <form onSubmit={submit} className="mt-6 space-y-4" noValidate={false}>
+    <form onSubmit={submit} method="post" className="mt-6 space-y-4">
       <div className="space-y-1.5">
         <Label htmlFor="email">E-mail</Label>
         <Input id="email" name="email" type="email" autoComplete="username" required />

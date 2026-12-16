@@ -38,7 +38,7 @@ export function AcceptInvitation({ invitationId }: { invitationId: string }) {
   }
 
   return (
-    <form onSubmit={submit} className="mt-6 space-y-4">
+    <form onSubmit={submit} method="post" className="mt-6 space-y-4">
       <div role="radiogroup" aria-label="Účet" className="grid grid-cols-2 gap-2">
         {(["new", "existing"] as const).map((value) => (
           <Button key={value} type="button" role="radio" aria-checked={mode === value} variant={mode === value ? "default" : "outline"} onClick={() => setMode(value)}>

@@ -7,14 +7,14 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import ExcelJS from "exceljs";
 import { chromium } from "playwright";
+import { authedContext } from "./auth.mjs";
 
 const base = process.env.E2E_BASE ?? "http://localhost:3123";
 const projectId = process.env.E2E_PROJECT;
 if (!projectId) throw new Error("E2E_PROJECT is required");
 const shots = process.env.E2E_SCREENSHOTS;
 const browser = await chromium.launch({ channel: "chrome" });
-const auth = process.env.E2E_AUTH_USERNAME ? { httpCredentials: { username: process.env.E2E_AUTH_USERNAME, password: process.env.E2E_AUTH_PASSWORD ?? "" } } : {};
-const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "cs-CZ", acceptDownloads: true, ...auth });
+const context = await authedContext(browser, { viewport: { width: 1440, height: 1000 }, locale: "cs-CZ", acceptDownloads: true });
 const page = await context.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
@@ -125,7 +125,7 @@ try {
   });
 
   await step("mobile layout has no page-level horizontal overflow", async () => {
-    const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "cs-CZ", isMobile: true, hasTouch: true, ...auth });
+    const mobile = await authedContext(browser, { viewport: { width: 390, height: 844 }, locale: "cs-CZ", isMobile: true, hasTouch: true });
     const m = await mobile.newPage();
     m.on("pageerror", (e) => errors.push(e.message));
     await m.goto(page.url());

@@ -8,15 +8,14 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import { chromium } from "playwright";
+import { authedContext } from "./auth.mjs";
 
 const base = process.env.E2E_BASE ?? "http://localhost:3123";
 const seed = JSON.parse(process.env.E2E_SEED ?? "null");
 if (!seed?.requestId) throw new Error("E2E_SEED is required");
 const shots = process.env.E2E_SCREENSHOTS;
 const browser = await chromium.launch({ channel: "chrome" });
-const credentials = process.env.E2E_AUTH_USERNAME ? { username: process.env.E2E_AUTH_USERNAME, password: process.env.E2E_AUTH_PASSWORD ?? "" } : null;
-const auth = credentials ? { httpCredentials: credentials } : {};
-const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "cs-CZ", ...auth });
+const context = await authedContext(browser, { viewport: { width: 1440, height: 1000 }, locale: "cs-CZ" });
 const page = await context.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
@@ -112,7 +111,7 @@ try {
   });
 
   await step("mobile 390 px: no horizontal overflow, conversations in a sheet", async () => {
-    const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "cs-CZ", hasTouch: true, ...auth });
+    const mobile = await authedContext(browser, { viewport: { width: 390, height: 844 }, locale: "cs-CZ", hasTouch: true });
     const p = await mobile.newPage();
     await p.goto(conversationUrl);
     await p.getByRole("article", { name: "Odpověď Copilota" }).first().waitFor();
