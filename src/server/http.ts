@@ -54,7 +54,7 @@ export async function handle(request: Request, fn: (session: Session) => Promise
     return response;
   } catch (error) {
     if (error instanceof RequestError)
-      return Response.json({ error: error.message, ...("documentId" in error ? { documentId: error.documentId } : {}) }, { status: error.status });
+      return Response.json({ error: error.message, ...("documentId" in error ? { documentId: error.documentId } : {}), ...("code" in error ? { code: error.code } : {}) }, { status: error.status });
     if (error instanceof BackendUnavailableError || pgCode(error) === "ECONNREFUSED")
       return Response.json({ error: "Zpracování dokumentů není na tomto serveru nakonfigurováno.", code: "backend_unavailable" }, { status: 503 });
     console.error(JSON.stringify({ event: "api.error", path: new URL(request.url).pathname, method: request.method, code: pgCode(error) ?? (error as Error)?.name ?? "unknown" }));
