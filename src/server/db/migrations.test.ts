@@ -74,22 +74,26 @@ test("an M1 database with data upgrades to the same schema as a fresh install, d
   await Promise.all([fresh.end(), m1.end()]);
 });
 
-test("the M2, M2.1 and M2.2 rollback scripts return the schema to migration 0003", { skip }, async () => {
+test("the M2, M2.1, M2.2 and M4 rollback scripts return the schema to migration 0003", { skip }, async () => {
   const at3 = await database("at3");
   await migrateTo(at3, 4);
   const at5 = await database("at5");
   await migrateTo(at5, 6);
   const at6 = await database("at6");
   await migrateTo(at6, 7);
+  const at7 = await database("at7");
+  await migrateTo(at7, 8);
   const full = await database("down");
   await migrateTo(full);
+  await full.unsafe(await readFile("drizzle/rollback/0008_m4_copilot_conversations.down.sql", "utf8"));
+  assert.deepEqual(await shape(full), await shape(at7), "0008 rollback returns to 0007");
   await full.unsafe(await readFile("drizzle/rollback/0007_m22_commercial_terms_rag.down.sql", "utf8"));
   assert.deepEqual(await shape(full), await shape(at6), "0007 rollback returns to 0006");
   await full.unsafe(await readFile("drizzle/rollback/0006_m21_procurement.down.sql", "utf8"));
   assert.deepEqual(await shape(full), await shape(at5), "0006 rollback returns to 0005");
   for (const file of ["0005_pgvector_embeddings", "0004_m2_product_identity"]) await full.unsafe(await readFile(`drizzle/rollback/${file}.down.sql`, "utf8"));
   assert.deepEqual(await shape(full), await shape(at3));
-  await Promise.all([at3.end(), at5.end(), at6.end(), full.end()]);
+  await Promise.all([at3.end(), at5.end(), at6.end(), at7.end(), full.end()]);
 });
 
 test("an M2 database (0005) with matching data upgrades to 0006 unchanged", { skip }, async () => {
@@ -123,4 +127,20 @@ test("an M2.1 database (0006) with documents upgrades to 0007 unchanged; documen
   assert.deepEqual(await fingerprint(), before);
   assert.equal((await m21`select count(*)::int as n from documents where deleted_at is null`)[0].n, 1);
   await Promise.all([fresh.end(), m21.end()]);
+});
+
+test("a populated M3 database (0007) upgrades to 0008 with its rows unchanged and a fresh-install schema", { skip }, async () => {
+  const fresh = await database("fresh8");
+  await migrateTo(fresh);
+  const m3 = await database("m3");
+  await migrateTo(m3, 8);
+  await m3`insert into workspaces (id, name) values ('00000000-0000-4000-8000-000000000001', 'W')`;
+  await m3`insert into projects (id, workspace_id, name, base_currency) values ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001', 'P', 'CZK')`;
+  const fingerprint = () => m3`select md5(string_agg(t::text, '|' order by t::text)) as p from projects t`;
+  const before = await fingerprint();
+  await migrateTo(m3);
+  assert.deepEqual(await shape(m3), await shape(fresh));
+  assert.deepEqual(await fingerprint(), before);
+  assert.equal((await m3`select count(*)::int as n from copilot_conversations`)[0].n, 0);
+  await Promise.all([fresh.end(), m3.end()]);
 });

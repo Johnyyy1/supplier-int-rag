@@ -60,7 +60,9 @@ Every channel query filters on `workspace_id` (and project when given) **inside 
 - **Data boundary.** Embedding document text with an external provider sends that text out. This follows the same authorization as extraction: it is configured explicitly and recorded per call. A local embedding model is the default for development.
 - The model is chosen by the retrieval benchmark (Czech technical text, codes, units), not by default.
 
-## Context assembly (M4)
+## Context assembly
+
+The M4 Copilot uses this contract through `retrieveCommercialEvidence` and `searchSupplierDocuments` (lexical default). A question about delivery conditions ("dodací podmínky", "delivery terms") now routes to delivery fee, free-delivery threshold, lead time and delivery date together. On the M3 frozen set the default domain policy is unchanged with and without this route (Recall@1/3/5/10 .875/1/1/1, two runs each). The baseline policy row varies between runs because of tie ordering on newly seeded ids. See [copilot.md](copilot.md).
 
 - Retrieved rows are rendered with their ids and source locators. The copilot must cite them.
 - A token budget per answer. Items are ranked first, then passages. Rows from the same document are kept together so units and currencies are not separated from their table.

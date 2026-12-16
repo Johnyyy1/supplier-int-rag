@@ -559,3 +559,45 @@ export const documentChunkEmbeddings = pgTable("document_chunk_embeddings", {
   primaryKey({ columns: [t.workspaceId, t.modelKey, t.contentHash] }),
   check("document_chunk_embeddings_dims", sql`vector_dims(${t.embedding}) = ${t.dimensions}`),
 ]);
+
+// --- Procurement Copilot (Milestone 4) -----------------------------------------
+// A conversation belongs to one user in one workspace; every read filters on
+// both. Messages keep the verified answer and the entity references a follow-up
+// may resolve (comparison ids, the supplier order a table showed), never as
+// authoritative facts: a new question re-runs the tools. Per-turn metrics hold
+// ids, counts, timings and cost only, no conversation text.
+
+export const COPILOT_MESSAGE_STATUSES = ["complete", "cancelled", "failed"] as const;
+export const copilotConversations = pgTable("copilot_conversations", {
+  id: id(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  ownerId: text("owner_id").notNull(),
+  projectId: uuid("project_id").references(() => projects.id),
+  title: text("title").notNull(),
+  /** Pinned scope resolved and authorized at creation: request, comparison or document ids. */
+  context: jsonb("context").$type<{ requestId?: string; comparisonId?: string; documentId?: string }>().notNull().default({}),
+  createdAt: createdAt(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+  deletedAt: ts("deleted_at"),
+}, (t) => [index("copilot_conversations_owner_idx").on(t.workspaceId, t.ownerId, t.updatedAt)]);
+
+export const copilotMessages = pgTable("copilot_messages", {
+  sequence: bigserial("sequence", { mode: "number" }).notNull(),
+  id: id(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  conversationId: uuid("conversation_id").notNull().references(() => copilotConversations.id),
+  role: text("role", { enum: ["user", "assistant"] }).notNull(),
+  /** The question, or the assistant's verified summary as plain text. */
+  content: text("content").notNull(),
+  status: text("status", { enum: COPILOT_MESSAGE_STATUSES }).notNull().default("complete"),
+  answer: jsonb("answer").$type<Record<string, unknown>>(),
+  /** Entity references for follow-up resolution (not authoritative). */
+  memory: jsonb("memory").$type<Record<string, unknown>>(),
+  traceId: uuid("trace_id"),
+  metrics: jsonb("metrics").$type<Record<string, unknown>>(),
+  createdAt: createdAt(),
+}, (t) => [
+  index("copilot_messages_conversation_idx").on(t.workspaceId, t.conversationId, t.sequence),
+  check("copilot_messages_role_check", sql`${t.role} in ('user','assistant')`),
+  check("copilot_messages_status_check", sql`${t.status} in ('complete','cancelled','failed')`),
+]);

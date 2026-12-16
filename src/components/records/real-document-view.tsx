@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, RotateCcw } from "lucide-react";
+import { Download, MessagesSquare, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -111,6 +111,9 @@ export function RealDocumentView({ id }: { id: string }) {
             <Download aria-hidden="true" />
             Stáhnout originál
           </a>
+        </Button>
+        <Button variant="outline" asChild>
+          <Link href={`/copilot?document=${id}`}><MessagesSquare aria-hidden="true" />Zeptat se Copilota</Link>
         </Button>
         {!active && (
           <Button variant="outline" onClick={reprocess} disabled={busy}>

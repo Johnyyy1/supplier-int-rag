@@ -79,15 +79,18 @@ On the labelled set the vector channel did **not** beat lexical, so it is off un
 - Choosing an embedding model on real data. Paid providers are not evaluated.
 - The local PostgreSQL 15.20 (Homebrew) still has no pgvector. Development and CI use the Docker image.
 
-## Milestone 4: procurement copilot (Planned)
+## Milestone 4: procurement copilot (Implemented locally, release gates open)
 
-Conversational access to a project's offers, matches and comparisons.
-- Answers cite source cells or review events.
-- Numbers come from tool calls into the deterministic comparison engine, never from the model.
-- The copilot cannot change data. Every proposed change becomes a review action a human confirms.
-- It retrieves only within the user's workspace.
+**Done on `feat/m4-procurement-copilot`** ([design](copilot.md), [report](m4-engineering-report.md)):
+- Provider-neutral tool calling for OpenAI, Anthropic, Gemini and Ollama, with explicit capability flags. Ollama cannot force a tool call and the adapter says so.
+- A bounded single agent: step, tool-call, token, cost, time and output limits, repeated-call detection, cancellation and progress streaming.
+- A typed tool registry over the deterministic engine and retrieval, bound to the session's workspace and the conversation's project.
+- A fact ledger and deterministic answer verification: amounts are rendered from tool results, unsupported numbers and invalid citations are removed and reported.
+- Persistent, owner-scoped conversations (migration 0008) with ordinal follow-up resolution or clarification.
+- The `/copilot` interface with context, tables, citations with live previews and uncertainty states, launched from projects, requests and documents.
+- An end-to-end evaluation with dev and frozen sets, safety gates in CI, and a browser check.
 
-It needs M2.1 (the facts) and M3 (retrieval). Evaluation: answer faithfulness against cited sources, refusal when data is missing, no numeric claims without a tool result.
+**Release gates still open:** remote CI for M4, live verification and benchmarking of a commercial provider (needs approval, credentials, data-transfer terms and budget), answer evaluation on real anonymized data, identity provider with memberships, database-level isolation, and a distributed turn lease. Production deployment stays blocked.
 
 ## Cross-cutting before a paying pilot
 
@@ -101,10 +104,10 @@ It needs M2.1 (the facts) and M3 (retrieval). Evaluation: answer faithfulness ag
 
 Bilingual query routing, lexical retrieval, version-specific evidence and citation checks, a typed read-only registry and synthetic performance measurement are implemented locally. The frozen synthetic set supports the lexical default. Remotely verified M2.2 CI is green. M3 remote CI, real-data retrieval and commercial model comparisons remain separate gates. See [the engineering report](m3-engineering-report.md).
 
-### Milestone 4 sequence
+### Milestone 5 (proposed)
 
-1. Reuse trusted workspace sessions and immutable comparison references. Define a membership-aware history policy and tenant isolation tests before opening access.
-2. Add a read-only plan executor with project, supplier and quantity disambiguation, explicit limits and stable operation IDs. Validate facts and citations before returning any answer.
-3. Label claims and supporting evidence independently. Evaluate citation relevance, claim support, conflict handling and abstention on a larger corpus.
-4. With authorized data and budget, benchmark commercial providers by workload and set a cost and latency envelope. Select retrieval, tokenizer and model together against that evidence.
-5. Add a Copilot surface once structured calculations and evidence use pass those gates.
+1. Identity and tenancy: identity provider sessions, workspace memberships and roles, PostgreSQL row-level security as defense in depth, a database lease for concurrent turns and cross-instance rate limits.
+2. Provider selection: with approval and a budget, run `eval/copilot/run.ts --provider env --allow-external` for one or two commercial models. Choose the model by tool-selection, argument and abstention scores against cost and latency, not by name.
+3. Real-data evaluation: an anonymized supplier corpus with independently labeled answers, including claim support judged by people, before any pilot.
+4. Copilot reach: product pages (there is no product detail page yet), confirmed hand-offs to existing review actions ("propose", a person confirms), and saved scenarios as explicit user actions.
+5. Operations: conversation retention and deletion policy, telemetry dashboards from the `copilot.turn` events, alerting on citation failures and limit hits.

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Archive, ArchiveRestore, ArrowLeft, Calculator, CircleAlert, CircleCheck, CircleDashed, CircleHelp, CircleSlash, Copy, Download, FolderSearch, Plus, Save, Trash2 } from "lucide-react";
+import { AlertTriangle, Archive, MessagesSquare, ArchiveRestore, ArrowLeft, Calculator, CircleAlert, CircleCheck, CircleDashed, CircleHelp, CircleSlash, Copy, Download, FolderSearch, Plus, Save, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -132,6 +132,7 @@ export function RequestWorkspace({ id }: { id: string }) {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline"><Link href={`/copilot?request=${id}${comparisonId ? `&comparison=${comparisonId}` : ""}`}><MessagesSquare aria-hidden="true" />Zeptat se Copilota</Link></Button>
             <Button variant="outline" onClick={() => action("duplicate")} disabled={!!busy}><Copy aria-hidden="true" />Duplikovat</Button>
             {archived
               ? <Button variant="outline" onClick={() => action("restore")} disabled={!!busy}><ArchiveRestore aria-hidden="true" />Obnovit</Button>

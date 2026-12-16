@@ -89,6 +89,12 @@ jobs:
         env:
           EVAL_DATABASE_URL: ${{ env.PG }}/si_eval
 
+      # Scripted planner, no model: fails on an unresolvable displayed citation or foreign-workspace data.
+      - name: Copilot end-to-end evaluation (synthetic, scripted planner)
+        run: node eval/copilot/run.ts --split all --out "$RUNNER_TEMP/copilot.json"
+        env:
+          EVAL_DATABASE_URL: ${{ env.PG }}/si_eval
+
       - name: Build
         run: npm run build
         env:
@@ -102,6 +108,8 @@ jobs:
           E2E_BASE: http://localhost:3123
           E2E_AUTH_USERNAME: ci
           E2E_AUTH_PASSWORD: ci-password-not-secret
+          # Deterministic keyword planner: no language model, no external calls.
+          AI_COPILOT_PROVIDER: scripted
         run: |
           npx next start -p 3123 > "$RUNNER_TEMP/server.log" 2>&1 &
           timeout 60 bash -c 'until curl -sf -o /dev/null -u ci:ci-password-not-secret localhost:3123/dashboard; do sleep 1; done'
@@ -113,6 +121,8 @@ jobs:
           E2E_PROJECT=$PROJECT node e2e/procurement.mjs || { tail -50 "$RUNNER_TEMP/server.log"; exit 1; }
 
           E2E_DOCUMENT=$DOCUMENT node e2e/commercial.mjs
+          # Procurement Copilot on its own synthetic project (adds to si_e2e, no truncation).
+          E2E_SEED=$(node e2e/seed-copilot.ts) node e2e/copilot.mjs || { tail -50 "$RUNNER_TEMP/server.log"; exit 1; }
 
       - name: Dependency audit (high and critical fail; moderate tracked in docs/security-dependencies.md)
         run: npm audit --audit-level=high

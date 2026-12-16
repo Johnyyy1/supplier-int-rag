@@ -41,7 +41,7 @@ Credentials: `OPENAI_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY` (or the Ant
 | matching | Reserved. Matching is deterministic and makes no model calls; a model may only ever explain, never establish equivalence | Config only |
 | embeddings | Matching candidates and document chunks (semantic channel) | Implemented in `embeddings.ts`, separate from `createModelClient`: Ollama, OpenAI, Gemini, mock. `AI_EMBEDDINGS_MODEL` and `AI_EMBEDDINGS_DIMENSIONS` are required, there is no fallback, and `AI_EMBEDDINGS_VERSION` forces re-indexing. Only Ollama is live-verified (`qwen3-embedding:0.6b`, 1024 dimensions) |
 | reranking | M3, only if evaluation shows a gain | Config only |
-| copilot | M4 | Config only |
+| copilot | Procurement Copilot conversations with native tool calling (`chat.ts`, [copilot.md](copilot.md)) | Implemented. No fallbacks. `AI_COPILOT_PROVIDER=scripted` selects a deterministic planner without a model. Limits: `AI_COPILOT_MAX_STEPS`, `_MAX_TOOL_CALLS`, `_TURN_TIMEOUT_MS`, `_MAX_TOKENS`, `_MAX_OUTPUT_TOKENS`, `_MAX_COST_USD`, `_TOOL_RESULT_CHARS`, `_HISTORY_TURNS`. External models without a configured price are refused while a cost ceiling is set |
 
 ## Capabilities
 
@@ -53,6 +53,8 @@ Adapters declare what the provider API natively offers. Configuration fails when
 | OpenAI | `text.format` json_schema, `strict: true` | yes | yes |
 | Anthropic | `output_config.format` json_schema | **no** (configuring it for embeddings fails) | yes (`output_config.effort`) |
 | Gemini | `responseMimeType` + `responseJsonSchema` | yes | not wired |
+
+Conversations (`chat.ts`) use native tool calling. OpenAI, Anthropic and Gemini support forcing a tool call. Ollama does not, and the adapter refuses a forced choice as `unsupported` instead of ignoring it. No adapter streams tokens. The Copilot streams progress events, not model text.
 
 All structured output is validated again with zod at runtime, whatever the provider promised.
 
@@ -92,6 +94,7 @@ Cost is computed with exact decimals from `pricing.ts`. Built-in prices exist on
 | `ai.test.ts`: provider contract | yes | For all four adapters, against a fake `fetch`: schema sent, output validated, usage normalized, and 429/5xx/401/400/invalid JSON/schema mismatch/truncation/refusal/network/cancel mapped to the same codes |
 | `ai.test.ts`: client and config | yes | Backoff, Retry-After, timeout per attempt, cancellation without retry or fallback, fallback order and records, no prompt text in records, cost arithmetic, config validation, external-fallback authorization |
 | `ai.test.ts`: pipeline | yes | Table path makes one model call; model path makes 1 + chunks; telemetry is attached |
+| `chat.test.ts` | yes | Tool calling for all four adapters against fake HTTP: tool specs, forced choice, replay of provider items, truncation, refusal, 429; Ollama refuses forced choice; the chat client retries, prices, cancels and refuses fallbacks |
 | `live.test.ts` | no, opt-in via `AI_LIVE_TESTS=ollama[,openai,anthropic,gemini]` plus `AI_LIVE_<PROVIDER>_MODEL` | One synthetic request per provider. Commercial runs are paid and need explicit authorization |
 
 No standard test needs credentials or network access.
@@ -102,6 +105,7 @@ No standard test needs credentials or network access.
 | --- | --- |
 | Ollama adapter | Verified live: contract tests, opt-in live test (7.0 s synthetic call), full regression eval and browser ingestion acceptance on 2026-12-13 |
 | OpenAI, Gemini, Anthropic adapters | **Unverified against the live APIs.** Request and response shapes come from the providers' reference documentation and are covered by fake-fetch contract tests. No paid call was made. Gemini also offers a newer Interactions API; this adapter uses `generateContent`, which the reference still lists |
+| Tool calling (`chat.ts`) | Ollama verified locally with `qwen3.5:9b-q4_K_M` through the Copilot evaluation (M4 report). OpenAI, Anthropic and Gemini tool calling is **unverified against the live APIs**; no paid call was made |
 | Cost estimates | Arithmetic tested. Only Anthropic prices are sourced |
 
 Before a commercial provider handles real supplier documents: run its live test, then the extraction benchmark with an explicit budget, and confirm the provider's data-retention terms for this use.

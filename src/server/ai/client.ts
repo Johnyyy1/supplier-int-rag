@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { add as addDecimal } from "../pipeline/numbers.ts";
-import { ProviderError, type ErrorCode, type GenerateRequest, type ModelProvider, type Usage, type Workload } from "./core.ts";
+import { ProviderError, type ChatRequest, type ChatTurn, type ErrorCode, type GenerateRequest, type ModelProvider, type Usage, type Workload } from "./core.ts";
 import { DEFAULT_PRICES, estimateCost, type Price } from "./pricing.ts";
 
 export interface WorkloadConfig {
@@ -163,6 +163,48 @@ export function createModelClient(config: WorkloadConfig, deps: ClientDeps = {})
         }
       }
       throw lastError;
+    },
+  };
+}
+
+export interface ChatClient {
+  provider: ModelProvider;
+  chat(request: ChatRequest & { traceId: string; promptVersion: string; calls: AiCallRecord[] }): Promise<ChatTurn>;
+}
+
+/**
+ * Conversational client: the same per-attempt timeout, retries, cancellation
+ * and call records as `generate`, for one provider. No fallback: a turn's
+ * tool-call ids and replayed provider state belong to the provider that made them.
+ */
+export function createChatClient(config: WorkloadConfig, deps: ClientDeps = {}): ChatClient {
+  const provider = config.primary;
+  const chat = provider.chat?.bind(provider);
+  if (!provider.capabilities.toolCalling || !chat) throw new ProviderError(`${provider.name} has no tool calling, required by the ${config.workload} workload`, "unsupported");
+  if (config.fallbacks.length) throw new ProviderError(`AI_${config.workload.toUpperCase()}_FALLBACK is not supported for conversations`, "unsupported");
+  const prices = deps.prices ?? DEFAULT_PRICES;
+  return {
+    provider,
+    async chat(request) {
+      const record: AiCallRecord = {
+        traceId: request.traceId, workload: config.workload, provider: provider.name, model: provider.model, servedModel: null,
+        dataBoundary: provider.dataBoundary, promptVersion: request.promptVersion, attempts: 0, outcome: "unavailable",
+        latencyMs: 0, usage: null, costUsd: null, fallbackFrom: null,
+      };
+      const started = performance.now();
+      try {
+        const turn = await withRetries((signal) => chat({ ...request, signal }), config, record, provider.name, request.signal, deps);
+        record.servedModel = turn.servedModel;
+        record.usage = turn.usage;
+        record.costUsd = estimateCost(provider.name, provider.model, turn.usage, prices);
+        return turn;
+      } catch (error) {
+        if (error instanceof ProviderError) record.outcome = error.code;
+        throw error;
+      } finally {
+        record.latencyMs = Math.round(performance.now() - started);
+        request.calls.push(record);
+      }
     },
   };
 }

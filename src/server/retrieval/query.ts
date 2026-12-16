@@ -6,6 +6,8 @@ export const Question = z.string().min(1).max(2000).refine((value) => !!value.tr
 export type QueryCategory = "product" | "supplier" | "procurement" | "commercial" | "document" | "historical" | "synthesis" | "mixed";
 
 const topics: { matches: RegExp; lexemes: string; types: TermType[] }[] = [
+  // "Dodací podmínky" / "delivery terms" cover the charge and the timing (M4 Copilot evaluation).
+  { matches: /dodaci\w* podmin|delivery (?:terms|conditions)/, lexemes: "doprav:* | (dodaci <-> podmin:*) | delivery", types: ["delivery_fee", "free_delivery_threshold", "lead_time", "delivery_date"] },
   { matches: /doprav|shipping|delivery(?! (?:date|time))|freight|postovn|transport/, lexemes: "doprav:* | shipping | freight | delivery", types: ["delivery_fee", "free_delivery_threshold"] },
   { matches: /minimum|minimal|moq/, lexemes: "minimum | minimal:* | moq", types: ["minimum_order_quantity", "minimum_order_value"] },
   { matches: /balen|multiples|packaging/, lexemes: "balen:* | packaging", types: ["packaging_requirement"] },

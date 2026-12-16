@@ -26,7 +26,7 @@ browser ── Next.js route handlers (auth, origin check, workspace scoping)
 | --- | --- | --- | --- |
 | Deterministic | Parsing, table mapping, number/unit/date parsing, VAT and price-basis derivation, consistency checks, identity rules, procurement eligibility, normalization and exact optimization | `src/server/pipeline/{parse,numbers,units,validate}.ts`, `extract/table.ts`, `src/lib/matching/engine.ts`, `src/lib/procurement/{engine,solver}.ts` | Implemented (procurement engine: M2.1, see [procurement.md](procurement.md)). `src/lib/domain/comparison.ts` remains for demo data only |
 | Retrieval | Identifier, lexical and vector search with metadata filters, rank fusion, context assembly | `src/server/retrieval/{products,documents}.ts` | Implemented for product candidates and cited document evidence |
-| Generative | Citing cells for free-text and unrecognized layouts, later explanation and conversational access | `src/server/ai`, `extract/prompt.ts` | Implemented for extraction. Copilot: Planned (M4) |
+| Generative | Citing cells for free-text and unrecognized layouts, and conversational access over deterministic tools | `src/server/ai`, `extract/prompt.ts`, `src/server/copilot` | Implemented for extraction and the read-only Copilot (M4, [copilot.md](copilot.md)) |
 
 Rules that cut across the layers:
 
@@ -72,6 +72,7 @@ Migration 0007 adds [commercial terms](commercial-terms.md) and [document retrie
 
 - **Implemented:** workspace-scoped queries, with cross-workspace reads answering 404 (integration-tested). Uploads are validated by content (magic bytes, zip directory), and limits are enforced before inflation. Storage keys are UUID-only. Basic Auth single-workspace mode exists for hosted installs, and dev auth is disabled in production builds. Logs carry ids, codes, counts and timings, never document text (the worker logs an allow-listed set of diagnostics).
 - **Implemented (M1.2):** document text goes only to the configured extraction provider. A fallback to a different external provider requires `AI_ALLOW_EXTERNAL_FALLBACK=true`. AI telemetry records never contain prompt text.
+- **Implemented (M4):** Copilot conversations are filtered by workspace and owner. Tool arguments are bound to the conversation's project by the server, and model-supplied tenancy fails validation. Citation previews are re-authorized per request.
 - **Planned:** identity-provider sessions and memberships before multi-tenant commercial use. Row-level security as defense in depth once retrieval queries exist (M3).
 
 ## Key decisions
