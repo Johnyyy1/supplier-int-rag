@@ -335,26 +335,45 @@ await t("new comparison: validates, creates a project that says it has no compar
 });
 
 await t("demo states: empty, loading, error, recovery and reset", async () => {
-  await page.goto(`${B}/dashboard`);
+  const demo = process.env.E2E_EMAIL ? await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "cs-CZ" }) : page;
+  await demo.goto(`${B}/dashboard`);
+  if (demo !== page) {
+    // Exercise browser drafts in the signed-out demo even when CI has a database.
+    await demo.route("**/api/projects", (route) => route.request().method() === "POST"
+      ? route.fulfill({ status: 503, json: { code: "backend_unavailable" } })
+      : route.continue());
+    await demo.getByRole("button", { name: "Nové porovnání" }).click();
+    await demo.getByLabel("Název projektu").fill(createdProjectName);
+    await demo.getByRole("button", { name: "Vytvořit projekt" }).click();
+    await demo.waitForURL(/\/projects\/draft-/);
+    await demo.goto(`${B}/dashboard`);
+    await demo.locator("table").getByRole("link", { name: createdProjectName }).waitFor();
+  }
   const pick = async (label) => {
-    await page.getByRole("button", { name: /Uživatelská nabídka/ }).last().click();
-    await page.getByRole("menuitem", { name: "Ukázkový stav" }).click();
-    await page.getByRole("menuitemradio", { name: label }).click();
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("Escape");
+    await demo.getByRole("button", { name: /Uživatelská nabídka/ }).last().click();
+    await demo.getByRole("menuitem", { name: "Ukázkový stav" }).press("ArrowRight");
+    await demo.getByRole("menuitemradio", { name: label }).click();
+    await demo.keyboard.press("Escape");
+    await demo.keyboard.press("Escape");
   };
   await pick("Prázdný prostor");
-  await page.getByText("Zatím tu nejsou žádné projekty").waitFor();
+  await demo.getByText("Zatím tu nejsou žádné projekty").waitFor();
   await pick("Načítání");
-  await page.getByRole("status", { name: "Načítám přehled" }).waitFor();
+  await demo.getByRole("status", { name: "Načítám přehled" }).waitFor();
   await pick("Chyba načtení");
-  await page.getByText("Přehled se nepodařilo načíst").waitFor();
-  await page.getByRole("button", { name: "Načíst znovu" }).click();
-  await page.getByText("Poslední projekty").waitFor();
-  await page.getByRole("button", { name: /Uživatelská nabídka/ }).last().click();
-  await page.getByRole("menuitem", { name: "Obnovit ukázková data" }).click();
-  await page.waitForTimeout(200);
-  eq(await page.locator("table").getByRole("link", { name: createdProjectName }).count(), createdProjectWasPersisted ? 1 : 0, "reset clears browser drafts and preserves persisted projects");
+  await demo.getByText("Přehled se nepodařilo načíst").waitFor();
+  await demo.getByRole("button", { name: "Načíst znovu" }).click();
+  await demo.getByText("Poslední projekty").waitFor();
+  await demo.getByRole("button", { name: /Uživatelská nabídka/ }).last().click();
+  await demo.getByRole("menuitem", { name: "Obnovit ukázková data" }).click();
+  if (demo !== page || !createdProjectWasPersisted) {
+    await demo.locator("table").getByRole("link", { name: createdProjectName }).waitFor({ state: "detached" });
+  }
+  if (demo !== page) await demo.close();
+  if (createdProjectWasPersisted) {
+    await page.reload();
+    await page.locator("table").getByRole("link", { name: createdProjectName }).waitFor();
+  }
 });
 
 await t("keyboard: skip link first, every stop shows a focus indicator", async () => {
