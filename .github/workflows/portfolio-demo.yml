@@ -1,0 +1,77 @@
+# Browser footage on synthetic data only. No commercial model credentials.
+name: Portfolio demo
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/portfolio-demo.yml'
+      - 'e2e/portfolio-demo.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-demo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.6-pg15
+        env:
+          POSTGRES_USER: si
+          POSTGRES_PASSWORD: si-ci-only
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U si" --health-interval 5s
+          --health-timeout 5s --health-retries 20
+    env:
+      PG: postgresql://si:si-ci-only@127.0.0.1:5432
+      DATABASE_URL: postgresql://si:si-ci-only@127.0.0.1:5432/si_e2e
+      NEXT_TELEMETRY_DISABLED: "1"
+      AUTH_MODE: session
+      APP_ENV: local
+      APP_URL: http://localhost:3123
+      AUTH_SECRET: ci-only-auth-secret-not-for-any-deployment
+      STORAGE_DRIVER: local
+      STORAGE_DIR: .data/portfolio-uploads
+      E2E_BASE: http://localhost:3123
+      E2E_EMAIL: demo@example.test
+      E2E_PASSWORD: ci-password-not-secret
+      AI_COPILOT_PROVIDER: scripted
+      E2E_DEMO_DIR: demo-artifacts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright video support
+        run: npx playwright install ffmpeg
+      - name: Create and migrate a disposable database
+        run: |
+          psql "$PG/postgres" -qc "create database si_e2e" -c "comment on database si_e2e is 'si:disposable'"
+          npm run db:migrate
+      - name: Build and seed the fictional procurement project
+        run: |
+          npm run build
+          node src/server/identity-admin.ts create-workspace --name Dev --email "$E2E_EMAIL" --owner-name Demo --workspace-id 00000000-0000-4000-8000-000000000001 --password-env E2E_PASSWORD
+          node e2e/seed-copilot.ts > "$RUNNER_TEMP/portfolio-seed.json"
+      - name: Record product demo
+        run: |
+          npx next start -p 3123 > "$RUNNER_TEMP/portfolio-server.log" 2>&1 &
+          timeout 60 bash -c 'until curl -sf -o /dev/null localhost:3123/sign-in; do sleep 1; done'
+          E2E_SEED=$(cat "$RUNNER_TEMP/portfolio-seed.json") node e2e/portfolio-demo.mjs || { tail -50 "$RUNNER_TEMP/portfolio-server.log"; exit 1; }
+      - name: Upload screenshots and recorded demo
+        uses: actions/upload-artifact@v4
+        with:
+          name: supplier-intelligence-portfolio-demo
+          path: demo-artifacts/
+          if-no-files-found: error
+          retention-days: 30
