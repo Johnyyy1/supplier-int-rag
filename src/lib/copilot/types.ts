@@ -9,7 +9,58 @@ export type SourceRef =
   | { kind: "term"; versionId: string; id: string; revision: string }
   | { kind: "comparison"; id: string; requestLineId: string };
 
-export type FactKind = "money" | "quantity" | "unit_price" | "count" | "source_value";
+export type FactKind = "money" | "quantity" | "unit_price" | "count" | "source_value" | "percent";
+
+/**
+ * What a money value is. Set by the server from the tool result that produced
+ * it, never by the model, and checked against the question before display.
+ */
+export type ValueKind =
+  | "unit_price" // price per request unit of one offer line
+  | "line_total" // product subtotal: one request line from one supplier (or the lowest for that line)
+  | "partial_supplier_subtotal" // a supplier's sum over the lines it offers, when it does not offer them all
+  | "supplier_total" // a supplier's complete total for every line, with known terms
+  | "optimized_total" // the solver's best allocation under the stated constraints, verified
+  | "conditional_total" // a solver result that unknown facts could change
+  | "lower_bound" // unknown non-negative costs counted as 0: not an achievable price
+  | "historical_total" // a total from an earlier stored comparison
+  | "cost_component" // goods, delivery or fees of a total
+  | "difference" // change between two stored comparisons
+  | "absolute_savings"
+  | "percentage_savings";
+
+export interface FinancialSemantics {
+  valueKind: ValueKind;
+  requestId: string;
+  requestVersion: number;
+  comparisonId: string;
+  comparisonAsOf: string;
+  /** latest stored comparison of the request, an older one, or a transient recalculation of a stored input. */
+  snapshot: "latest" | "historical" | "recalculated";
+  /** Suppliers the value covers (all suppliers of an allocation); empty = not supplier-specific. */
+  supplierIds: string[];
+  requestLineId?: string;
+  productId?: string;
+  /** Purchase quantity and unit the value is for (line values). */
+  quantity?: string;
+  unit?: string;
+  currency: string;
+  vat: "net" | "gross";
+  /** unit_price: per request unit; otherwise the purchase. */
+  priceBasis: "per_unit" | "purchase";
+  coverage: { lines: number; of: number };
+  included: ("goods" | "delivery" | "fees")[];
+  /** Cost parts that are unknown or not part of this value. */
+  excluded: ("goods" | "delivery" | "fees")[];
+  component?: "goods" | "delivery" | "fees";
+  /** Unknown facts that could change the value. */
+  missing: string[];
+  calculation: "verified" | "conditional" | "lower_bound";
+  optimality: "optimal" | "not_proven_optimal" | "not_optimized" | "not_applicable";
+  /** Scenario constraints the value was calculated under (null = not a scenario value). */
+  constraints: { maxSuppliers: number | null; excludeSupplierIds: string[]; onlySupplierIds: string[] | null; quantityOverrides: { requestLineId: string; quantity: string }[] } | null;
+}
+
 export interface Fact {
   id: string;
   kind: FactKind;
@@ -26,6 +77,8 @@ export interface Fact {
   tool: string;
   operationId: string;
   scope: { comparisonId?: string; baseComparisonId?: string; scenarioId?: string; requestLineId?: string; supplierId?: string; offerLineId?: string };
+  /** Money facts only (absent in answers stored before M5.1.1). */
+  semantics?: FinancialSemantics;
 }
 
 export type Segment = { text: string } | { fact: string };
@@ -55,7 +108,9 @@ export interface AnswerClaim {
 
 export type RejectReason =
   | "unknown_fact" | "unverified_amount" | "currency_mismatch" | "unit_mismatch" | "unsupported_number"
-  | "no_tool_result" | "no_valid_citation" | "invalid_citation";
+  | "no_tool_result" | "no_valid_citation" | "invalid_citation"
+  // A grounded value that does not answer the question as asked (other scope, constraints, quantity, snapshot, VAT basis or kind).
+  | "irrelevant_value";
 export interface Rejected { field: string; text: string; reason: RejectReason }
 
 export interface AnswerTable {

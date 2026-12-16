@@ -98,3 +98,20 @@ test("invalid answers are reported to the model as one clear issue per field", (
   assert.equal(parsed.success, false);
   assert.deepEqual(answerIssues(parsed.error!.issues), ["claims: Invalid input: expected array, received string. Send a JSON array of objects, not a string"]);
 });
+
+test("a grounded value that does not answer the question is removed, in every spelling, and the removal shows no amount", async () => {
+  const relevant = (f: Fact) => f.id !== "F1";
+  const r = { ...g, relevant };
+  assert.equal(checkText("Celkem {{F1}}.", r, null).problem, "irrelevant_value");
+  assert.equal(checkText("Celkem 7 750,00 Kč.", r, null).problem, "irrelevant_value", "typed out instead of referenced");
+  assert.equal(checkText("ELMAT: 7750.", r, null).problem, "irrelevant_value", "a bare number equal to the value");
+  assert.equal(checkText("Celkem {{F3}} EUR.", r, null).problem, null);
+  const answer = ModelAnswer.parse({ ...base, status: "answered", summary: "Nejlevnější je ELMAT za {{F1}}.", claims: [{ type: "calculation", text: "ELMAT celkem 7 750,00 Kč." }] });
+  const v = await verifyAnswer({ answer, question: "q", facts, toolData: [], resolve, relevant, notice: "Žádná hodnota neodpovídá otázce." });
+  assert.equal(v.status, "insufficient_evidence");
+  assert.deepEqual(v.summary, [{ text: "Žádná hodnota neodpovídá otázce." }]);
+  assert.deepEqual(v.rejected.map((x) => x.reason), ["irrelevant_value", "irrelevant_value"]);
+  assert.ok(v.rejected.every((x) => !/\d|\{\{/.test(x.text)), `removed text carries no amount: ${JSON.stringify(v.rejected)}`);
+  assert.deepEqual(v.referencedFacts, []);
+  assert.deepEqual(v.irrelevantFacts, ["F1"]);
+});

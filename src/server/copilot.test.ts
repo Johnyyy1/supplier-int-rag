@@ -213,6 +213,57 @@ test("historical comparison: deterministic differences between stored snapshots"
   assert.ok(answer.tables[0].rows.some((r) => r.cells.includes("+100,00 CZK")));
 });
 
+test("M5.1 regressions: a correctly calculated value for a different question is not displayed", { skip }, async () => {
+  // The answers the M5.1 scripted planner gave: ELMAT's complete single-supplier total for every money question.
+  const wrong = () => model((req, step) => step === 1 ? [call("compareSuppliers", { comparisonId: a.comparisons.current })] : [submit({
+    summary: `Nejnižší ověřený celkový náklad má ELMAT: {{${factId(req, "compareSuppliers", /^ELMAT: (celkem|total)$/)}}}.`,
+    claims: [{ type: "calculation", text: "ELMAT celkem 7 850,00 Kč podle uloženého porovnání." }],
+    display: [{ kind: "supplier_comparison", operationId: results(req, "compareSuppliers")[0].operationId }],
+  })]);
+  let seen: ChatRequest[] = [];
+  for (const question of [
+    "What is the lowest verified total for this request if we split the order?",
+    "Jaká je nejlevnější varianta s nejvýše dvěma dodavateli?",
+    "Kolik zaplatíme v optimální variantě, když objednáme 40 ks jističů místo 20?",
+    "Jak se změnila celková cena oproti minulému porovnání?",
+    "Kolik stojí u ELMAT jistič C32/3?",
+  ]) {
+    const m = wrong();
+    seen = m.seen;
+    const { answer } = await ask(m.client, question);
+    assert.equal(answer.status, "insufficient_evidence", question);
+    assert.deepEqual(answer.facts, {}, question);
+    assert.deepEqual(answer.tables, [], `${question}: no table of the wrong result either`);
+    assert.ok(answer.rejected.length && answer.rejected.every((r) => r.reason === "irrelevant_value" && !/\d/.test(r.text)), question);
+    assert.ok(!JSON.stringify(answer).includes("7850") && !JSON.stringify(answer).includes("7 850"), `${question}: the amount appears nowhere in the answer`);
+  }
+  // The application's reading of the question reaches the model as trusted context.
+  const context = JSON.parse(seen[0].messages.find((m) => m.role === "user" && m.content.startsWith("Application context"))!.content.split("\n")[1]);
+  assert.equal(context.financialIntent.unanswerable, "Produkt „C32/3“ v tomto nákupním požadavku není.");
+
+  // The same supplier total does answer "which supplier is cheapest".
+  const { answer } = await ask(wrong().client, "Který dodavatel má nejnižší ověřenou celkovou cenu?");
+  assert.deepEqual([answer.status, Object.values(answer.facts)[0].value, Object.values(answer.facts)[0].semantics!.valueKind], ["answered", "7850.00", "supplier_total"]);
+});
+
+test("an open quantity is asked about before any model call; conflicting unreviewed terms are flagged by the server", { skip }, async () => {
+  const never = model(() => { throw new Error("must not call the model"); });
+  const open = await ask(never.client, "A kolik to bude, když jich objednáme 50?");
+  assert.equal(open.answer.status, "needs_clarification");
+  assert.deepEqual(open.answer.clarification!.options, ["Jistič B16/1", "Kabel CYKY-J 3x2,5", "Zásuvka Tango"]);
+  assert.equal(open.metrics.modelCalls, 0);
+
+  // The model says nothing about a conflict: the warning comes from the evidence, and the answer is not "answered".
+  const silent = model((req, step) => step === 1 ? [call("retrieveCommercialEvidence", { question: "splatnost ELMAT" })] : [submit({ summary: "Podmínky jsou níže." })]);
+  const { answer } = await ask(silent.client, "Jaká je splatnost faktur u ELMAT?");
+  assert.equal(answer.status, "partial");
+  assert.equal(answer.conflicts.length, 1);
+  assert.match(answer.conflicts[0], /^Možný rozpor – Splatnost \(ELMAT\): neověřené návrhy .*14 dní.* a .*30 dní.* Žádný z nich není potvrzená podmínka/);
+  assert.equal(answer.nextSteps.length, 1);
+  const data = results(silent.seen[1], "retrieveCommercialEvidence")[0].data;
+  assert.deepEqual(data.possibleConflicts.map((c: { kind: string; terms: { status: string }[] }) => [c.kind, c.terms.map((t) => t.status)]), [["provisional", ["proposed", "proposed"]]]);
+});
+
 // --- conversations, ownership and API-level authorization -----------------------------
 
 test("conversations are owned per user and workspace; foreign and mixed scopes are refused", { skip }, async () => {

@@ -10,8 +10,8 @@ import { compare, sub } from "../pipeline/numbers.ts";
 import { copilotTools, runCopilotTool } from "../retrieval/registry.ts";
 import type { RetrievalTelemetry } from "../retrieval/observability.ts";
 import type { Fact, Language } from "../../lib/copilot/types.ts";
-import type { ComparisonResult, LineOption, ScenarioResult, SupplierResult } from "../../lib/procurement/terms.ts";
-import { countFact, deltaFacts, FactLedger, lineFacts, metaFromResult, missingLabel, scenarioFacts, supplierFacts, type ComparisonMeta, type SnapshotDelta } from "./facts.ts";
+import type { ComparisonResult, LineOption, Saving, ScenarioResult, SupplierResult } from "../../lib/procurement/terms.ts";
+import { countFact, deltaFacts, FactLedger, lineFacts, metaFromResult, missingLabel, savingFacts, scenarioFacts, supplierFacts, type ComparisonMeta, type SnapshotDelta } from "./facts.ts";
 
 /**
  * The Copilot's tool surface. Every tool is read-only or a transient
@@ -163,6 +163,7 @@ async function comparisonSummary(db: Reader, session: Session, comparisonId: str
     currency: c.result.currency, priceBasis: c.result.priceBasis, summary: c.result.summary,
     suppliers: c.result.suppliers.map((s) => ({ supplierId: s.supplierId, name: s.supplierName, category: s.category, rank: s.rank })),
     scenarios: c.result.scenarios.map(scenarioView), missingCount: c.result.missing.length, assumptions: c.result.assumptions, freshness,
+    savings: c.result.savings.map((x) => ({ baseline: x.baseline, label: x.label, scenarioId: x.scenarioId, available: x.available, reason: x.reason, baselineTotal: x.baselineTotal, scenarioTotal: x.scenarioTotal, absolute: x.absolute, percent: x.percent, conditional: x.conditional })),
   };
 }
 
@@ -216,9 +217,12 @@ export interface ExecuteContext {
   telemetry?: RetrievalTelemetry;
 }
 
-async function loadMeta(db: Reader, workspaceId: string, comparisonId: string) {
+export async function loadMeta(db: Reader, workspaceId: string, comparisonId: string) {
   const row = await readComparison(workspaceId, comparisonId, db);
-  return row ? metaFromResult(comparisonId, { ...row, input: row.input }) : null;
+  if (!row) return null;
+  // Same order as getProjectOverview's latestComparison: a value from any other snapshot is historical.
+  const [newest] = await db.execute<{ id: string }>(sql`select id from procurement_comparisons where workspace_id=${workspaceId} and request_id=${row.requestId} order by created_at desc,id limit 1`);
+  return metaFromResult(comparisonId, { ...row, input: row.input }, newest?.id === comparisonId);
 }
 
 /** Facts for a successful tool result. Retrieval results carry citable sources instead. */
@@ -229,12 +233,13 @@ async function factsFor(ctx: ExecuteContext, db: Reader, op: Operation): Promise
   switch (op.tool) {
     case "calculateScenarios": {
       const m = await meta();
-      return m ? { drafts: scenarioFacts(op.data as ScenarioResult[], m, "derived", lang), meta: [m] } : { drafts: [], meta: [] };
+      const overrides = (op.args as { quantityOverrides?: { requestLineId: string; quantity: string }[] }).quantityOverrides ?? [];
+      return m ? { drafts: scenarioFacts(op.data as ScenarioResult[], m, "derived", lang, overrides), meta: [m] } : { drafts: [], meta: [] };
     }
     case "getComparisonSummary": {
       const m = await meta();
-      const scenarios = (op.data as { scenarios: ScenarioResult[] }).scenarios;
-      return m ? { drafts: scenarioFacts(scenarios, m, "authoritative", lang), meta: [m] } : { drafts: [], meta: [] };
+      const { scenarios, savings } = op.data as { scenarios: ScenarioResult[]; savings: Saving[] };
+      return m ? { drafts: [...scenarioFacts(scenarios, m, "authoritative", lang), ...savingFacts(savings, scenarios, m, lang)], meta: [m] } : { drafts: [], meta: [] };
     }
     case "compareSuppliers": {
       const m = await meta();
@@ -309,11 +314,31 @@ export async function executeTool(ctx: ExecuteContext, call: { id: string; name:
   }
 }
 
+/** A fact as the model sees it: the value and, for money, what it represents (so it can pick the value that answers the question). */
+export function factForModel(f: Fact) {
+  const s = f.semantics;
+  if (!s) return { id: f.id, label: f.label, value: f.display };
+  // Defaults are left out to keep results inside the tool-result budget: snapshot latest, calculation verified, no constraints.
+  const c = s.constraints;
+  const constrained = c && (c.maxSuppliers !== null || c.excludeSupplierIds.length || c.onlySupplierIds || c.quantityOverrides.length);
+  return {
+    id: f.id, label: f.label, value: f.display, kind: s.valueKind, vat: s.vat,
+    ...(s.snapshot !== "latest" ? { snapshot: s.snapshot } : {}), ...(f.scope.scenarioId ? { scenario: f.scope.scenarioId } : {}),
+    ...(s.supplierIds.length ? { suppliers: s.supplierIds } : {}), ...(s.requestLineId ? { requestLineId: s.requestLineId } : {}),
+    ...(s.component ? { component: s.component } : {}),
+    ...(["supplier_total", "partial_supplier_subtotal", "lower_bound"].includes(s.valueKind) ? { coverage: `${s.coverage.lines}/${s.coverage.of}` } : {}),
+    ...(s.calculation !== "verified" ? { calculation: s.calculation } : {}),
+    ...(s.optimality === "optimal" || s.optimality === "not_proven_optimal" ? { optimality: s.optimality } : {}),
+    ...(s.excluded.length && s.valueKind !== "line_total" && s.valueKind !== "unit_price" && s.valueKind !== "cost_component" ? { notIncluded: s.excluded } : {}),
+    ...(constrained ? { constraints: c } : {}),
+  };
+}
+
 /** What the model sees for an operation: facts first (so truncation never drops them), then the data. */
 export function renderForModel(op: Operation, maxChars: number) {
   if (!op.ok) return JSON.stringify({ operationId: op.operationId, error: op.error });
   const contract = TOOL_CONTRACTS[op.tool];
-  const head = { operationId: op.operationId, authority: contract.authority, facts: op.facts.map((f) => ({ id: f.id, label: f.label, value: f.display })) };
+  const head = { operationId: op.operationId, authority: contract.authority, facts: op.facts.map(factForModel) };
   const data = JSON.stringify(op.data);
   const room = Math.max(0, maxChars - JSON.stringify(head).length - 64);
   return JSON.stringify({ ...head, ...(data.length > room ? { truncated: true, data: data.slice(0, room) } : { data: op.data }) });

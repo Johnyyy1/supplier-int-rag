@@ -46,7 +46,7 @@ const T = {
     snapshot: (p: AnswerTable["provenance"]) => `${p.transient ? "Přepočet uloženého porovnání" : "Uložené porovnání"} · stav k ${p.asOf} · ${p.currency} ${p.basis === "net" ? "bez DPH" : "s DPH"}`,
     authority: { authoritative: "uložený výsledek", derived: "deterministický přepočet", document: "hodnota z dokumentu" },
     citationStatus: { approved: "schválená podmínka", corrected: "opravená podmínka", proposed: "neověřený návrh", rejected: "zamítnutý návrh", changed: "změněno ve zdroji", original_document_evidence: "text dokumentu", historical_calculation_snapshot: "uložený výpočet" } as Record<string, string>,
-    reason: { unknown_fact: "neznámá hodnota", unverified_amount: "neověřená částka", currency_mismatch: "nesouhlasí měna", unit_mismatch: "nesouhlasí jednotka", unsupported_number: "nedoložené číslo", no_tool_result: "chybí výsledek nástroje", no_valid_citation: "chybí platný zdroj", invalid_citation: "neplatná citace" },
+    reason: { unknown_fact: "neznámá hodnota", unverified_amount: "neověřená částka", currency_mismatch: "nesouhlasí měna", unit_mismatch: "nesouhlasí jednotka", unsupported_number: "nedoložené číslo", no_tool_result: "chybí výsledek nástroje", no_valid_citation: "chybí platný zdroj", invalid_citation: "neplatná citace", irrelevant_value: "hodnota neodpovídá otázce" },
   },
   en: {
     status: {
@@ -78,7 +78,7 @@ const T = {
     snapshot: (p: AnswerTable["provenance"]) => `${p.transient ? "Recalculated stored comparison" : "Stored comparison"} · as of ${p.asOf} · ${p.currency} ${p.basis === "net" ? "excl. VAT" : "incl. VAT"}`,
     authority: { authoritative: "stored result", derived: "deterministic recalculation", document: "document value" },
     citationStatus: { approved: "approved term", corrected: "corrected term", proposed: "unreviewed proposal", rejected: "rejected proposal", changed: "changed at source", original_document_evidence: "document text", historical_calculation_snapshot: "stored calculation" } as Record<string, string>,
-    reason: { unknown_fact: "unknown value", unverified_amount: "unverified amount", currency_mismatch: "currency mismatch", unit_mismatch: "unit mismatch", unsupported_number: "unsupported number", no_tool_result: "no tool result", no_valid_citation: "no valid source", invalid_citation: "invalid citation" },
+    reason: { unknown_fact: "unknown value", unverified_amount: "unverified amount", currency_mismatch: "currency mismatch", unit_mismatch: "unit mismatch", unsupported_number: "unsupported number", no_tool_result: "no tool result", no_valid_citation: "no valid source", invalid_citation: "invalid citation", irrelevant_value: "value does not answer the question" },
   },
 } as const;
 
