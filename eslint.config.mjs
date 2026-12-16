@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The standalone glass prototype has its own build and dependencies.
+    "docs/glass-redesign/src/**",
   ]),
 ]);
 
