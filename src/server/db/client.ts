@@ -28,6 +28,9 @@ export function getDb(): Db {
   return tenantScope.getStore()?.db ?? pool().db;
 }
 
+/** Control-plane access (identity, memberships), never tenant data: always the unscoped pool. */
+export const controlPlaneDb = (): Db => pool().db;
+
 /** The workspace of the current tenant scope, if any. */
 export const currentWorkspaceId = () => tenantScope.getStore()?.workspaceId ?? null;
 

@@ -15,4 +15,4 @@ export const GET = (request: Request) =>
   });
 
 export const POST = (request: Request) =>
-  handle(request, async (session) => Response.json(await createConversation(session, await request.json().catch(() => null)), { status: 201 }));
+  handle(request, async (session) => Response.json(await createConversation(session, await request.json().catch(() => null)), { status: 201 }), { access: "read" });

@@ -5,4 +5,4 @@ export const POST = (request: Request, ctx: RouteContext<"/api/documents/[id]/re
   handle(request, async ({ workspaceId }) => {
     await reprocessDocument(workspaceId, (await ctx.params).id);
     return Response.json({ status: "queued" }, { status: 202 });
-  });
+  }, { limit: "upload" });

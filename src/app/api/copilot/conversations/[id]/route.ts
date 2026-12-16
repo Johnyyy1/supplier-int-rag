@@ -8,4 +8,4 @@ export const DELETE = (request: Request, ctx: RouteContext<"/api/copilot/convers
   handle(request, async (session) => {
     await deleteConversation(session, (await ctx.params).id);
     return new Response(null, { status: 204 });
-  });
+  }, { access: "read" });

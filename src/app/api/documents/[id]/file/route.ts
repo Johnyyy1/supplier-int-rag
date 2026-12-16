@@ -15,4 +15,4 @@ export const GET = (request: Request, ctx: RouteContext<"/api/documents/[id]/fil
         "cache-control": "private, no-store",
       },
     });
-  });
+  }, { limit: "export" });

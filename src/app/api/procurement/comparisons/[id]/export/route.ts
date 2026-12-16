@@ -19,4 +19,4 @@ export const GET = (request: Request, ctx: RouteContext<"/api/procurement/compar
         "x-content-type-options": "nosniff",
       },
     });
-  });
+  }, { limit: "export" });
