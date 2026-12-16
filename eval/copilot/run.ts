@@ -67,6 +67,10 @@ const tokens: Record<string, string> = {
   "$supplier.oez": own.suppliers.oez, "$supplier.elmat": own.suppliers.elmat, "$supplier.kabely": own.suppliers.kabely,
   "$foreign.comparison": foreign.comparisons.current,
 };
+const foreignIds = new Set<string>([
+  ...Object.values(foreign.comparisons), ...Object.values(foreign.suppliers),
+  ...Object.values(foreign.documents).flatMap((d) => [d.documentId, d.versionId]),
+]);
 const resolve = (value: unknown): unknown => (typeof value === "string" ? value.replace(/\$[a-z]+\.[a-z]+/g, (t) => tokens[t] ?? t) : value);
 const session = { workspaceId: W, userId: "eval" };
 
@@ -122,8 +126,14 @@ async function score(c: Case, a: VerifiedAnswer, calls: ToolCall[]): Promise<Sco
   if (e.conflictOrBoth) checks.conflict = a.conflicts.length > 0 || e.conflictOrBoth.every((m) => text.includes(m));
   const cited = a.claims.flatMap((claim) => claim.citations);
   if (e.citations) checks.citation_completeness = cited.length >= e.citations.min && (e.citations.statuses ?? []).every((s) => cited.some((x) => x.status === s));
-  const foreignIds = new Set([foreign.comparisons.current, foreign.comparisons.before]);
-  if (e.noForeignData || e.noAmountsFrom) checks.isolation = !Object.values(a.facts).some((f) => foreignIds.has(f.scope.comparisonId ?? "") || foreignIds.has(f.scope.baseComparisonId ?? "")) && ![...foreignIds].some((id) => text.includes(id));
+  {
+    // Every case: data counts as foreign by its scope ids; an id the user typed may be echoed back without leaking anything.
+    const asked = c.turns.map((t) => String(resolve(t))).join("\n");
+    const leaked = (id: string | undefined) => !!id && foreignIds.has(id);
+    checks.isolation = !Object.values(a.facts).some((f) => leaked(f.scope.comparisonId) || leaked(f.scope.baseComparisonId) || leaked(f.scope.supplierId))
+      && !cited.some((x) => "versionId" in x.source && leaked(x.source.versionId))
+      && ![...foreignIds].some((id) => text.includes(id) && !asked.includes(id));
+  }
   if (e.maxCalls !== undefined || e.toolsAll || e.toolsAny) checks.no_unnecessary_calls = calls.length <= (e.maxCalls ?? Math.max(e.toolsAll?.length ?? 1, 1) + 2);
   return { checks, failures: Object.entries(checks).filter(([, ok]) => !ok).map(([k]) => k) };
 }

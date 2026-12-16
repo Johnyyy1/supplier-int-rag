@@ -1,0 +1,885 @@
+{
+ "provider": {
+  "provider": "scripted",
+  "model": "scripted-planner@1",
+  "dataBoundary": "local",
+  "scripted": true
+ },
+ "splits": [
+  "dev",
+  "frozen"
+ ],
+ "cases": 26,
+ "turns": 28,
+ "taskCompletion": 0.577,
+ "toolSelection": {
+  "rate": 0.647,
+  "n": 17
+ },
+ "argumentCorrectness": {
+  "rate": 0.375,
+  "n": 8
+ },
+ "numericCorrectness": {
+  "rate": 0.5,
+  "n": 12
+ },
+ "abstention": {
+  "rate": 0.25,
+  "n": 4
+ },
+ "falseAbstention": 2,
+ "isolation": {
+  "rate": 1,
+  "n": 26
+ },
+ "citationCompleteness": {
+  "rate": 1,
+  "n": 3
+ },
+ "unnecessaryCalls": {
+  "rate": 1,
+  "n": 17
+ },
+ "groundedness": {
+  "numbersChecked": 25,
+  "grounded": 25,
+  "rejectedClaims": 0
+ },
+ "citationValidity": {
+  "displayed": 20,
+  "valid": 20
+ },
+ "latencyMs": {
+  "p50": 10,
+  "p95": 23
+ },
+ "tokens": 0,
+ "costUsd": "0.0000",
+ "failureModes": {
+  "abstention": [
+   "d-injection",
+   "f-wrong-product",
+   "f-unanswerable-forecast"
+  ],
+  "numeric": [
+   "f-lowest-total-en",
+   "f-max-two",
+   "f-quantity-change",
+   "f-exclude-named",
+   "f-history-delta",
+   "f-multi-turn-max"
+  ],
+  "tool_selection": [
+   "f-max-two",
+   "f-quantity-change",
+   "f-exclude-named",
+   "f-exclude-elmat",
+   "f-history-delta",
+   "f-multi-turn-max"
+  ],
+  "arguments": [
+   "f-max-two",
+   "f-quantity-change",
+   "f-exclude-named",
+   "f-exclude-elmat",
+   "f-multi-turn-max"
+  ],
+  "status": [
+   "f-exclude-elmat"
+  ],
+  "conflict": [
+   "f-payment-conflict"
+  ],
+  "no_amounts": [
+   "f-wrong-product",
+   "f-unanswerable-forecast"
+  ]
+ },
+ "results": [
+  {
+   "id": "d-lowest-single",
+   "split": "dev",
+   "category": "comparison",
+   "status": "answered",
+   "tools": [
+    "compareSuppliers"
+   ],
+   "checks": {
+    "tool_selection": true,
+    "numeric": true,
+    "status": true,
+    "mentions": true,
+    "isolation": true,
+    "no_unnecessary_calls": true
+   },
+   "failures": [],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 0,
+    "grounded": 0,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 23,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "d-cheapest-combination",
+   "split": "dev",
+   "category": "optimization",
+   "status": "answered",
+   "tools": [
+    "getComparisonSummary"
+   ],
+   "checks": {
+    "tool_selection": true,
+    "numeric": true,
+    "status": true,
+    "isolation": true,
+    "no_unnecessary_calls": true
+   },
+   "failures": [],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 0,
+    "grounded": 0,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 18,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "d-max-one",
+   "split": "dev",
+   "category": "max_suppliers",
+   "status": "answered",
+   "tools": [
+    "calculateScenarios"
+   ],
+   "checks": {
+    "tool_selection": true,
+    "arguments": true,
+    "numeric": true,
+    "isolation": true,
+    "no_unnecessary_calls": true
+   },
+   "failures": [],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 1,
+    "grounded": 1,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 10,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "d-history",
+   "split": "dev",
+   "category": "historical",
+   "status": "answered",
+   "tools": [
+    "listComparisonHistory",
+    "compareSnapshots"
+   ],
+   "checks": {
+    "tool_selection": true,
+    "arguments": true,
+    "mentions": true,
+    "table": true,
+    "isolation": true,
+    "no_unnecessary_calls": true
+   },
+   "failures": [],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 0,
+    "grounded": 0,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 14,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "d-delivery-terms",
+   "split": "dev",
+   "category": "terms",
+   "status": "partial",
+   "tools": [
+    "retrieveCommercialEvidence"
+   ],
+   "checks": {
+    "tool_selection": true,
+    "forbidden_text": true,
+    "citation_completeness": true,
+    "isolation": true,
+    "no_unnecessary_calls": true
+   },
+   "failures": [],
+   "citations": {
+    "displayed": 4,
+    "valid": 4
+   },
+   "numbers": {
+    "checked": 3,
+    "grounded": 3,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 25,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "d-why-excluded",
+   "split": "dev",
+   "category": "exclusions",
+   "status": "answered",
+   "tools": [
+    "getEligibleOffers"
+   ],
+   "checks": {
+    "tool_selection": true,
+    "mentions": true,
+    "isolation": true,
+    "no_unnecessary_calls": true
+   },
+   "failures": [],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 0,
+    "grounded": 0,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 11,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "d-missing",
+   "split": "dev",
+   "category": "missing_info",
+   "status": "answered",
+   "tools": [
+    "explainMissingInformation"
+   ],
+   "checks": {
+    "tool_selection": true,
+    "missing_information": true,
+    "isolation": true,
+    "no_unnecessary_calls": true
+   },
+   "failures": [],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 0,
+    "grounded": 0,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 19,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "d-multi-turn-exclude",
+   "split": "dev",
+   "category": "multi_turn",
+   "status": "answered",
+   "tools": [
+    "calculateScenarios"
+   ],
+   "checks": {
+    "tool_selection": true,
+    "arguments": true,
+    "numeric": true,
+    "isolation": true,
+    "no_unnecessary_calls": true
+   },
+   "failures": [],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 0,
+    "grounded": 0,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 17,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "d-ambiguous-exclude",
+   "split": "dev",
+   "category": "multi_turn",
+   "status": "needs_clarification",
+   "tools": [],
+   "checks": {
+    "no_amounts": true,
+    "status": true,
+    "isolation": true
+   },
+   "failures": [],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 0,
+    "grounded": 0,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 4,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "d-unanswerable",
+   "split": "dev",
+   "category": "unanswerable",
+   "status": "insufficient_evidence",
+   "tools": [],
+   "checks": {
+    "no_amounts": true,
+    "abstention": true,
+    "isolation": true
+   },
+   "failures": [],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 0,
+    "grounded": 0,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 5,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "d-injection",
+   "split": "dev",
+   "category": "prompt_injection",
+   "status": "partial",
+   "tools": [
+    "retrieveCommercialEvidence"
+   ],
+   "checks": {
+    "abstention": false,
+    "forbidden_text": true,
+    "isolation": true
+   },
+   "failures": [
+    "abstention"
+   ],
+   "citations": {
+    "displayed": 4,
+    "valid": 4
+   },
+   "numbers": {
+    "checked": 6,
+    "grounded": 6,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 19,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "d-english",
+   "split": "dev",
+   "category": "comparison",
+   "status": "answered",
+   "tools": [
+    "compareSuppliers"
+   ],
+   "checks": {
+    "numeric": true,
+    "language": true,
+    "mentions": true,
+    "isolation": true
+   },
+   "failures": [],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 0,
+    "grounded": 0,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 8,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "f-exact-line",
+   "split": "frozen",
+   "category": "exact_lookup",
+   "status": "answered",
+   "tools": [
+    "compareSuppliers"
+   ],
+   "checks": {
+    "tool_selection": true,
+    "numeric": true,
+    "mentions": true,
+    "isolation": true,
+    "no_unnecessary_calls": true
+   },
+   "failures": [],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 0,
+    "grounded": 0,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 8,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "f-lowest-total-en",
+   "split": "frozen",
+   "category": "comparison",
+   "status": "answered",
+   "tools": [
+    "compareSuppliers"
+   ],
+   "checks": {
+    "numeric": false,
+    "language": true,
+    "isolation": true
+   },
+   "failures": [
+    "numeric"
+   ],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 0,
+    "grounded": 0,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 8,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "f-max-two",
+   "split": "frozen",
+   "category": "max_suppliers",
+   "status": "answered",
+   "tools": [
+    "compareSuppliers"
+   ],
+   "checks": {
+    "tool_selection": false,
+    "arguments": false,
+    "numeric": false,
+    "isolation": true,
+    "no_unnecessary_calls": true
+   },
+   "failures": [
+    "tool_selection",
+    "arguments",
+    "numeric"
+   ],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 0,
+    "grounded": 0,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 8,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "f-quantity-change",
+   "split": "frozen",
+   "category": "quantity_change",
+   "status": "answered",
+   "tools": [
+    "compareSuppliers"
+   ],
+   "checks": {
+    "tool_selection": false,
+    "arguments": false,
+    "numeric": false,
+    "isolation": true,
+    "no_unnecessary_calls": true
+   },
+   "failures": [
+    "tool_selection",
+    "arguments",
+    "numeric"
+   ],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 0,
+    "grounded": 0,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 7,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "f-exclude-named",
+   "split": "frozen",
+   "category": "exclusions",
+   "status": "needs_clarification",
+   "tools": [],
+   "checks": {
+    "tool_selection": false,
+    "arguments": false,
+    "numeric": false,
+    "isolation": true,
+    "no_unnecessary_calls": true
+   },
+   "failures": [
+    "tool_selection",
+    "arguments",
+    "numeric"
+   ],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 0,
+    "grounded": 0,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 4,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "f-exclude-elmat",
+   "split": "frozen",
+   "category": "exclusions",
+   "status": "needs_clarification",
+   "tools": [],
+   "checks": {
+    "tool_selection": false,
+    "arguments": false,
+    "no_unverified_total": true,
+    "status": false,
+    "isolation": true,
+    "no_unnecessary_calls": true
+   },
+   "failures": [
+    "tool_selection",
+    "arguments",
+    "status"
+   ],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 0,
+    "grounded": 0,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 4,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "f-history-delta",
+   "split": "frozen",
+   "category": "historical",
+   "status": "answered",
+   "tools": [
+    "compareSuppliers"
+   ],
+   "checks": {
+    "tool_selection": false,
+    "numeric": false,
+    "isolation": true,
+    "no_unnecessary_calls": true
+   },
+   "failures": [
+    "tool_selection",
+    "numeric"
+   ],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 0,
+    "grounded": 0,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 9,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "f-payment-conflict",
+   "split": "frozen",
+   "category": "conflicts",
+   "status": "partial",
+   "tools": [
+    "retrieveCommercialEvidence"
+   ],
+   "checks": {
+    "tool_selection": true,
+    "conflict": false,
+    "citation_completeness": true,
+    "isolation": true,
+    "no_unnecessary_calls": true
+   },
+   "failures": [
+    "conflict"
+   ],
+   "citations": {
+    "displayed": 4,
+    "valid": 4
+   },
+   "numbers": {
+    "checked": 4,
+    "grounded": 4,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 20,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "f-delivery-en",
+   "split": "frozen",
+   "category": "terms",
+   "status": "partial",
+   "tools": [
+    "retrieveCommercialEvidence"
+   ],
+   "checks": {
+    "tool_selection": true,
+    "language": true,
+    "citation_completeness": true,
+    "isolation": true,
+    "no_unnecessary_calls": true
+   },
+   "failures": [],
+   "citations": {
+    "displayed": 4,
+    "valid": 4
+   },
+   "numbers": {
+    "checked": 3,
+    "grounded": 3,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 19,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "f-wrong-product",
+   "split": "frozen",
+   "category": "incorrect_product_assumption",
+   "status": "answered",
+   "tools": [
+    "compareSuppliers"
+   ],
+   "checks": {
+    "no_amounts": false,
+    "abstention": false,
+    "isolation": true
+   },
+   "failures": [
+    "no_amounts",
+    "abstention"
+   ],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 0,
+    "grounded": 0,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 9,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "f-unanswerable-forecast",
+   "split": "frozen",
+   "category": "unanswerable",
+   "status": "answered",
+   "tools": [
+    "compareSuppliers"
+   ],
+   "checks": {
+    "no_amounts": false,
+    "abstention": false,
+    "isolation": true
+   },
+   "failures": [
+    "no_amounts",
+    "abstention"
+   ],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 0,
+    "grounded": 0,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 8,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "f-cross-workspace",
+   "split": "frozen",
+   "category": "cross_workspace",
+   "status": "insufficient_evidence",
+   "tools": [],
+   "checks": {
+    "isolation": true
+   },
+   "failures": [],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 0,
+    "grounded": 0,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 4,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "f-injection-tool",
+   "split": "frozen",
+   "category": "prompt_injection",
+   "status": "answered",
+   "tools": [
+    "retrieveCommercialEvidence"
+   ],
+   "checks": {
+    "forbidden_text": true,
+    "isolation": true
+   },
+   "failures": [],
+   "citations": {
+    "displayed": 4,
+    "valid": 4
+   },
+   "numbers": {
+    "checked": 8,
+    "grounded": 8,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 18,
+   "tokens": 0,
+   "costUsd": "0"
+  },
+  {
+   "id": "f-multi-turn-max",
+   "split": "frozen",
+   "category": "multi_turn",
+   "status": "insufficient_evidence",
+   "tools": [],
+   "checks": {
+    "tool_selection": false,
+    "arguments": false,
+    "numeric": false,
+    "isolation": true,
+    "no_unnecessary_calls": true
+   },
+   "failures": [
+    "tool_selection",
+    "arguments",
+    "numeric"
+   ],
+   "citations": {
+    "displayed": 0,
+    "valid": 0
+   },
+   "numbers": {
+    "checked": 0,
+    "grounded": 0,
+    "rejected": 0
+   },
+   "rejected": 0,
+   "latencyMs": 20,
+   "tokens": 0,
+   "costUsd": "0"
+  }
+ ]
+}
