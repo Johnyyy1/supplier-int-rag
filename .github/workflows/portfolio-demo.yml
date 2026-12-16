@@ -39,12 +39,12 @@ jobs:
       APP_URL: http://localhost:3123
       AUTH_SECRET: ci-only-auth-secret-not-for-any-deployment
       STORAGE_DRIVER: local
-      STORAGE_DIR: ${{ runner.temp }}/portfolio-uploads
+      STORAGE_DIR: .data/portfolio-uploads
       E2E_BASE: http://localhost:3123
       E2E_EMAIL: demo@example.test
       E2E_PASSWORD: ci-password-not-secret
       AI_COPILOT_PROVIDER: scripted
-      E2E_DEMO_DIR: ${{ runner.temp }}/portfolio-demo
+      E2E_DEMO_DIR: demo-artifacts
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -72,6 +72,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: supplier-intelligence-portfolio-demo
-          path: ${{ runner.temp }}/portfolio-demo/
+          path: demo-artifacts/
           if-no-files-found: error
           retention-days: 30
