@@ -38,7 +38,7 @@ Scope: the web app, workers, PostgreSQL, object storage and AI providers as depl
 | T10 | Malicious uploads (zip bomb, polyglot, oversized) | Extension + magic-byte check, MIME ignored; 25 MB; XLSX inflated ≤ 200 MB and ≤ 5,000 entries; PDF ≤ 60 pages; rows/columns/cell caps; parsing in workers, not the web process | Implemented (M1–M2 tests). No antivirus scan |
 | T11 | Public exposure of originals | Keys generated from ids only; private bucket (S3 `IfNoneMatch`, no ACL); downloads through the authorized API as `attachment` + `nosniff` | Implemented. **Bucket policy and encryption are deployment configuration** (checklist in deployment.md) |
 | T12 | Formula injection in exports | No formulas written; leading `= + - @ tab CR` prefixed | Implemented, tested |
-| T13 | XSS | React escaping; no `dangerouslySetInnerHTML` in app code; CSP `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`; nosniff | Partial: **no `script-src` CSP** (would need nonces and dynamic rendering) |
+| T13 | XSS | React escaping; no `dangerouslySetInnerHTML` in app code; CSP `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`; nosniff | Partial: production adds `script-src 'self' 'unsafe-inline'; connect-src 'self'` (M5.1.1: no external scripts, no cross-origin exfiltration). Inline scripts stay allowed until a nonce-based policy (would make every page dynamic) |
 | T14 | Clickjacking | `frame-ancestors 'none'`, `X-Frame-Options: DENY` | Implemented, checked on the production build |
 | T15 | Resource exhaustion by a tenant | Per-user limits for upload, Copilot, retrieval, procurement, export; ≤ 50 queued jobs per workspace; Copilot ≤ 2 running turns per user, 6 per workspace, per-turn token/cost/time ceilings | Implemented, tested. No global request rate limit: put the platform's WAF/rate limiting in front |
 | T16 | Duplicate or runaway AI spend | Copilot request keys replay instead of re-inferring; per-turn cost ceiling refuses unpriced external models; benchmark ledger with aggregate budget and 30-day price freshness | Implemented, tested. Production spend alerts depend on the provider's console |
@@ -54,6 +54,7 @@ Scope: the web app, workers, PostgreSQL, object storage and AI providers as depl
 
 - No MFA, SSO, email verification or self-service reset; operator-assisted recovery.
 - Identity tables are protected by application code, not RLS ([tenancy.md](tenancy.md#not-covered-by-row-level-security)).
-- No script-src CSP.
+- `script-src` allows inline scripts (no nonces); external scripts and cross-origin connections are blocked in production (M5.1.1).
+- Independent review not done: see [security-review.md](security-review.md) for the handoff and checklist.
 - Commercial model behavior on injection and abstention is unmeasured.
 - No independent penetration test.
