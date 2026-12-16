@@ -60,6 +60,18 @@ test("the app role is not privileged", { skip }, async () => {
   assert.deepEqual({ ...role }, { rolsuper: false, rolbypassrls: false });
 });
 
+test("production readiness refuses a database role that bypasses isolation; details need the ops token", { skip }, async () => {
+  const { readiness } = await import("./ops.ts");
+  const { drizzle } = await import("drizzle-orm/postgres-js");
+  const prod = { NODE_ENV: "production", APP_ENV: "production", AUTH_MODE: "session", STORAGE_DRIVER: "s3", OPS_TOKEN: "t".repeat(32) };
+  assert.deepEqual(await readiness({ env: prod }), { ready: true, problems: [] }, "the app role is fine, and nothing more is disclosed");
+  const detailed = await readiness({ env: prod, authorization: `Bearer ${"t".repeat(32)}` });
+  assert.ok((detailed as { queues?: { processing?: unknown } }).queues?.processing, "queue depths with the token");
+  assert.equal("queues" in await readiness({ env: prod, authorization: `Bearer ${"x".repeat(32)}` }), false);
+  assert.deepEqual((await readiness({ env: prod, db: drizzle(admin) as never })).problems, ["database_role_bypasses_isolation"]);
+  assert.deepEqual((await readiness({ env: { ...prod, AUTH_MODE: "basic", STORAGE_DRIVER: "local" } })).problems, ["auth_config", "storage_driver"]);
+});
+
 test("without a tenant scope the app role sees no tenant rows and cannot write any", { skip }, async () => {
   assert.ok((await admin`select count(*)::int as n from projects`)[0].n >= 2, "rows exist");
   for (const table of ["projects", "documents", "document_versions", "extracted_line_items", "procurement_comparisons", "copilot_messages", "document_chunks"])
