@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { inferredAssumptions, ITEM_FIELDS, OFFER_FIELDS } from "../lib/review.ts";
 import { getDb, schema } from "./db/client.ts";
@@ -48,14 +48,20 @@ export async function reviewDocument(workspaceId: string, actor: string, documen
   if (!parsed.success) throw new RequestError(400, "Neplatný požadavek kontroly.");
   const input = parsed.data;
   return getDb().transaction(async (tx) => {
+    // Only the latest version is reviewable (the one getDocumentDetail shows). Without the order, a
+    // document with several versions locked an arbitrary row and refused valid reviews with 409.
     const [version] = await tx.select().from(schema.documentVersions)
       .where(and(eq(schema.documentVersions.workspaceId, workspaceId), eq(schema.documentVersions.documentId, documentId)))
+      .orderBy(desc(schema.documentVersions.version)).limit(1)
       .for("update");
     if (!version) throw new RequestError(404, "Dokument neexistuje.");
     if (version.currentRunId !== input.runId || ["queued", "parsing", "extracting"].includes(version.status))
       throw new RequestError(409, "Dokument se změnil nebo zpracovává. Obnovte stránku.");
     const detail = await getDocumentDetail(workspaceId, documentId, tx);
-    if (!detail?.offer) throw new RequestError(409, "Chybí extrakce.");
+    if (!detail) throw new RequestError(404, "Dokument neexistuje.");
+    // A version added after the lock was taken: refuse rather than write decisions against a version nobody saw.
+    if (detail.version.id !== version.id) throw new RequestError(409, "Dokument se změnil nebo zpracovává. Obnovte stránku.");
+    if (!detail.offer) throw new RequestError(409, "Chybí extrakce.");
     if (detail.reviewRevision !== input.revision) throw new RequestError(409, "Jiný kontrolor změnil data. Obnovte stránku.");
 
     const rows: (typeof schema.reviewEvents.$inferInsert)[] = [];

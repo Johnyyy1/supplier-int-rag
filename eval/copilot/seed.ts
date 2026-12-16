@@ -125,10 +125,10 @@ export async function seedCopilotWorkspace(w: string, label = "Rozvaděč RH1 (s
   await requests.updateRequest(w, "seed-buyer", requestId, { expectedVersion: 1, name: "Rozvaděč RH1 – materiál", description: "", payload, status: "ready" });
   const before = await comparisons.runComparison(w, "seed-buyer", requestId, { expectedVersion: 2 });
 
-  // OEZ sends a revised offer (breaker 90 → 95 CZK); the buyer removes the superseded file and uploads
-  // the new one. The next comparison differs; the stored one is kept unchanged.
-  await records.deleteDocument(w, oez.documentId);
-  const oez2 = await offer(w, projectId, "OEZ Direct", "CZK", [{ ...BREAKER, description: "Jistič OEZ B16 1P 6kA", price: "95", moq: "20", days: 10 }], ["Doprava zdarma."], undefined, "OEZ_Direct_nabidka_revize.csv");
+  // OEZ sends a revised offer (breaker 90 → 95 CZK) as version 2 of the same document, reviewed like
+  // any other (this used to fail with 409, see src/server/versions.test.ts). The next comparison
+  // differs; the stored one is kept unchanged.
+  const oez2 = await offer(w, projectId, "OEZ Direct", "CZK", [{ ...BREAKER, description: "Jistič OEZ B16 1P 6kA", price: "95", moq: "20", days: 10 }], ["Doprava zdarma."], oez.documentId);
   await match(w, projectId);
   await backfill();
   await approve(w, oez2, HEADER_TERMS);
