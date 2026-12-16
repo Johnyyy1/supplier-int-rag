@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { formatDecimal } from "@/components/records/extraction-ui";
 import { Status } from "@/components/status";
 import { AppDialog, AppDialogBody, AppDialogFooter } from "@/components/ui/app-dialog";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -102,6 +103,7 @@ export function ProductMatching({ projectId }: { projectId: string }) {
   const { data, error, loading, reload } = useApi<MatchingState>(`/api/projects/${projectId}/matching`, (d) =>
     d.run?.status === "queued" || d.run?.status === "running" || d.processing,
   );
+  const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("pending");
   const [openId, setOpenId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -130,7 +132,9 @@ export function ProductMatching({ projectId }: { projectId: string }) {
 
   const { summary } = data;
   const active = FILTERS.find((f) => f.key === filter)!;
-  const shown = data.items.filter((i) => active.match(i.status));
+  const needle = query.trim().toLocaleLowerCase("cs");
+  const shown = data.items.filter((i) => active.match(i.status) &&
+    [i.description, i.supplier, identifiers(i)].some(value => value?.toLocaleLowerCase("cs").includes(needle)));
   const running = data.run?.status === "queued" || data.run?.status === "running";
   const item = data.items.find((i) => i.id === openId) ?? null;
   const channels = data.lastResult?.channels;
@@ -154,6 +158,7 @@ export function ProductMatching({ projectId }: { projectId: string }) {
       <RunNotice data={data} />
 
       <div role="group" aria-label="Filtr stavu" className="flex flex-wrap gap-1 px-4 pt-3">
+        <Input type="search" value={query} onChange={event => setQuery(event.target.value)} aria-label="Hledat pro párování" placeholder="Produkt, kód nebo dodavatel…" className="h-8 max-w-xs" />
         {FILTERS.map((f) => {
           const count = data.items.filter((i) => f.match(i.status)).length;
           return (
@@ -170,7 +175,7 @@ export function ProductMatching({ projectId }: { projectId: string }) {
           {summary.offerLines ? "Párování zatím neproběhlo." : "Zatím žádné zkontrolované řádky nabídek k párování."}
         </p>
       ) : shown.length === 0 ? (
-        <p className="p-4 text-sm text-muted-foreground">{filter === "pending" ? "Nic nečeká na kontrolu." : "Žádné položky v tomto stavu."}</p>
+        <p className="p-4 text-sm text-muted-foreground">{needle ? "Ve vybraném stavu nebyla nalezena shoda. Zkuste jiný název nebo kód." : filter === "pending" ? "Nic nečeká na kontrolu." : "Žádné položky v tomto stavu."}</p>
       ) : (
         <ul className="mt-2 divide-y border-t">
           {shown.map((i) => {

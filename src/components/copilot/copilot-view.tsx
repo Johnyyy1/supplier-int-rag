@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { StateMessage } from "@/components/state-message";
 import { Status } from "@/components/status";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/app-dialog";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -60,7 +61,7 @@ export function CopilotView() {
   const sidebar = <ConversationList list={list.data?.conversations ?? null} current={id} />;
   return (
     <div className="flex h-full min-h-0">
-      <aside aria-label="Konverzace" className="hidden w-64 shrink-0 flex-col border-e bg-card lg:flex">{sidebar}</aside>
+      <aside aria-label="Konverzace" className="hidden w-56 shrink-0 flex-col border-e bg-card lg:flex">{sidebar}</aside>
       <div className="flex min-w-0 flex-1 flex-col">
         {createError ? (
           <StateMessage role="alert" icon={CircleAlert} title="Konverzaci se nepodařilo otevřít" description={createError} className="min-h-[60dvh] justify-center">
@@ -77,22 +78,26 @@ export function CopilotView() {
 }
 
 function ConversationList({ list, current }: { list: ConversationSummary[] | null; current: string | null }) {
+  const [query, setQuery] = useState("");
+  const filtered = list?.filter(c => c.title.toLocaleLowerCase("cs").includes(query.trim().toLocaleLowerCase("cs")));
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center justify-between gap-2 border-b px-3 py-2.5">
         <h2 className="text-sm font-medium">Konverzace</h2>
         <Button asChild variant="ghost" size="sm"><Link href="/copilot"><Plus aria-hidden="true" />Nová</Link></Button>
       </div>
+      {!!list?.length && <div className="px-3 pt-3"><Input type="search" className="h-8" aria-label="Hledat v konverzacích" placeholder="Hledat v historii…" value={query} onChange={event => setQuery(event.target.value)} /></div>}
       <nav aria-label="Historie konverzací" className="min-h-0 flex-1 overflow-y-auto p-2">
         {list === null ? <p role="status" className="px-2 py-1.5 text-table text-muted-foreground">Načítám…</p>
           : list.length === 0 ? <p className="px-2 py-1.5 text-table text-muted-foreground">Zatím žádné konverzace.</p>
           : (
             <ul className="space-y-0.5">
-              {list.map((c) => (
+              {!filtered?.length && <li className="p-2 text-table text-muted-foreground">Žádná odpovídající konverzace.</li>}
+              {filtered?.map((c) => (
                 <li key={c.id}>
                   <Link href={`/copilot?c=${c.id}`} aria-current={c.id === current ? "page" : undefined}
-                    className="block rounded-md px-2 py-1.5 text-table hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-medium">
-                    <span className="block truncate">{c.title}</span>
+                    className="block rounded-md px-2 py-1.5 text-table hover:bg-muted aria-[current=page]:bg-primary-subtle aria-[current=page]:text-primary aria-[current=page]:font-medium">
+                    <span className="line-clamp-2 wrap-anywhere" title={c.title}>{c.title}</span>
                     <span className="tabular block text-xs text-muted-foreground">{formatDate(c.updatedAt)}</span>
                   </Link>
                 </li>
@@ -226,9 +231,9 @@ function Conversation({ id, title, config, sidebar, onChanged }: { id: string; t
         <div className="mx-auto max-w-3xl space-y-5">
           {messages.length === 0 && !turn && <Suggestions scope={scope} disabled={!ready} onPick={ask} />}
           {messages.map((m) => m.role === "user" ? (
-            <div key={m.id} className="flex justify-end"><p className="max-w-[85%] rounded-xl bg-muted px-3.5 py-2 text-sm whitespace-pre-wrap wrap-anywhere">{m.content}</p></div>
+            <div key={m.id} className="flex justify-end"><p className="max-w-[85%] rounded-xl bg-primary-subtle px-3.5 py-2 text-sm whitespace-pre-wrap wrap-anywhere">{m.content}</p></div>
           ) : (
-            <article key={m.id} aria-label="Odpověď Copilota" className="space-y-2">
+            <article key={m.id} aria-label="Odpověď Copilota" className="space-y-2 border-s-2 border-primary/40 ps-4">
               {m.status === "cancelled" ? <Status icon={CircleSlash} tone="neutral">Zrušeno</Status>
                 : m.answer ? <AnswerView answer={m.answer} conversationId={id} onChoose={ask} disabled={!!turn || !ready} />
                 : <p className="text-sm">{m.content}</p>}
@@ -248,9 +253,9 @@ function Conversation({ id, title, config, sidebar, onChanged }: { id: string; t
             </p>
           )}
           <label htmlFor="copilot-question" className="sr-only">Otázka pro Copilota</label>
-          <div className="flex items-end gap-2">
+          <div className="composer flex items-end gap-2 rounded-xl border border-input bg-control p-2 shadow-control focus-within:ring-2 focus-within:ring-ring">
             <Textarea id="copilot-question" ref={input} value={draft} maxLength={MAX_QUESTION} rows={2} disabled={!ready}
-              placeholder="Zeptejte se na ceny, dodavatele, podmínky nebo chybějící údaje…" className="max-h-48 min-h-11 resize-none"
+              placeholder="Zeptejte se na ceny, dodavatele, podmínky nebo chybějící údaje…" className="max-h-40 min-h-11 resize-none border-0 shadow-none focus-visible:ring-0"
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ask(draft); } }} />
             {turn
@@ -274,7 +279,7 @@ const TONE = { running: "info", done: "success", error: "danger", blocked: "warn
 function Progress({ turn }: { turn: Turn }) {
   return (
     <div className="space-y-2">
-      <div className="flex justify-end"><p className="max-w-[85%] rounded-xl bg-muted px-3.5 py-2 text-sm whitespace-pre-wrap wrap-anywhere">{turn.question}</p></div>
+      <div className="flex justify-end"><p className="max-w-[85%] rounded-xl bg-primary-subtle px-3.5 py-2 text-sm whitespace-pre-wrap wrap-anywhere">{turn.question}</p></div>
       <div role="status" aria-live="polite" className="space-y-1 rounded-lg border bg-card px-3 py-2">
         <p className="text-table font-medium">{turn.verifying ? "Ověřuji čísla a zdroje…" : "Zjišťuji z dat projektu…"}</p>
         <ul className="space-y-0.5">
@@ -292,20 +297,21 @@ function Progress({ turn }: { turn: Turn }) {
 
 function Suggestions({ scope, disabled, onPick }: { scope: ConversationScope; disabled: boolean; onPick: (q: string) => void }) {
   const questions = scope.request
-    ? ["Který dodavatel má nejnižší ověřenou celkovou cenu?", "Jaká je nejlevnější kombinace dodavatelů?", "Jaká je nejlevnější varianta s nejvýše dvěma dodavateli?", "Které položky zdražily oproti předchozímu porovnání?", "Co chybí k úplnému porovnání?", "Which supplier has the lowest verified total?"]
+    ? ["Který dodavatel má nejnižší ověřenou celkovou cenu?", "Jaká je nejlevnější kombinace dodavatelů?", "Jaká je nejlevnější varianta s nejvýše dvěma dodavateli?", "Které položky zdražily oproti předchozímu porovnání?", "Co chybí k úplnému porovnání?"]
     : scope.document
-      ? ["Jaké jsou dodací podmínky?", "Jaká je splatnost faktur?", "Nabízí dodavatel množstevní slevy?", "What are the payment terms?"]
+      ? ["Jaké jsou dodací podmínky?", "Jaká je splatnost faktur?", "Nabízí dodavatel množstevní slevy?"]
       : scope.project
-        ? ["Jaký je stav porovnání v tomto projektu?", "Jaké jsou dodací podmínky dodavatelů?", "Co chybí k úplnému porovnání?", "Which supplier has the lowest verified total?"]
+        ? ["Jaký je stav porovnání v tomto projektu?", "Jaké jsou dodací podmínky dodavatelů?", "Co chybí k úplnému porovnání?"]
         : ["Jaký je stav mých projektů?", "Které projekty mají porovnání dodavatelů?"];
   return (
-    <div className="space-y-3 py-6">
+    <div className="mx-auto max-w-xl space-y-5 py-6 md:pt-14">
       <div>
-        <h2 className="text-[0.9375rem] font-medium">Na co se chcete zeptat?</h2>
+        <MessagesSquare className="mb-4 size-10 rounded-xl bg-primary-subtle p-2 text-primary" aria-hidden="true" />
+        <h2 className="text-xl">Na co se chcete zeptat?</h2>
         <p className="mt-1 text-sm text-muted-foreground">Copilot odpovídá z ověřených výpočtů a dokumentů tohoto prostoru a každé číslo dokládá. Rozumí česky i anglicky.</p>
       </div>
-      <ul className="flex flex-wrap gap-2">
-        {questions.map((q) => <li key={q}><Button variant="outline" size="sm" className="h-auto min-h-8 py-1.5 text-left whitespace-normal" disabled={disabled} onClick={() => onPick(q)}>{q}</Button></li>)}
+      <ul className="grid gap-2">
+        {questions.map((q) => <li key={q}><Button variant="outline" size="sm" className="h-auto min-h-11 w-full justify-start py-2 text-left whitespace-normal" disabled={disabled} onClick={() => onPick(q)}>{q}</Button></li>)}
       </ul>
     </div>
   );

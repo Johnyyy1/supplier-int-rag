@@ -100,7 +100,7 @@ export function OfferFileFields({
           dragging && "bg-primary-subtle",
         )}
       >
-        <Upload className="mb-2 size-5 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+        <Upload className="mb-3 size-10 rounded-xl bg-primary-subtle p-2.5 text-primary" strokeWidth={1.75} aria-hidden="true" />
         <span className="text-sm font-medium">Vyberte soubory nebo je sem přetáhněte</span>
         <span className="mt-1 text-table text-muted-foreground">PDF s textem, XLSX nebo CSV, nejvýše {MAX_SIZE_MB}&nbsp;MB</span>
         <input
@@ -126,6 +126,9 @@ export function OfferFileFields({
         )}
       </div>
 
+      {files.length > 0 && <p role="status" className="tabular text-table text-muted-foreground">
+        Přiřazení dodavatelé: {files.filter(item => item.supplierName.trim()).length} z {files.length}
+      </p>}
       {files.length > 0 && (
         <ul className="divide-y rounded-lg border">
           {files.map((item) => {

@@ -17,7 +17,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useId, useState, useSyncExternalStore } from "react";
+import { authApi } from "@/components/auth/auth-api";
+import { createContext, useContext, useEffect, Suspense, useId, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { LogoMark } from "@/components/logo";
 import { Button } from "@/components/ui/button";
@@ -88,17 +89,34 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+type Workspace = { id: string; name: string };
+type AccountInfo = { name: string; workspace?: Workspace; spaces: Workspace[] };
+const Account = createContext<AccountInfo | null>(null);
+
 function WorkspaceHeader({ collapsed = false }: { collapsed?: boolean }) {
+  const account = useContext(Account);
+  const label = account?.workspace?.name ?? (account ? "Pracovní prostor" : "Ukázkový prostor");
+  async function switchWorkspace(id: string) {
+    try {
+      const result = await authApi("/organization/set-active", { organizationId: id });
+      // Discard all client and router state when changing tenants.
+      if (result.ok) return window.location.assign(new URL("/dashboard", window.location.origin));
+    } catch { /* Show the same recovery message on network failure. */ }
+    toast.error("Prostor se nepodařilo přepnout. Zkuste to znovu.");
+  }
   return <DropdownMenu>
     <DropdownMenuTrigger asChild>
-      <button type="button" aria-label="Supplier Intelligence — Ukázkový prostor" className={cn("workspace-trigger flex min-h-14 w-full items-center gap-2.5 rounded-lg px-2 text-start hover:bg-accent", collapsed && "justify-center px-0")}>
+      <button type="button" aria-label={`Supplier Intelligence — ${label}`} className={cn("workspace-trigger flex min-h-14 w-full items-center gap-2.5 rounded-lg px-2 text-start hover:bg-accent", collapsed && "justify-center px-0")}>
         <LogoMark className="size-8 shrink-0" />
-        {!collapsed && <><span className="min-w-0 flex-1"><span className="block whitespace-nowrap text-[13px] font-semibold tracking-[-0.025em]">Supplier Intelligence</span><span className="block text-xs text-muted-foreground">Ukázkový prostor</span></span><ChevronsUpDown className="size-3.5 text-muted-foreground" aria-hidden="true" /></>}
+        {!collapsed && <><span className="min-w-0 flex-1"><span className="block whitespace-nowrap text-[13px] font-semibold tracking-[-0.025em]">Supplier Intelligence</span><span className="block truncate text-xs text-muted-foreground">{label}</span></span><ChevronsUpDown className="size-3.5 text-muted-foreground" aria-hidden="true" /></>}
       </button>
     </DropdownMenuTrigger>
     <DropdownMenuContent className="w-64" sideOffset={6}>
       <DropdownMenuLabel>Pracovní prostor</DropdownMenuLabel>
-      <DropdownMenuItem asChild><Link href="/dashboard"><LogoMark className="size-5" />Ukázkový prostor<span className="ml-auto text-xs text-muted-foreground">Demo</span></Link></DropdownMenuItem>
+      <DropdownMenuItem asChild><Link href="/dashboard"><LogoMark className="size-5" />{label}</Link></DropdownMenuItem>
+      {account?.spaces.filter(space => space.id !== account.workspace?.id).map(space => (
+        <DropdownMenuItem key={space.id} onSelect={() => void switchWorkspace(space.id)}>{space.name}</DropdownMenuItem>
+      ))}
       <DropdownMenuSeparator />
       <DropdownMenuItem asChild><Link href="/settings"><Settings aria-hidden="true" />Nastavení prostoru</Link></DropdownMenuItem>
     </DropdownMenuContent>
@@ -115,7 +133,7 @@ function SidebarNavigation({ projectNames, collapsed = false, onNavigate }: { pr
   const current = pathname.match(/^\/projects\/([^/]+)/)?.[1];
   const visibleProjects = [...projects.filter(([id]) => id === current), ...projects.filter(([id]) => id !== current)].slice(0, 3);
   return <nav aria-label="Hlavní navigace" className="sidebar-navigation min-h-0 flex-1 overflow-y-auto overscroll-contain">
-    <div className="sidebar-group-label">Pracovní prostor</div>
+
     <NavLink item={NAVIGATION[0]} active={isActive(pathname, "/dashboard")} collapsed={collapsed} onNavigate={onNavigate} />
     <div className="project-nav-row relative mt-1">
       <NavLink item={NAVIGATION[1]} active={isActive(pathname, "/projects")} collapsed={collapsed} onNavigate={onNavigate} />
@@ -132,8 +150,9 @@ function SidebarNavigation({ projectNames, collapsed = false, onNavigate }: { pr
         </div>
       </div>
     </div>
+    <div className="mt-1"><NavLink item={NAVIGATION[6]} active={isActive(pathname, "/procurement")} collapsed={collapsed} onNavigate={onNavigate} /></div>
     <div className="mt-1"><NavLink item={NAVIGATION[5]} active={isActive(pathname, "/copilot")} collapsed={collapsed} onNavigate={onNavigate} /></div>
-    <div className="sidebar-group-label mt-6">Správa</div>
+    <div className="sidebar-group-label mt-6">Podklady</div>
     <div className="space-y-1">{NAVIGATION.slice(2, 4).map(item => <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} collapsed={collapsed} onNavigate={onNavigate} />)}</div>
     <CreateProjectDialog open={creating} onOpenChange={setCreating} />
   </nav>;
@@ -145,7 +164,7 @@ function Sidebar({ collapsed, onToggle, projectNames }: { collapsed: boolean; on
     <div className="mb-4">
       <WorkspaceHeader collapsed={collapsed} />
       <div className="mt-2 flex h-7 items-center justify-between px-2">
-        <span className="sidebar-label whitespace-nowrap text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">Nákup pod kontrolou</span>
+        <span className="sidebar-label whitespace-nowrap text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">Navigace</span>
         <Tooltip><TooltipTrigger asChild><button type="button" onClick={onToggle} aria-expanded={!collapsed} aria-controls="desktop-sidebar" aria-label={collapsed ? "Rozbalit postranní panel" : "Sbalit postranní panel"} className="sidebar-action shrink-0">{collapsed ? <PanelLeftOpen className="size-4" aria-hidden="true" /> : <PanelLeftClose className="size-4" aria-hidden="true" />}</button></TooltipTrigger><TooltipContent side="right">{collapsed ? "Rozbalit panel" : "Sbalit panel"}</TooltipContent></Tooltip>
       </div>
     </div>
@@ -186,7 +205,9 @@ function useBreadcrumbs(pathname: string, projectNames: Record<string, string>) 
     const name = projectNames[projectId] ?? drafts.find((draft) => draft.id === projectId)?.name ?? "Projekt";
     return [projectsCrumb, { label: name }];
   }
-  if (pathname.startsWith("/procurement/")) return [projectsCrumb, { label: "Nákupní požadavek" }];
+  if (pathname.startsWith("/procurement/")) return [{ label: "Nákup", href: "/procurement" }, { label: "Nákupní požadavek" }];
+  if (pathname.startsWith("/documents/")) return [{ href: "/documents", label: "Dokumenty" }, { label: "Detail dokumentu" }];
+  if (pathname.startsWith("/suppliers/")) return [{ href: "/suppliers", label: "Dodavatelé" }, { label: "Detail dodavatele" }];
   const current = NAVIGATION.find((item) => isActive(pathname, item.href));
   return [{ label: current?.label ?? "Stránka" }];
 }
@@ -225,23 +246,27 @@ const SCENARIOS: { value: DemoScenario; label: string }[] = [
 
 function ProfileMenu({ panel = false, collapsed = false }: { panel?: boolean; collapsed?: boolean }) {
   const { scenario } = useDemoState();
+  const account = useContext(Account);
+  const name = account?.name || "Ukázkový účet";
+  const subtitle = account?.workspace?.name ?? "Supplier Intelligence";
+  const initials = name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label="Uživatelská nabídka: Jana Nováková"
-          title={collapsed ? "Jana Nováková · Ukázkový účet" : undefined}
+          aria-label={`Uživatelská nabídka: ${name}`}
+          title={collapsed ? name : undefined}
           className={panel ? "sidebar-account flex min-h-14 w-full items-center gap-2.5 rounded-xl border border-border bg-control p-2 text-start shadow-control" : "relative grid size-8 shrink-0 place-items-center rounded-full bg-ink text-[0.6875rem] font-medium text-ink-foreground"}
         >
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-ink text-[11px] font-medium text-ink-foreground">JN</span>
-          {panel && !collapsed && <><span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium">Jana Nováková</span><span className="block truncate text-[11px] text-muted-foreground">Ukázkový účet</span></span><ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /></>}
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-ink text-[11px] font-medium text-ink-foreground">{initials}</span>
+          {panel && !collapsed && <><span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium">{name}</span><span className="block truncate text-[11px] text-muted-foreground">{subtitle}</span></span><ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /></>}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" side={panel ? "top" : "bottom"} sideOffset={8} className="w-60 overscroll-contain">
         <DropdownMenuLabel className="font-normal">
-          <span className="block text-sm font-medium text-foreground">Jana Nováková</span>
-          <span className="block text-xs text-muted-foreground">Ukázkový účet, přihlášení zatím není zapojeno</span>
+          <span className="block text-sm font-medium text-foreground">{name}</span>
+          <span className="block text-xs text-muted-foreground">{subtitle}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
@@ -250,7 +275,10 @@ function ProfileMenu({ panel = false, collapsed = false }: { panel?: boolean; co
             Nastavení
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => document.documentElement.classList.toggle("dark")}>
+        <DropdownMenuItem onSelect={() => {
+          const dark = document.documentElement.classList.toggle("dark");
+          try { localStorage.setItem("si.theme", dark ? "dark" : "light"); } catch { /* Session only. */ }
+        }}>
           <Sun className="hidden dark:block" aria-hidden="true" /><Moon className="dark:hidden" aria-hidden="true" />Přepnout světlý / tmavý vzhled
         </DropdownMenuItem>
         <DropdownMenuSub>
@@ -282,9 +310,9 @@ function ProfileMenu({ panel = false, collapsed = false }: { panel?: boolean; co
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/">
+          <Link href={account ? "/settings#account-heading" : "/"}>
             <LogOut aria-hidden="true" />
-            Ukončit demo
+            {account ? "Správa účtu" : "Ukončit demo"}
           </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -293,6 +321,8 @@ function ProfileMenu({ panel = false, collapsed = false }: { panel?: boolean; co
 }
 
 function DemoIndicator() {
+  const account = useContext(Account);
+  if (account) return null;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -306,7 +336,7 @@ function DemoIndicator() {
         </span>
       </TooltipTrigger>
       <TooltipContent className="max-w-64 text-balance">
-        Dodavatelé, ceny i dokumenty jsou smyšlené. Změny se ukládají jen v tomto prohlížeči.
+        Ukázková data se ukládají v tomto prohlížeči. Vlastní nahrané soubory se ukládají na serveru.
       </TooltipContent>
     </Tooltip>
   );
@@ -326,12 +356,17 @@ function getSidebarSnapshot() {
 }
 
 export function AppShell({
+  account,
   projectNames,
   children,
 }: {
   projectNames: Record<string, string>;
   children: React.ReactNode;
+  account: AccountInfo | null;
 }) {
+  useEffect(() => {
+    try { document.documentElement.classList.toggle("dark", localStorage.getItem("si.theme") === "dark"); } catch { /* Storage is optional. */ }
+  }, []);
   const collapsed = useSyncExternalStore(subscribeSidebar, getSidebarSnapshot, () => false);
   function toggleSidebar() {
     sidebarCollapsed = !collapsed;
@@ -339,6 +374,7 @@ export function AppShell({
     window.dispatchEvent(new Event("sidebar-preference"));
   }
   return (
+    <Account.Provider value={account}>
     <div id="app-shell" className="flex h-dvh bg-background">
       <a
         href="#main"
@@ -347,7 +383,7 @@ export function AppShell({
         Přejít na obsah
       </a>
       <Suspense><Sidebar collapsed={collapsed} onToggle={toggleSidebar} projectNames={projectNames} /></Suspense>
-      <div id="shell-content" className="shell-content flex min-w-0 flex-1 flex-col md:my-2 md:me-2 md:overflow-hidden md:rounded-xl md:border md:bg-background">
+      <div id="shell-content" className="shell-content flex min-w-0 flex-1 flex-col md:overflow-hidden md:border-s md:bg-background">
         <header className="shell-topbar flex min-h-13 shrink-0 items-center gap-2 border-b bg-card px-3 sm:gap-3 md:px-6">
           {/* Each pathname reader gets its own boundary so the shell itself stays static (Next 16). */}
           <Suspense>
@@ -367,5 +403,6 @@ export function AppShell({
         </main>
       </div>
     </div>
+    </Account.Provider>
   );
 }

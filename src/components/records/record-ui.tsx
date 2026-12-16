@@ -62,7 +62,7 @@ export function SearchField({
   label: string;
 }) {
   return (
-    <div className="relative min-w-0 flex-1 sm:max-w-80">
+    <div className="relative min-w-0 basis-full sm:flex-1 sm:max-w-80">
       <Search
         aria-hidden
         className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground"

@@ -29,14 +29,6 @@ export function OverviewTab({
   onOpenTab: (tab: string) => void;
 }) {
   const { rows, suppliers, counts } = comparison;
-  const bestTotal = rows.reduce((sum, row) => sum + (row.best?.lineTotal ?? 0), 0);
-  const withBest = rows.filter((row) => row.best).length;
-  const missingBest = rows.length - withBest;
-  const shippingUnknown = suppliers.filter(
-    (summary) => summary.bestCount > 0 && summary.shipping?.status === "unknown",
-  ).length;
-  const isExact = missingBest === 0 && shippingUnknown === 0;
-
   const todo = [
     counts.pendingMatches > 0 && {
       label: `${counts.pendingMatches} ${plural(counts.pendingMatches, { one: "shoda čeká", few: "shody čekají", other: "shod čeká" })} na ověření`,
@@ -107,15 +99,7 @@ export function OverviewTab({
       <div className="space-y-6">
         <section aria-labelledby="best-mix" className="rounded-xl border bg-card p-4">
           <h2 id="best-mix" className="text-sm font-medium">Nejnižší ceny po položkách</h2>
-          <p className="tabular mt-2 text-2xl leading-tight font-medium tracking-[-0.01em]">
-            {!isExact && <span className="text-base font-normal text-muted-foreground">alespoň </span>}
-            {formatWholeCzk(bestTotal)}
-          </p>
-          <p className="mt-1.5 text-table leading-normal text-muted-foreground">
-            Bez DPH a bez dopravy, pro {withBest} z {rows.length} položek s ověřenou cenou.
-            {shippingUnknown > 0 && ` U ${shippingUnknown} z vybraných dodavatelů není známa doprava.`}
-            {missingBest > 0 && ` ${countOf(missingBest, ITEMS)} zatím nejde vyčíslit.`}
-          </p>
+          <BestMix comparison={comparison} />
         </section>
         <section aria-labelledby="todo" className="overflow-hidden rounded-xl border bg-card">
           <h2 id="todo" className="border-b px-4 py-3 text-sm font-medium">K vyřešení</h2>
@@ -143,5 +127,32 @@ export function OverviewTab({
         </section>
       </div>
     </div>
+  );
+}
+
+/** Shared with the demo review queue so coverage and shipping caveats stay together. */
+export function BestMix({ comparison }: { comparison: Comparison }) {
+  const { rows, suppliers } = comparison;
+  const bestTotal = rows.reduce((sum, row) => sum + (row.best?.lineTotal ?? 0), 0);
+  const withBest = rows.filter((row) => row.best).length;
+  const missingBest = rows.length - withBest;
+  const shippingUnknown = suppliers.filter(
+    (summary) => summary.bestCount > 0 && summary.shipping?.status === "unknown",
+  ).length;
+  const isExact = missingBest === 0 && shippingUnknown === 0;
+
+  if (!withBest) return <p className="mt-2 text-sm text-muted-foreground">Zatím bez ověřených cen.</p>;
+  return (
+    <>
+          <p className="tabular mt-2 text-2xl leading-tight font-medium tracking-[-0.01em]">
+            {!isExact && <span className="text-base font-normal text-muted-foreground">alespoň </span>}
+            {formatWholeCzk(bestTotal)}
+          </p>
+          <p className="mt-1.5 text-table leading-normal text-muted-foreground">
+            Bez DPH a bez dopravy, pro {withBest} z {rows.length} položek s ověřenou cenou.
+            {shippingUnknown > 0 && ` U ${shippingUnknown} z vybraných dodavatelů není známa doprava.`}
+            {missingBest > 0 && ` ${countOf(missingBest, ITEMS)} zatím nejde vyčíslit.`}
+          </p>
+    </>
   );
 }

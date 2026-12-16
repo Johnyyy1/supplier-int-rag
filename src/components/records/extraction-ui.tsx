@@ -60,7 +60,7 @@ export function ReviewLabel({ status }: { status: "ok" | "needs_review" }) {
 export function ReviewStateLabel({ record }: { record: ReviewedRecord | undefined }) {
   if (!record) return null;
   if (record.approved) return <Status icon={CircleCheck} tone="success">Schváleno</Status>;
-  if (record.blockers.length) return <Status icon={CircleAlert} tone="danger">Nutná oprava</Status>;
+  if (record.blockers.length) return <Status icon={CircleAlert} tone="danger">Ke kontrole · Nutná oprava</Status>;
   return <Status icon={CircleDashed} tone="warning">Čeká na kontrolu</Status>;
 }
 

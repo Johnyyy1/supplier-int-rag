@@ -88,7 +88,7 @@ export function AnswerView({ answer, conversationId, onChoose, disabled }: { ans
   return (
     <div lang={answer.language} className="space-y-4">
       {status && <Status icon={status.icon} tone={status.tone as Tone}>{status.label}</Status>}
-      <p className="text-sm leading-relaxed text-pretty"><Segments segments={answer.summary} answer={answer} /></p>
+      <p className="text-[15px] leading-relaxed text-pretty"><Segments segments={answer.summary} answer={answer} /></p>
 
       {answer.clarification && (
         <div className="space-y-2">
@@ -196,7 +196,7 @@ function Citation({ n, citation, language, conversationId }: { n: number; citati
         <span className={cn("shrink-0 text-xs", citation.status === "proposed" ? "text-warning" : "text-muted-foreground")}>{t.citationStatus[citation.status] ?? citation.status}</span>
       </summary>
       <div className="space-y-1.5 border-t px-2.5 py-2">
-        {citation.quote && <blockquote className="border-s-2 ps-2 italic">„{citation.quote}“</blockquote>}
+        {citation.quote && <blockquote className="border-s-2 border-primary bg-primary-subtle p-3">„{citation.quote}“</blockquote>}
         {state.loading && <p role="status" className="text-muted-foreground">{t.loading}</p>}
         {state.error && <p role="alert" className="text-destructive">{t.unavailable}</p>}
         {state.preview && (
@@ -227,7 +227,7 @@ function ResultTable({ table, language }: { table: AnswerTable; language: Langua
           <thead className="bg-muted/50 text-muted-foreground"><tr>{table.columns.map((c, i) => <th key={i} scope="col" className={cn(th, i > 0 && numeric(table.rows[0]?.cells[i]) && "text-right")}>{c}</th>)}</tr></thead>
           <tbody className="divide-y">
             {table.rows.map((row, r) => (
-              <tr key={r} className={cn(row.tone === "muted" && "text-muted-foreground", row.tone === "total" && "bg-muted/30 font-medium", row.tone === "warning" && "text-warning")}>
+              <tr key={r} className={cn(row.tone === "muted" && "text-muted-foreground", row.tone === "total" && "bg-primary-subtle font-semibold", row.tone === "warning" && "text-warning")}>
                 {row.cells.map((cell, c) => c === 0
                   ? <th key={c} scope="row" className="px-3 py-2 text-left font-normal">{cell}</th>
                   : <td key={c} className={cn("px-3 py-2", numeric(cell) && "tabular text-right whitespace-nowrap")}>{cell}</td>)}

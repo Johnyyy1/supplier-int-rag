@@ -72,7 +72,7 @@ export function WorkspaceMembers() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="account-sections">
       <section aria-labelledby="members-heading">
         <h2 id="members-heading" className="text-base font-medium">Členové prostoru {org.name}</h2>
         <ul className="mt-3 divide-y rounded-lg border">

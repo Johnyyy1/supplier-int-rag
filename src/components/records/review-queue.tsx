@@ -107,6 +107,14 @@ export function ReviewQueue({ id, data, reload }: { id: string; data: DocumentDe
   const machineFor = (r: ReviewedRecord) => (r.target === "offer" ? offer : items.find((i) => i.sourceRowId === r.target));
   const title = (r: ReviewedRecord) => (r.target === "offer" ? "Údaje nabídky" : r.fields.description?.value ?? `Řádek ${r.target}`);
 
+  const position = shown.findIndex(r => r.target === target);
+  function move(offset: number) {
+    const next = shown[position + offset];
+    if (!next || busy || edit) return;
+    setTarget(next.target);
+    setError("");
+  }
+
   async function submit(action: "correct" | "approve" | "approve_record" | "bulk" | "confirm_assumption", r?: ReviewedRecord, field?: string, value?: string | null) {
     setBusy(true);
     setError("");
@@ -133,6 +141,7 @@ export function ReviewQueue({ id, data, reload }: { id: string; data: DocumentDe
           <h2 id="review-heading" className="text-base font-medium">Kontrola extrakce</h2>
           <p className="tabular text-table text-muted-foreground" aria-live="polite">
             {approvedCount} z {reviewed.length} záznamů schváleno
+            <progress aria-label="Průběh kontroly" max={reviewed.length} value={approvedCount} className="mt-2 block h-1.5 w-full" />
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -194,7 +203,7 @@ export function ReviewQueue({ id, data, reload }: { id: string; data: DocumentDe
           <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-medium">
             <History className="size-4" aria-hidden="true" /> Historie kontroly ({reviewHistory.length})
           </summary>
-          <ol className="mt-2 max-h-72 space-y-1 overflow-y-auto text-table">
+          <ol className="mt-2 max-h-72 divide-y [&>li]:py-2 overflow-y-auto text-table">
             {[...reviewHistory].reverse().slice(0, 100).map((e) => (
               <li key={e.id} className="wrap-anywhere">
                 <span className="tabular text-muted-foreground">{dateTime.format(new Date(e.createdAt))}</span> · {e.actor} {ACTION[e.action] ?? e.action}{" "}
@@ -220,6 +229,11 @@ export function ReviewQueue({ id, data, reload }: { id: string; data: DocumentDe
           <>
             <AppDialogBody>
               {error && <p role="alert" className="mb-2 text-sm text-destructive">{error}</p>}
+              {position >= 0 && <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b bg-popover py-2">
+                <Button size="sm" variant="outline" disabled={busy || !!edit || position === 0} onClick={() => move(-1)}>Předchozí</Button>
+                <span role="status" className="tabular text-table">{position + 1} z {shown.length}</span>
+                <Button size="sm" variant="outline" disabled={busy || !!edit || position === shown.length - 1} onClick={() => move(1)}>Další</Button>
+              </div>}
               <dl className="divide-y">
                 {Object.entries(record.fields).map(([field, f]) => {
                   const evidence = (machineFor(record)?.evidence as Record<string, FieldEvidence> | undefined)?.[EVIDENCE[field] ?? field];
@@ -232,7 +246,7 @@ export function ReviewQueue({ id, data, reload }: { id: string; data: DocumentDe
                           {blocking && <span className="ml-1.5 text-destructive">· nutné opravit</span>}
                         </dt>
                         <dd className="mt-0.5 space-y-1">
-                          <p className="tabular text-sm wrap-anywhere">{f.value ?? <span className="text-muted-foreground">Neuvedeno</span>}</p>
+                          <p className="tabular text-sm font-medium wrap-anywhere">{f.value ?? <span className="text-muted-foreground">Neuvedeno</span>}</p>
                           <FieldState field={f} />
                           <p className="text-xs text-muted-foreground wrap-anywhere">
                             {KIND[f.kind] ?? f.kind}
@@ -240,7 +254,7 @@ export function ReviewQueue({ id, data, reload }: { id: string; data: DocumentDe
                             {f.actor && f.reviewedAt && ` · ${f.actor}, ${dateTime.format(new Date(f.reviewedAt))}`}
                           </p>
                           {evidence && (evidence.original || evidence.locator || evidence.note) && (
-                            <p className="rounded-md bg-muted px-2 py-1 text-xs wrap-anywhere">
+                            <p className="border-s-2 border-primary/50 bg-muted px-3 py-2 text-table wrap-anywhere">
                               {evidence.original ? <q>{evidence.original}</q> : "Bez původního textu"}
                               <span className="text-muted-foreground"> · {evidence.locator ? formatLocator(evidence.locator) : evidence.note}</span>
                             </p>

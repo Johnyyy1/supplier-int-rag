@@ -3,6 +3,7 @@
 import { AlertTriangle, Archive, MessagesSquare, ArchiveRestore, ArrowLeft, Calculator, CircleAlert, CircleCheck, CircleDashed, CircleHelp, CircleSlash, Copy, Download, FolderSearch, Plus, Save, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { SectionNav } from "@/components/section-nav";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { formatDecimal } from "@/components/records/extraction-ui";
@@ -60,6 +61,7 @@ export function RequestWorkspace({ id }: { id: string }) {
   const [draft, setDraft] = useState<{ name: string; description: string; payload: RequestPayload } | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
 
   // Reset the form whenever a new version is loaded (state adjusted during render, not in an effect).
@@ -80,6 +82,8 @@ export function RequestWorkspace({ id }: { id: string }) {
       </StateMessage>
     );
 
+  const showBuilder = editing || !data.comparisons.length;
+  const displayed = comparison.data?.comparison.id === comparisonId ? comparison.data : null;
   const archived = data.request.status === "archived";
   const dirty = JSON.stringify(draft) !== JSON.stringify({ name: data.current.name, description: data.current.description, payload: data.current.payload });
 
@@ -109,6 +113,7 @@ export function RequestWorkspace({ id }: { id: string }) {
     }
     const r = await api.send<{ id: string; reused: boolean }>(`/api/procurement/requests/${id}`, "POST", { action: "compare", expectedVersion });
     toast(r.reused ? "Vstupy se nezměnily, zobrazuji uložené porovnání" : "Porovnání spočítáno");
+    setEditing(false);
     setSelected(r.id);
     reload();
   });
@@ -119,7 +124,7 @@ export function RequestWorkspace({ id }: { id: string }) {
   });
 
   return (
-    <div className="max-w-6xl space-y-6 p-4 md:p-6">
+    <div className="purchase max-w-6xl space-y-6 p-4 md:p-6">
       <header className="space-y-3">
         <Link href={`/projects/${data.request.projectId}`} className="inline-flex items-center gap-1 text-table text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-3.5" aria-hidden="true" />{catalog?.project.name ?? "Projekt"}
@@ -141,14 +146,33 @@ export function RequestWorkspace({ id }: { id: string }) {
         </div>
       </header>
 
-      <RequestBuilder draft={draft} setDraft={setDraft} catalog={catalog} disabled={archived} />
+      {displayed && (
+        <SectionNav label="Nákupní požadavek" links={[
+          ["comparison-heading", "Výsledky a historie"], ["scenarios-heading", "Scénáře"],
+          ["matrix-heading", "Ceny produktů"], ["suppliers-heading", "Dodavatelé"],
+          ...(displayed.comparison.result.scenarios.length ? [["allocation-heading", "Rozpis nákupu"] as [string, string]] : []),
+        ]} />
+      )}
+      {data.comparisons.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="tabular text-sm text-muted-foreground">
+            Zadání · počet položek: {draft.payload.lines.length} · {draft.payload.currency} · {draft.payload.priceBasis === "net" ? "bez DPH" : "s DPH"}
+          </span>
+          <Button variant="outline" aria-expanded={showBuilder} aria-controls="request-editor" onClick={() => setEditing(!editing)}>
+            {showBuilder ? "Skrýt zadání" : archived ? "Zobrazit zadání" : "Upravit zadání"}
+          </Button>
+        </div>
+      )}
+      <div id="request-editor" hidden={!showBuilder}>
+        <RequestBuilder draft={draft} setDraft={setDraft} catalog={catalog} disabled={archived} />
+      </div>
 
       {errorText && <p role="alert" className="flex gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{errorText}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" onClick={() => save()} disabled={archived || !dirty || !!busy}><Save aria-hidden="true" />{busy === "save" ? "Ukládám…" : "Uložit verzi"}</Button>
-        {data.request.status === "draft" && <Button variant="outline" onClick={() => save("ready")} disabled={archived || !!busy}>Označit jako připravený</Button>}
+        {showBuilder && <Button variant="outline" onClick={() => save()} disabled={archived || !dirty || !!busy}><Save aria-hidden="true" />{busy === "save" ? "Ukládám…" : "Uložit verzi"}</Button>}
+        {showBuilder && data.request.status === "draft" && <Button variant="outline" onClick={() => save("ready")} disabled={archived || !!busy}>Označit jako připravený</Button>}
         <Button onClick={compare} disabled={archived || !draft.payload.lines.length || !!busy}><Calculator aria-hidden="true" />{busy === "compare" ? "Počítám…" : dirty ? "Uložit a porovnat" : "Porovnat nabídky"}</Button>
-        {dirty && <span className="text-table text-muted-foreground">Neuložené změny</span>}
+        {dirty && <span className="text-table text-muted-foreground">Neuložené změny{comparisonId && " · výsledky a export vycházejí z uložené verze"}</span>}
       </div>
 
       {data.comparisons.length > 0 && (
@@ -159,7 +183,7 @@ export function RequestWorkspace({ id }: { id: string }) {
               <div className="space-y-1">
                 <Label htmlFor="comparison-pick">Uložená porovnání</Label>
                 <Select value={comparisonId ?? undefined} onValueChange={setSelected}>
-                  <SelectTrigger id="comparison-pick" className="h-9 w-72"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="comparison-pick" className="h-9 w-full sm:w-72"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {data.comparisons.map((c) => {
                       const v = data.history.find((h) => h.id === c.requestVersionId)?.version;
@@ -171,7 +195,7 @@ export function RequestWorkspace({ id }: { id: string }) {
               {comparisonId && <Button variant="outline" asChild><a href={`/api/procurement/comparisons/${comparisonId}/export`} download><Download aria-hidden="true" />Export XLSX</a></Button>}
             </div>
           </div>
-          {comparison.data ? <ComparisonView detail={comparison.data} /> : <p role="status" className="text-sm text-muted-foreground">{comparison.error?.message ?? "Načítám porovnání…"}</p>}
+          {displayed ? <ComparisonView key={comparisonId} detail={displayed} /> : <p role="status" className="text-sm text-muted-foreground">{comparison.error?.message ?? "Načítám porovnání…"}</p>}
         </section>
       )}
     </div>
@@ -212,13 +236,13 @@ function RequestBuilder({ draft, setDraft, catalog, disabled }: { draft: Draft; 
         </div>
       </div>
 
-      <section aria-labelledby="lines-heading" className="overflow-hidden rounded-xl border bg-card">
+      <section aria-labelledby="lines-heading" className="relative rounded-xl border bg-card">
         <div className="flex flex-wrap items-end justify-between gap-3 border-b px-4 py-3">
           <h2 id="lines-heading" className="text-sm font-medium">Požadované produkty <span className="tabular font-normal text-muted-foreground">({p.lines.length})</span></h2>
           <div className="relative w-full max-w-sm">
             <Label htmlFor="product-search" className="sr-only">Přidat produkt z katalogu</Label>
-            <Input id="product-search" type="search" className="h-9" placeholder="Přidat produkt: název, výrobce, kód…" value={query} onChange={(e) => setQuery(e.target.value)}
-              aria-controls="product-results" aria-describedby="product-search-help" autoComplete="off" />
+            <Input id="product-search" type="search" onKeyDown={(event) => { if (event.key === "Escape") setQuery(""); }} className="h-10" placeholder="Přidat produkt: název, výrobce, kód…" value={query} onChange={(e) => setQuery(e.target.value)}
+              aria-controls={query.trim() ? "product-results" : undefined} aria-describedby="product-search-help" autoComplete="off" />
             <p id="product-search-help" className="sr-only">Výsledky se zobrazí pod polem; tabulátorem přejděte na produkt a stiskněte Enter.</p>
             {query.trim() && (
               <ul id="product-results" aria-label="Nalezené produkty" className="absolute z-10 mt-1 max-h-80 w-full overflow-y-auto rounded-lg border bg-popover shadow-lg">
@@ -226,7 +250,7 @@ function RequestBuilder({ draft, setDraft, catalog, disabled }: { draft: Draft; 
                 {results.map((x) => (
                   <li key={x.id}>
                     <button type="button" className="w-full px-3 py-2 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
-                      onClick={() => { set({ lines: [...p.lines, { id: `l${Date.now().toString(36)}`, productId: x.id, description: x.name, quantity: "1", unit: "ks", requiredBy: null, specifications: [], currentSupplierId: null }] }); setQuery(""); }}>
+                      onClick={() => { set({ lines: [...p.lines, { id: `l${Date.now().toString(36)}`, productId: x.id, description: x.name, quantity: "1", unit: "ks", requiredBy: null, specifications: [], currentSupplierId: null }] }); setQuery(""); document.getElementById("product-search")?.focus(); }}>
                       <span className="block wrap-anywhere">{x.name}</span>
                       <span className="tabular text-xs text-muted-foreground">{[x.manufacturer, x.mpn].filter(Boolean).join(" · ")} · {x.suppliers} ověřeně{x.unconfirmedSuppliers ? `, ${x.unconfirmedSuppliers} nepotvrzeně` : ""}</span>
                     </button>
@@ -261,19 +285,19 @@ function RequestBuilder({ draft, setDraft, catalog, disabled }: { draft: Draft; 
                           </span>
                         ) : catalog && <span className="text-xs text-warning">V nabídkách projektu se nevyskytuje</span>}
                       </td>
-                      <td className={td}><Input aria-label={`Množství – ${label}`} inputMode="decimal" className="h-8 w-24" value={line.quantity} onChange={(e) => setLine(i, { quantity: e.target.value.replace(",", ".").trim() })} /></td>
-                      <td className={td}>
+                      <td data-label="Množství" className={td}><Input aria-label={`Množství – ${label}`} inputMode="decimal" className="h-8 w-24" value={line.quantity} onChange={(e) => setLine(i, { quantity: e.target.value.replace(",", ".").trim() })} /></td>
+                      <td data-label="Jednotka" className={td}>
                         <Select value={line.unit} onValueChange={(unit) => setLine(i, { unit: unit as typeof line.unit })}>
                           <SelectTrigger aria-label={`Jednotka – ${label}`} className="h-8 w-20"><SelectValue /></SelectTrigger>
                           <SelectContent>{BASE_UNITS.map((u) => <SelectItem key={u} value={u}>{u}</SelectItem>)}</SelectContent>
                         </Select>
                       </td>
-                      <td className={td}><Input aria-label={`Termín dodání – ${label}`} type="date" className="h-8 w-36" value={line.requiredBy ?? ""} onChange={(e) => setLine(i, { requiredBy: e.target.value || null })} /></td>
-                      <td className={td}>
+                      <td data-label="Termín dodání" className={td}><Input aria-label={`Termín dodání – ${label}`} type="date" className="h-8 w-36" value={line.requiredBy ?? ""} onChange={(e) => setLine(i, { requiredBy: e.target.value || null })} /></td>
+                      <td data-label="Specifikace" className={td}>
                         <Input aria-label={`Specifikace – ${label}`} className="h-8 w-44" placeholder="např. color=white" defaultValue={line.specifications.map((s) => `${s.attribute}=${s.value}`).join("; ")}
                           onBlur={(e) => setLine(i, { specifications: e.target.value.split(";").map((x) => x.split("=").map((y) => y.trim())).filter((x) => x.length === 2 && x[0] && x[1]).map(([attribute, value]) => ({ attribute, value })) })} />
                       </td>
-                      <td className={td}>
+                      <td data-label="Současný dodavatel" className={td}>
                         <Select value={line.currentSupplierId ?? NONE} onValueChange={(v) => setLine(i, { currentSupplierId: v === NONE ? null : v })}>
                           <SelectTrigger aria-label={`Současný dodavatel – ${label}`} className="h-8 w-40"><SelectValue /></SelectTrigger>
                           <SelectContent><SelectItem value={NONE}>Neuveden</SelectItem>{suppliers.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
@@ -290,7 +314,9 @@ function RequestBuilder({ draft, setDraft, catalog, disabled }: { draft: Draft; 
       </section>
 
       <details className="rounded-xl border bg-card" open={p.preferredSupplierIds.length + p.excludedSupplierIds.length > 0 || p.maxSuppliers !== null || undefined}>
-        <summary className="cursor-pointer px-4 py-3 text-sm font-medium">Omezení a srovnávací základ</summary>
+        <summary className="cursor-pointer px-4 py-3 text-sm font-medium">Omezení a srovnávací základ
+          <span className="ms-2 text-table font-normal text-muted-foreground">{p.currency} · {p.priceBasis === "net" ? "bez DPH" : "s DPH"}{p.maxSuppliers !== null && ` · limit dodavatelů: ${p.maxSuppliers}`}</span>
+        </summary>
         <div className="grid gap-5 border-t p-4 lg:grid-cols-2">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div className="space-y-1">
@@ -396,6 +422,8 @@ function ComparisonView({ detail }: { detail: ComparisonDetail }) {
   const cur = result.currency;
   const basis = result.priceBasis === "net" ? "bez DPH" : "s DPH";
   const [scenarioId, setScenarioId] = useState(result.summary.recommendedScenarioId ?? result.scenarios[0]?.id);
+  const [productFilter, setProductFilter] = useState("");
+  const visibleLines = result.lines.filter(line => line.description.toLocaleLowerCase("cs").includes(productFilter.trim().toLocaleLowerCase("cs")));
   const scenario = result.scenarios.find((s) => s.id === scenarioId) ?? result.scenarios[0];
   const supplierName = new Map(input.offers.map((o) => [o.supplierId, o.supplierName]));
   const columns = result.suppliers.map((s) => ({ offerId: s.offerId, name: s.supplierName, filename: s.filename }));
@@ -420,7 +448,7 @@ function ComparisonView({ detail }: { detail: ComparisonDetail }) {
           {result.summary.verification === "conditional" && <Status icon={CircleHelp} tone="warning">Podmíněné</Status>}
           <span className="tabular text-table text-muted-foreground">{cur}, {basis} · k {formatDate(result.asOf)} · {input.policy} · {input.solver.version}</span>
         </div>
-        <p className="mt-2 text-sm">{result.summary.headline}</p>
+        <p className="mt-3 text-lg leading-snug font-semibold tracking-tight">{result.summary.headline}</p>
         {result.summary.warnings.length > 0 && (
           <ul className="mt-2 space-y-1">
             {result.summary.warnings.map((w) => <li key={w} className="flex gap-2 text-sm text-warning"><AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span className="text-foreground">{w}</span></li>)}
@@ -430,6 +458,7 @@ function ComparisonView({ detail }: { detail: ComparisonDetail }) {
 
       <section aria-labelledby="scenarios-heading" className="overflow-hidden rounded-xl border bg-card">
         <h3 id="scenarios-heading" className="border-b px-4 py-3 text-sm font-medium">Scénáře nákupu</h3>
+        <p className="px-4 py-2 text-table text-muted-foreground">Vyberte scénář pro rozpis nákupu. Dolní mez je odhad, nikoli nabídka.</p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-table">
             <thead className="bg-muted/50 text-muted-foreground"><tr>
@@ -469,6 +498,10 @@ function ComparisonView({ detail }: { detail: ComparisonDetail }) {
 
       <section aria-labelledby="matrix-heading" className="overflow-hidden rounded-xl border bg-card">
         <h3 id="matrix-heading" className="border-b px-4 py-3 text-sm font-medium">Produkty × dodavatelé <span className="font-normal text-muted-foreground">({cur} {basis}, za požadované množství)</span></h3>
+        <div className="flex items-center justify-between gap-3 p-3">
+          <Input type="search" aria-label="Filtrovat produkty porovnání" placeholder="Hledat produkt…" className="max-w-xs" value={productFilter} onChange={event => setProductFilter(event.target.value)} />
+          <span role="status" className="tabular shrink-0 text-table text-muted-foreground">{visibleLines.length} z {result.lines.length}</span>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-table" style={{ minWidth: 220 + columns.length * 190 }}>
             <thead className="bg-muted/50 text-muted-foreground"><tr>
@@ -476,7 +509,8 @@ function ComparisonView({ detail }: { detail: ComparisonDetail }) {
               {columns.map((c) => <th key={c.offerId} scope="col" className={th}><span className="block text-foreground">{c.name}</span><span className="block max-w-44 truncate text-xs font-normal" title={c.filename}>{c.filename}</span></th>)}
             </tr></thead>
             <tbody className="divide-y">
-              {result.lines.map((line) => {
+              {!visibleLines.length && <tr><td className="p-4" colSpan={columns.length + 1}>Hledaný produkt v porovnání není.</td></tr>}
+              {visibleLines.map((line) => {
                 const lowest = line.lowest.state === "none" ? [] : line.lowest.optionKeys;
                 return (
                   <tr key={line.requestLineId}>
@@ -496,7 +530,7 @@ function ComparisonView({ detail }: { detail: ComparisonDetail }) {
 
       <section aria-labelledby="suppliers-heading" className="overflow-hidden rounded-xl border bg-card">
         <h3 id="suppliers-heading" className="border-b px-4 py-3 text-sm font-medium">Dodavatelé jako celek</h3>
-        <div className="overflow-x-auto">
+        <div role="group" aria-labelledby="suppliers-heading" tabIndex={0} className="overflow-x-auto focus-visible:-outline-offset-2">
           <table className="w-full min-w-[820px] text-table">
             <thead className="bg-muted/50 text-muted-foreground"><tr>
               <th scope="col" className={th}>Pořadí</th><th scope="col" className={th}>Dodavatel</th><th scope="col" className={th}>Nabídka</th><th scope="col" className={th}>Pokrytí</th>
@@ -510,7 +544,8 @@ function ComparisonView({ detail }: { detail: ComparisonDetail }) {
                     <td className={`${td} tabular`}>{s.rank ?? "—"}</td>
                     <td className={td}><span className="block">{s.supplierName}</span><span className="text-xs text-muted-foreground">{s.filename}</span></td>
                     <td className={td}><Status icon={s.category === "complete" ? CircleCheck : s.category === "ineligible" ? CircleSlash : CircleHelp} tone={c.tone}>{c.label}</Status></td>
-                    <td className={`${td} tabular`}>{s.coveredLineIds.length} / {result.lines.length}{s.missingLineIds.length > 0 && <span className="block text-xs text-muted-foreground">chybí {s.missingLineIds.length}</span>}</td>
+                    <td className={`${td} tabular`}>{s.coveredLineIds.length} / {result.lines.length}
+                      <progress aria-label={`Pokrytí · ${s.supplierName}`} className="mt-1 block h-1.5 w-20" max={result.lines.length || 1} value={s.coveredLineIds.length} />{s.missingLineIds.length > 0 && <span className="block text-xs text-muted-foreground">chybí {s.missingLineIds.length}</span>}</td>
                     <td className={`${td} tabular text-right`}>{amount(s.goods, cur)}</td>
                     <td className={`${td} tabular text-right`}>{amount(s.delivery, cur)}</td>
                     <td className={`${td} tabular text-right`}>{amount(s.orderFee, cur)}</td>
@@ -579,7 +614,7 @@ function ScenarioRow({ s, cur, active, onSelect, supplierName }: { s: ScenarioRe
   return (
     <tr className={active ? "bg-primary/5" : undefined}>
       <th scope="row" className="px-3 py-2 text-left align-top font-normal">
-        <button type="button" onClick={onSelect} aria-pressed={active} className="text-left font-medium underline-offset-2 hover:underline">{s.label}</button>
+        <button type="button" onClick={onSelect} aria-pressed={active} className="text-left font-medium text-primary underline decoration-primary/35 underline-offset-4 hover:decoration-current">{s.label}</button>
         <details className="mt-0.5 max-w-80 text-xs text-muted-foreground">
           <summary className="cursor-pointer">Zdůvodnění</summary>
           <p className="mt-1">{s.explanation}</p>
@@ -601,14 +636,27 @@ function ScenarioRow({ s, cur, active, onSelect, supplierName }: { s: ScenarioRe
 
 function Allocation({ scenario, result, supplierName }: { scenario: ScenarioResult; result: ComparisonResult; supplierName: Map<string, string> }) {
   const cur = result.currency;
+  const counts = new Map<string, number>();
+  for (const row of scenario.allocation) counts.set(row.supplierId, (counts.get(row.supplierId) ?? 0) + 1);
   const lines = new Map(result.lines.map((l) => [l.requestLineId, l]));
   return (
     <section aria-labelledby="allocation-heading" className="overflow-hidden rounded-xl border bg-card">
       <h3 id="allocation-heading" className="border-b px-4 py-3 text-sm font-medium">Nákupní alokace: {scenario.label}</h3>
+      {counts.size > 0 && (
+        <div className="flex flex-wrap gap-x-8 gap-y-3 px-4 py-3">
+          {Array.from(counts, ([id, count]) => (
+            <label key={id} className="min-w-36 text-table font-medium">
+              {supplierName.get(id) ?? id}
+              <span className="tabular ms-2 text-muted-foreground">{count} z {scenario.allocation.length} řádků</span>
+              <progress className="mt-1.5 block h-1.5 w-full" value={count} max={scenario.allocation.length} />
+            </label>
+          ))}
+        </div>
+      )}
       {scenario.allocation.length === 0 ? (
         <p className="p-4 text-sm text-muted-foreground">{scenario.explanation}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div role="group" aria-labelledby="allocation-heading" tabIndex={0} className="overflow-x-auto focus-visible:-outline-offset-2">
           <table className="w-full min-w-[640px] text-table">
             <thead className="bg-muted/50 text-muted-foreground"><tr>
               <th scope="col" className={th}>Produkt</th><th scope="col" className={th}>Dodavatel</th><th scope="col" className={`${th} text-right`}>Nakoupit</th><th scope="col" className={`${th} text-right`}>Přebytek</th><th scope="col" className={`${th} text-right`}>Celkem</th>
@@ -644,7 +692,7 @@ function Allocation({ scenario, result, supplierName }: { scenario: ScenarioResu
 }
 
 function MatrixCell({ options, excluded, lowest, conditional, cur, unit }: { options: LineOption[]; excluded: ComparisonResult["lines"][number]["excluded"]; lowest: string[]; conditional: boolean; cur: string; unit: string }) {
-  if (!options.length && !excluded.length) return <td className={`${td} text-muted-foreground`}>neoferuje</td>;
+  if (!options.length && !excluded.length) return <td className={`${td} text-muted-foreground`}>bez nabídky</td>;
   return (
     <td className={`${td} max-w-56`}>
       {options.map((o) => {

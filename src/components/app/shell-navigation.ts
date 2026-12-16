@@ -1,4 +1,4 @@
-import { Building2, FileText, FolderKanban, LayoutDashboard, MessagesSquare, Settings } from "lucide-react";
+import { ShoppingBasket, Building2, FileText, FolderKanban, LayoutDashboard, MessagesSquare, Settings } from "lucide-react";
 
 export const NAVIGATION = [
   { href: "/dashboard", label: "Přehled", icon: LayoutDashboard },
@@ -7,4 +7,5 @@ export const NAVIGATION = [
   { href: "/documents", label: "Dokumenty", icon: FileText },
   { href: "/settings", label: "Nastavení", icon: Settings },
   { href: "/copilot", label: "Copilot", icon: MessagesSquare },
+  { href: "/procurement", label: "Nákup", icon: ShoppingBasket },
 ];

@@ -12,6 +12,7 @@ import { formatDate } from "@/lib/format";
 import { ACTIVE_STATUSES, useApi, type ProjectDetail } from "@/lib/uploads";
 import { FormatIcon } from "./evidence-panel";
 import { ProductMatching } from "./product-matching";
+import { SectionNav } from "@/components/section-nav";
 import { ProcurementSection } from "@/components/procurement/procurement-section";
 
 /**
@@ -63,6 +64,10 @@ export function RealProjectView({ id }: { id: string }) {
           </Button>
         </div>
       </header>
+      <SectionNav label="Části projektu" links={[
+        ["requests-heading", "Nákupní požadavky"], ["matching-heading", "Párování"],
+        ["offers-heading", "Nabídky"], ["documents-heading", "Dokumenty"],
+      ]} />
 
       <p className="flex gap-2 rounded-lg bg-muted p-3 text-sm leading-normal text-muted-foreground">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />

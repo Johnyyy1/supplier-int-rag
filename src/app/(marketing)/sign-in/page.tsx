@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Přihlášení" };
 
 export default function SignInPage() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
+    <main className="auth-surface flex min-h-dvh flex-col items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm">
         <Link href="/" aria-label="Supplier Intelligence, úvodní stránka" className="inline-block rounded-md">
           <Wordmark />
