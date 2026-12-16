@@ -16,9 +16,8 @@ try {
   const page = await ownerContext.newPage();
   watch(page);
 
-  // App routes send visitors without a session to sign-in and come back afterwards.
-  await page.goto(`${base}/dashboard`);
-  await page.waitForURL(/\/sign-in\?next=%2Fdashboard/);
+  // App pages are an open fixture demo; sign-in returns to `next` afterwards.
+  await page.goto(`${base}/sign-in?next=%2Fdashboard`);
   await page.waitForLoadState("networkidle"); // hydrated, so the form submits through fetch
   await page.getByLabel("E-mail").fill(owner.email);
   await page.getByLabel("Heslo").fill("wrong-password-123");

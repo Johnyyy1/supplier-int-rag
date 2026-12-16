@@ -479,7 +479,8 @@ export function DocumentsView({ id }: { id?: string }) {
             >
               Zobrazeno {filtered.length} z {allDocuments.length}
             </p>
-            {real.error && real.error.status !== 503 && (
+            {/* 401: public demo without an account; 503: no database */}
+            {real.error && real.error.status !== 401 && real.error.status !== 503 && (
               <p role="alert" className="text-sm text-destructive">
                 Nahrané dokumenty se nepodařilo načíst: {real.error.message}
               </p>

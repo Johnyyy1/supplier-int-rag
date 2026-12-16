@@ -8,7 +8,7 @@ Scope: the web app (Next.js 16, route handlers in `src/app/api`), the worker, Po
 
 ```
 browser ──HTTPS──► LB (overwrites X-Forwarded-For) ──► Next.js instances (stateless, ≥2)
-                                                     │  proxy.ts: page redirects only
+                                                     │  pages: open fixture demo, no redirect
                                                      │  handle(): session → membership → role → CSRF origin → rate limit → runAsTenant(workspace)
                                                      ├─► PostgreSQL as login role ∈ si_app (NOBYPASSRLS, not owner)
                                                      │     tenant tables: RLS tenant_isolation on app.workspace_id (transaction-local)

@@ -11,7 +11,6 @@ const FOOTER_LINKS = [
   { href: "#produkt", label: "Produkt" },
   { href: "#jak-to-funguje", label: "Jak to funguje" },
   { href: "/dashboard", label: "Vyzkoušet demo" },
-  { href: "/sign-in", label: "Přihlásit se" },
 ];
 
 export function ValueProposition() {

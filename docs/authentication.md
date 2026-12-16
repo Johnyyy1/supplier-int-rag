@@ -77,7 +77,7 @@ node src/server/identity-admin.ts reset-password --email user@acme.example [--pa
 
 - `src/server/auth.test.ts`: modes and their refusals, Basic Auth, role matrix, limit parsing.
 - `src/server/identity.test.ts` (through the real handler and database): owner sign-in and role, forged cookie, invitation-only sign-up, invitation acceptance, role limits on inviting (analyst 403, admin cannot invite an owner, unknown role 400), removal revokes immediately, sign-out and expiry, cross-origin sign-in 403, sign-in rate limit per IP, operator reset revokes sessions, scrypt storage.
-- `e2e/identity.mjs` (browser, production build): redirect to sign-in, wrong password message, sign-in, invite, accept as a new account, member removal → 403, sign-out → 401.
+- `e2e/identity.mjs` (browser, production build): wrong password message, sign-in, invite, accept as a new account, member removal → 403, sign-out → 401.
 
 ## Not done
 

@@ -12,7 +12,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { Textarea } from "@/components/ui/textarea";
 import { TOOL_LABEL, type ConversationScope, type ConversationSummary, type CopilotMessage, type StreamEvent } from "@/lib/copilot/types";
 import { formatDate } from "@/lib/format";
-import { api, useApi } from "@/lib/uploads";
+import { api, type ApiError, useApi } from "@/lib/uploads";
 import { cn } from "@/lib/utils";
 import { AnswerView } from "./answer-view";
 
@@ -46,7 +46,7 @@ export function CopilotView() {
     const body = Object.fromEntries(Object.entries(CONTEXT).flatMap(([key, field]) => (search.get(key) ? [[field, search.get(key)]] : [])));
     api.send<{ id: string }>("/api/copilot/conversations", "POST", body)
       .then((r) => router.replace(`/copilot?c=${r.id}`))
-      .catch((e: Error) => setCreateError(e.message));
+      .catch((e: ApiError) => setCreateError(e.status === 401 ? "Copilot pracuje nad daty v databázi pracovního prostoru, a proto ve veřejné ukázce bez přihlášení neběží. Jak odpovídá, ukazuje README v repozitáři na GitHubu." : e.message));
   }, [contextKey, router]);
 
   const sidebar = <ConversationList list={list.data?.conversations ?? null} current={id} />;
