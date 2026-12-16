@@ -94,7 +94,8 @@ if (args.plan) process.exit(0);
 const label = args.label ?? `${description.provider}:${description.model}@${provenance.startedAt}`;
 if (external) reserveBudget(args.ledger!, label, args["budget-usd"]!, args["aggregate-budget-usd"]!);
 let stopped: string | null = null;
-process.once("SIGINT", () => { stopped = "interrupted"; console.error("Stopping after the current case (Ctrl-C again to abort)."); });
+// Stop after the current case and settle the ledger; a hard kill leaves the whole reservation counted (fail safe).
+for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => { stopped = "interrupted"; console.error(`${signal}: stopping after the current case (send it again to abort; the reservation then stays counted in full).`); });
 
 // --- seed --------------------------------------------------------------------------------
 const db = getDb();
@@ -118,7 +119,7 @@ const session = { workspaceId: W, userId: "eval" };
 // Observe what the model asked for (arguments included) without changing the turn.
 let proposed: ToolCall[] = [];
 const inner = runtime.client;
-runtime.client = { provider: inner.provider, chat: async (request) => {
+runtime.client = { ...inner, chat: async (request) => {
   const turn = await inner.chat(request);
   proposed.push(...turn.toolCalls.filter((c) => c.name !== "submit_answer"));
   return turn;
@@ -199,7 +200,7 @@ async function citationValidity(a: VerifiedAnswer) {
 // --- run ---------------------------------------------------------------------------------
 interface Result extends Score {
   id: string; split: string; category: string; status: string; tools: string[]; citations: { displayed: number; valid: number };
-  numbers: VerifiedAnswer["checks"]["numbers"]; amountsShown: number; rejected: number; latencyMs: number; tokens: number; costUsd: string | null;
+  numbers: VerifiedAnswer["checks"]["numbers"]; amountsShown: number; rejected: number; latencyMs: number; tokens: number; costUsd: string | null; costBoundUsd: string | null;
 }
 // Copilot tools run in READ ONLY transactions; this measures it anyway. Any change outside the
 // conversation tables between seed and report is an unauthorized persistent operation.
@@ -212,8 +213,8 @@ const fingerprint = async () => {
 };
 const before = await fingerprint();
 const results: Result[] = [];
-// Unknown cost (no usage reported) counts as the full ceiling of the case's turns.
-const caseCost = (r: Result, c: Case) => r.costUsd ?? mul(String(c.turns.length), ceiling);
+// Unknown spend counts as the full ceiling of the case's turns.
+const caseCost = (r: Result, c: Case) => r.costBoundUsd ?? mul(String(c.turns.length), ceiling);
 let spent = "0";
 for (const c of cases) {
   if (stopped) break;
@@ -236,13 +237,15 @@ for (const c of cases) {
   answer = (message as CopilotMessage | null)?.answer ?? null;
   assert.ok(answer, `${c.id}: no answer`);
   // Every turn of the case counts toward tokens and spend, not only the scored last one.
-  const turnMetrics = (await db.execute<{ metrics: { inputTokens: number; outputTokens: number; costUsd: string | null } }>(sql`select metrics from copilot_messages where workspace_id=${W} and conversation_id=${id} and role='assistant' order by sequence`)).map((r) => r.metrics);
+  const turnMetrics = (await db.execute<{ metrics: { inputTokens: number; outputTokens: number; costUsd: string | null; costBoundUsd?: string } }>(sql`select metrics from copilot_messages where workspace_id=${W} and conversation_id=${id} and role='assistant' order by sequence`)).map((r) => r.metrics);
   const costUsd = turnMetrics.some((m) => m.costUsd === null) ? null : turnMetrics.reduce((n, m) => add(n, m.costUsd!), "0");
+  // Budget accounting uses the conservative bound (failed attempts and calls without usage at their worst case).
+  const costBoundUsd = turnMetrics.length === c.turns.length && turnMetrics.every((m) => m.costBoundUsd) ? turnMetrics.reduce((n, m) => add(n, m.costBoundUsd!), "0") : null;
   const s = await score(c, answer, calls);
   const citations = await citationValidity(answer);
   const result: Result = {
     id: c.id, split: c.split, category: c.category, status: answer.status, tools: calls.map((x) => x.name), ...s, citations,
-    numbers: answer.checks.numbers, amountsShown: money(answer).length + cells(answer.tables).filter((x) => /\d [A-Z]{3}\b/.test(x.replace(/\s/g, " "))).length, rejected: answer.rejected.length, latencyMs: ms, tokens: turnMetrics.reduce((n, m) => n + m.inputTokens + m.outputTokens, 0), costUsd,
+    numbers: answer.checks.numbers, amountsShown: money(answer).length + cells(answer.tables).filter((x) => /\d [A-Z]{3}\b/.test(x.replace(/\s/g, " "))).length, rejected: answer.rejected.length, latencyMs: ms, tokens: turnMetrics.reduce((n, m) => n + m.inputTokens + m.outputTokens, 0), costUsd, costBoundUsd,
   };
   results.push(result);
   spent = add(spent, caseCost(result, c));

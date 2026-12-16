@@ -4,7 +4,7 @@ import { summarizeCalls, type AiCallRecord, type ChatClient } from "../ai/client
 import { jsonSchema, ProviderError, type ChatMessage, type ToolCall, type ToolSpec } from "../ai/core.ts";
 import { getDb } from "../db/client.ts";
 import { readSnapshot } from "../matching/service.ts";
-import { compare } from "../pipeline/numbers.ts";
+import { add, compare, mul } from "../pipeline/numbers.ts";
 import { canonicalJson } from "../procurement/comparisons.ts";
 import { CitationInput, resolveCitation } from "../retrieval/citations.ts";
 import type { RetrievalEvent } from "../retrieval/observability.ts";
@@ -87,6 +87,8 @@ export interface TurnMetrics {
   cachedInputTokens: number;
   outputTokens: number;
   costUsd: string | null;
+  /** Conservative spend: estimated cost, plus the worst case of every failed attempt and of every call without usage. Never below what can have been billed (within the framing allowance). */
+  costBoundUsd: string;
   verification: VerifiedAnswer["checks"] & { rejectedClaims: number };
   abstained: boolean;
 }
@@ -239,6 +241,11 @@ export async function runCopilot(input: RunInput): Promise<RunOutput> {
   const emit = (event: StreamEvent) => { try { input.emit?.(event); } catch { /* a closed stream must not break the turn */ } };
   const provider = input.client.provider;
   const calls: AiCallRecord[] = [];
+  // Worst cost of one attempt of each call (aligned with `calls`): failed attempts and missing usage are counted at it.
+  const worst: string[] = [];
+  const spentBound = () => calls.reduce((n, c, i) => add(n, c.costUsd === null
+    ? mul(worst[i] ?? "0", String(Math.max(1, c.attempts)))
+    : add(c.costUsd, mul(worst[i] ?? "0", String(Math.max(0, c.attempts - 1))))), "0");
   const retrieval: RetrievalEvent[] = [];
   const ledger = new FactLedger(language);
   const scope: Scope = { projectId: input.scope.project?.id ?? null };
@@ -260,7 +267,7 @@ export async function runCopilot(input: RunInput): Promise<RunOutput> {
       toolCalls: toolMetrics, blockedCalls: blocked, repeatedCalls: repeated, limitsHit,
       latencyMs: Math.round(performance.now() - started), firstOutputMs, modelMs: Math.round(modelMs),
       toolMs: Math.round(toolMetrics.reduce((n, t) => n + t.ms, 0)), retrievalMs: Math.round(retrieval.reduce((n, e) => n + (e.retrievalMs ?? 0), 0)),
-      maxPromptChars, inputTokens: totals.inputTokens, cachedInputTokens: totals.cachedInputTokens, outputTokens: totals.outputTokens, costUsd: totals.costUsd,
+      maxPromptChars, inputTokens: totals.inputTokens, cachedInputTokens: totals.cachedInputTokens, outputTokens: totals.outputTokens, costUsd: totals.costUsd, costBoundUsd: spentBound(),
       verification: { ...answer.checks, rejectedClaims: answer.rejected.length },
       abstained: ["insufficient_evidence", "limit_reached", "failed", "out_of_scope"].includes(answer.status),
     };
@@ -291,11 +298,9 @@ export async function runCopilot(input: RunInput): Promise<RunOutput> {
   let final: ModelAnswer | null = null;
 
   const tokens = () => calls.reduce((n, c) => n + (c.usage ? c.usage.inputTokens + c.usage.cachedInputTokens + c.usage.outputTokens : 0), 0);
-  const cost = () => summarizeCalls(calls).costUsd;
   const overBudget = () => {
     if (tokens() >= limits.maxTokens) return "tokens";
-    const c = cost();
-    if (limits.maxCostUsd && c !== null && compare(c, limits.maxCostUsd) >= 0) return "cost";
+    if (limits.maxCostUsd && compare(spentBound(), limits.maxCostUsd) >= 0) return "cost";
     return null;
   };
 
@@ -312,11 +317,18 @@ export async function runCopilot(input: RunInput): Promise<RunOutput> {
       const forced = provider.capabilities.forcedToolChoice;
       emit({ type: "progress", step: steps, phase: "model" });
       maxPromptChars = Math.max(maxPromptChars, SYSTEM_PROMPT.length + messages.reduce((n, m) => n + m.content.length, 0));
+      const request = { system: SYSTEM_PROMPT, messages, tools: mustFinish ? [submit] : tools, maxOutputTokens: limits.maxOutputTokens };
+      // The ceiling is a bound, not a target: a call starts only if its worst case over all attempts still fits.
+      const attemptWorst = input.client.worstCaseUsd(request);
+      if (limits.maxCostUsd && (attemptWorst === null || compare(add(spentBound(), mul(attemptWorst, String(input.client.maxAttempts))), limits.maxCostUsd) > 0)) {
+        limitsHit.push("cost");
+        break;
+      }
+      worst.push(attemptWorst ?? "0");
       const modelStarted = performance.now();
       const turn = await input.client.chat({
-        system: SYSTEM_PROMPT, messages, tools: mustFinish ? [submit] : tools,
-        toolChoice: forced ? (mustFinish ? { name: "submit_answer" } : "required") : "auto",
-        maxOutputTokens: limits.maxOutputTokens, signal, traceId: input.traceId, promptVersion: PROMPT_VERSION, calls,
+        ...request, toolChoice: forced ? (mustFinish ? { name: "submit_answer" } : "required") : "auto",
+        signal, traceId: input.traceId, promptVersion: PROMPT_VERSION, calls,
       });
       modelMs += performance.now() - modelStarted;
       messages.push({ role: "assistant", content: turn.text, toolCalls: turn.toolCalls, provider: provider.name, raw: turn.raw });

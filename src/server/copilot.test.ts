@@ -44,7 +44,7 @@ const submit = (args: Record<string, unknown>) => call("submit_answer", { status
 const results = (req: ChatRequest, tool: string) => req.messages.filter((m) => m.role === "tool" && m.name === tool).map((m) => JSON.parse(m.content as string));
 const factId = (req: ChatRequest, tool: string, label: RegExp) => results(req, tool).flatMap((r) => r.facts ?? []).find((f: { label: string }) => label.test(f.label))?.id as string;
 
-function model(script: Script, options: { usage?: number; name?: ModelProvider["name"]; model?: string; delayMs?: number } = {}) {
+function model(script: Script, options: { usage?: number | null; name?: ModelProvider["name"]; model?: string; delayMs?: number } = {}) {
   let step = 0;
   const seen: ChatRequest[] = [];
   const base = mockAdapter(() => "{}", {
@@ -54,7 +54,7 @@ function model(script: Script, options: { usage?: number; name?: ModelProvider["
         const t = setTimeout(resolve, options.delayMs);
         req.signal?.addEventListener("abort", () => { clearTimeout(t); reject(req.signal!.reason); }, { once: true });
       });
-      return { text: "", toolCalls: await script(req, ++step), usage: { inputTokens: options.usage ?? 100, outputTokens: 20, cachedInputTokens: 0 }, servedModel: "mock-1" };
+      return { text: "", toolCalls: await script(req, ++step), usage: options.usage === null ? null : { inputTokens: options.usage ?? 100, outputTokens: 20, cachedInputTokens: 0 }, servedModel: "mock-1" };
     },
   });
   const primary = { ...base, name: options.name ?? base.name, model: options.model ?? base.model };
@@ -158,7 +158,14 @@ test("tool-call, step, token, cost and time limits end the turn without an inven
 
   const pricey = model(() => [call("lookupSupplier", { name: `U${++n}` })], { usage: 50_000, name: "anthropic", model: "claude-opus-5-5" });
   const p = await ask(pricey.client, "x", { limits: { maxCostUsd: "0.25", maxTokens: 10_000_000 } });
-  assert.deepEqual([p.answer.status, p.metrics.limitsHit, p.metrics.costUsd], ["limit_reached", ["cost"], "0.4008"]);
+  // M5.1 allowed one more call after the spend check (0.4008 USD against 0.25): a call now starts only if its worst case fits.
+  assert.deepEqual([p.answer.status, p.metrics.limitsHit, p.metrics.costUsd], ["limit_reached", ["cost"], "0.2004"]);
+  assert.ok(Number(p.metrics.costBoundUsd) <= 0.25);
+  // A provider that reports no usage: each call counts at its worst case, so the turn still stops within the ceiling.
+  const opaque = model(() => [call("lookupSupplier", { name: `V${++n}` })], { usage: null, name: "anthropic", model: "claude-opus-5-5" });
+  const o = await ask(opaque.client, "x", { limits: { maxCostUsd: "0.25", maxTokens: 10_000_000 } });
+  assert.deepEqual([o.answer.status, o.metrics.limitsHit, o.metrics.costUsd], ["limit_reached", ["cost"], null]);
+  assert.ok(o.metrics.modelCalls >= 1 && Number(o.metrics.costBoundUsd) > 0 && Number(o.metrics.costBoundUsd) <= 0.25, o.metrics.costBoundUsd);
 
   const slow = model(() => [submit({ summary: "x" })], { delayMs: 500 });
   const timed = await ask(slow.client, "x", { limits: { timeoutMs: 50 } });

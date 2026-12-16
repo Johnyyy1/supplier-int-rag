@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -34,6 +34,13 @@ test("the ledger reserves whole budgets and refuses runs beyond the aggregate", 
     assert.throws(() => reserveBudget(file, "extra", "12", "45"), /11\.8 left/);
     assert.throws(() => reserveBudget(file, "x", "1", "100"), /aggregate budget is 45/);
     assert.equal(JSON.parse(readFileSync(file, "utf8")).runs.length, 3);
+    // A concurrent run holding the lock: refused, ledger unchanged, lock left to its owner.
+    writeFileSync(`${file}.lock`, "");
+    assert.throws(() => reserveBudget(file, "racer", "1", "45"), /locked by another run/);
+    assert.equal(JSON.parse(readFileSync(file, "utf8")).runs.length, 3);
+    rmSync(`${file}.lock`);
+    reserveBudget(file, "after", "1", "45");
+    assert.ok(!existsSync(`${file}.lock`), "the lock is released after a reservation");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
