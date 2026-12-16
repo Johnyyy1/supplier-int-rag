@@ -15,6 +15,29 @@
 5. **Ask the procurement Copilot** for source-backed explanations and calculations. A bounded, read-only agent calls typed procurement and retrieval tools; the server verifies displayed financial values and citations.
 6. **Export the analysis** to XLSX with documented assumptions and source evidence.
 
+## Product walkthrough
+
+The screenshots below are actual browser captures from a disposable, synthetic-data workspace. The Copilot uses the deterministic scripted planner, **not** a live commercial model.
+
+### Build a purchase request and compare supplier offers
+
+![Purchase request](docs/portfolio/procurement.webp)
+
+![Supplier comparison with coverage and exact-decimal totals](docs/portfolio/supplier-comparison.webp)
+
+### Optimize the allocation and inspect source evidence
+
+![Optimized multi-supplier allocation](docs/portfolio/optimized-allocation.webp)
+
+<details>
+<summary>Source-backed commercial terms</summary>
+
+![Commercial terms and cited evidence](docs/portfolio/source-evidence.webp)
+
+</details>
+
+The [portfolio demo workflow](.github/workflows/portfolio-demo.yml) records the same browser journey and uploads the screenshots and a short video as an Actions artifact (30-day retention). It runs against a disposable database without paid API calls.
+
 ## Architecture
 
 ```mermaid
