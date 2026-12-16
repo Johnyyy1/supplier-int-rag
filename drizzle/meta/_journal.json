@@ -64,6 +64,20 @@
       "when": 1797371375358,
       "tag": "0008_m4_copilot_conversations",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797406472891,
+      "tag": "0009_m5_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797406545469,
+      "tag": "0010_m5_tenant_isolation",
+      "breakpoints": true
     }
   ]
 }

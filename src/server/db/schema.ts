@@ -3,6 +3,7 @@ import {
   customType,
   bigint,
   bigserial,
+  boolean,
   check,
   date,
   index,
@@ -30,9 +31,19 @@ const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull(
 const ts = (name: string) => timestamp(name, { withTimezone: true });
 const money = (name: string) => numeric(name, { precision: 20, scale: 6 });
 
+/**
+ * A workspace is the tenant: one customer organization. Better Auth's
+ * organization model is mapped onto this table (src/server/auth/config.ts), so
+ * an organization id is a workspace id and `workspace_id` stays the one tenant
+ * key everywhere. Control-plane table: no row-level security (docs/tenancy.md).
+ */
 export const workspaces = pgTable("workspaces", {
   id: id(),
   name: text("name").notNull(),
+  /** Unique handle required by the organization model; existing rows get their id. */
+  slug: text("slug").notNull().unique().default(sql`gen_random_uuid()::text`),
+  logo: text("logo"),
+  metadata: text("metadata"),
   createdAt: createdAt(),
 });
 
@@ -595,9 +606,120 @@ export const copilotMessages = pgTable("copilot_messages", {
   memory: jsonb("memory").$type<Record<string, unknown>>(),
   traceId: uuid("trace_id"),
   metrics: jsonb("metrics").$type<Record<string, unknown>>(),
+  /** Client idempotency key of the turn: a retried request replays the stored answer instead of paying again. */
+  requestKey: text("request_key"),
   createdAt: createdAt(),
 }, (t) => [
   index("copilot_messages_conversation_idx").on(t.workspaceId, t.conversationId, t.sequence),
+  uniqueIndex("copilot_messages_request_key_uq").on(t.conversationId, t.role, t.requestKey).where(sql`${t.requestKey} is not null`),
   check("copilot_messages_role_check", sql`${t.role} in ('user','assistant')`),
   check("copilot_messages_status_check", sql`${t.status} in ('complete','cancelled','failed')`),
 ]);
+
+// --- M5.1 identity and memberships (Better Auth, docs/authentication.md) -------
+// Field names follow Better Auth's models; columns are snake_case. These are
+// control-plane tables read before a tenant is known, so they carry no
+// row-level security; the app role reaches them only through Better Auth and
+// src/server/auth/session.ts.
+
+export const authUsers = pgTable("auth_users", {
+  id: id(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  createdAt: createdAt(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export const authSessions = pgTable("auth_sessions", {
+  id: id(),
+  /** Only a hash would be better; Better Auth stores the signed cookie's token. Never logged or exposed. */
+  token: text("token").notNull().unique(),
+  userId: uuid("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
+  activeWorkspaceId: uuid("active_workspace_id").references(() => workspaces.id, { onDelete: "set null" }),
+  expiresAt: ts("expires_at").notNull(),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  createdAt: createdAt(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+}, (t) => [index("auth_sessions_user_idx").on(t.userId)]);
+
+export const authAccounts = pgTable("auth_accounts", {
+  id: id(),
+  accountId: text("account_id").notNull(),
+  providerId: text("provider_id").notNull(),
+  userId: uuid("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
+  accessToken: text("access_token"),
+  refreshToken: text("refresh_token"),
+  idToken: text("id_token"),
+  accessTokenExpiresAt: ts("access_token_expires_at"),
+  refreshTokenExpiresAt: ts("refresh_token_expires_at"),
+  scope: text("scope"),
+  /** scrypt hash written by Better Auth for email and password accounts. */
+  password: text("password"),
+  createdAt: createdAt(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+}, (t) => [index("auth_accounts_user_idx").on(t.userId)]);
+
+export const authVerifications = pgTable("auth_verifications", {
+  id: id(),
+  identifier: text("identifier").notNull(),
+  value: text("value").notNull(),
+  expiresAt: ts("expires_at").notNull(),
+  createdAt: createdAt(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+}, (t) => [index("auth_verifications_identifier_idx").on(t.identifier)]);
+
+/** Fixed-window counters shared by every app instance: Better Auth's and the app's (keys prefixed "app:"). */
+export const authRateLimits = pgTable("auth_rate_limits", {
+  id: id(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+});
+
+export const WORKSPACE_ROLES = ["owner", "admin", "analyst", "viewer"] as const;
+export type WorkspaceRole = (typeof WORKSPACE_ROLES)[number];
+
+export const workspaceMembers = pgTable("workspace_members", {
+  id: id(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  userId: uuid("user_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
+  role: text("role").notNull(),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex("workspace_members_uq").on(t.workspaceId, t.userId),
+  index("workspace_members_user_idx").on(t.userId),
+  check("workspace_members_role_check", sql`${t.role} in ('owner','admin','analyst','viewer')`),
+]);
+
+export const workspaceInvitations = pgTable("workspace_invitations", {
+  id: id(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  email: text("email").notNull(),
+  role: text("role").notNull(),
+  status: text("status").notNull(),
+  inviterId: uuid("inviter_id").notNull().references(() => authUsers.id, { onDelete: "cascade" }),
+  expiresAt: ts("expires_at").notNull(),
+  createdAt: createdAt(),
+}, (t) => [
+  index("workspace_invitations_workspace_idx").on(t.workspaceId),
+  index("workspace_invitations_email_idx").on(t.email),
+  check("workspace_invitations_role_check", sql`${t.role} in ('owner','admin','analyst','viewer')`),
+]);
+
+// --- M5.1 Copilot turn leases (src/server/copilot/lease.ts) -------------------
+// One row per conversation with a running answer, shared by all app instances.
+// The token fences a stale holder: only the current token may commit.
+
+export const copilotTurnLeases = pgTable("copilot_turn_leases", {
+  conversationId: uuid("conversation_id").primaryKey().references(() => copilotConversations.id),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id),
+  ownerId: text("owner_id").notNull(),
+  requestKey: text("request_key").notNull(),
+  token: uuid("token").notNull(),
+  holder: text("holder").notNull(),
+  expiresAt: ts("expires_at").notNull(),
+  createdAt: createdAt(),
+}, (t) => [index("copilot_turn_leases_owner_idx").on(t.workspaceId, t.ownerId)]);
