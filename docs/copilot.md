@@ -2,7 +2,7 @@
 
 The Copilot answers a buyer's questions about one project: lowest verified price, cost-minimizing supplier mix, supplier limits, exclusions, quantity changes, delivery and payment terms, missing information and changes against an earlier comparison. A single bounded agent plans tool calls. Every amount comes from the deterministic procurement engine or a reviewed record. Every document statement carries a citation that is resolved again before display. The model writes the wording, never the numbers.
 
-The Copilot is read-only. It cannot place orders, contact suppliers, approve terms, change matches or save comparisons. It runs only with the existing development authentication (Basic Auth, one workspace per deployment). **It is not production-ready multi-tenant software.** See [Security](#security-and-isolation).
+The Copilot is read-only. It cannot place orders, contact suppliers, approve terms, change matches or save comparisons. Since M5.1 it runs behind session authentication, workspace memberships and PostgreSQL row-level security ([authentication.md](authentication.md), [tenancy.md](tenancy.md)). Since M5.1.1 every displayed amount must also match the question that was asked ([below](#question-to-result-verification)). **It is not production-ready**: no independent security review and no commercial model benchmark have taken place ([security-review.md](security-review.md), [provider-evaluation.md](provider-evaluation.md)).
 
 ## Request flow
 
@@ -52,13 +52,15 @@ One agent. The task is a short plan over a few deterministic tools, so several c
 | Tool calls | 8 | `AI_COPILOT_MAX_TOOL_CALLS` (≤ 20) | further calls return `tool_call_limit` |
 | Turn deadline | 120 s | `AI_COPILOT_TURN_TIMEOUT_MS` | turn ends, `limit_reached` |
 | Tokens per turn | 100,000 | `AI_COPILOT_MAX_TOKENS` | turn ends, `limit_reached` |
-| Cost per turn | 0.50 USD | `AI_COPILOT_MAX_COST_USD` (`none` to disable) | turn ends. External models without a price are refused at startup |
+| Cost per turn | 0.50 USD | `AI_COPILOT_MAX_COST_USD` (`none` to disable) | a call starts only if its worst case fits (see below); turn ends `limit_reached`. External models without a price are refused at startup |
 | Output tokens per call | 3,000 | `AI_COPILOT_MAX_OUTPUT_TOKENS` | provider `truncated` error |
-| Tool result size | 16,000 chars | `AI_COPILOT_TOOL_RESULT_CHARS` | facts first, data truncated and marked |
+| Tool result size | 20,000 chars (16,000 before M5.1.1; facts now carry their semantics) | `AI_COPILOT_TOOL_RESULT_CHARS` | facts first, data truncated and marked |
 | History | 6 turns | `AI_COPILOT_HISTORY_TURNS` | older turns omitted |
 | Per attempt | 90 s, 2 attempts | `AI_COPILOT_TIMEOUT_MS`, `AI_COPILOT_MAX_ATTEMPTS` | retried, then failed |
 
 An identical repeated call returns `duplicate_call` without running. Two repeats force the final answer.
+
+**The cost ceiling is a bound (M5.1.1).** Before each model call the agent computes the call's worst case. It counts every prompt byte as a token, adds 2,000 framing tokens (Anthropic's tool-use framing is 286–406 tokens), takes the full output limit, and multiplies by the retry attempts. The call starts only if what was already spent plus that worst case stays within the ceiling. A call whose provider reports no usage, and every failed attempt before a retry, counts at its worst case (`costBoundUsd` in the turn metrics). M5.1 checked the spend only before a step, so one more call could cross the ceiling: the old test asserted 0.4008 USD against 0.25. The bound assumes that billed tokens never exceed prompt bytes plus framing, which holds for byte-level tokenizers.
 
 **Across instances (M5.1, `copilot/lease.ts`).** A running turn holds a row in `copilot_turn_leases`. It is reserved in a transaction that takes a per-workspace advisory lock, removes expired leases, and checks one turn per conversation (409), `COPILOT_MAX_ACTIVE_PER_USER` (2) and `COPILOT_MAX_ACTIVE_PER_WORKSPACE` (6) (429). The holder renews the lease every `COPILOT_LEASE_SECONDS / 3` (default 30 s TTL). If its process dies, the lease expires and the next request takes over. A token fences commits: the question, the answer, the conversation update and the lease release are written in one transaction only while the holder's token is still in the row. A holder that lost its lease aborts its model call and stores nothing.
 
@@ -102,9 +104,53 @@ The model returns `ModelAnswer` through `submit_answer`: status, language, a 1�
 | Calculation and numeric claims reference facts | `no_tool_result` |
 | Document claims have a citation that resolves (workspace, project, current version, quote match) | `invalid_citation` / `no_valid_citation`, removed |
 
+### Financial claim semantics
+
+Every money fact carries `semantics` (`FinancialSemantics` in `src/lib/copilot/types.ts`), set by the server from the tool result: value kind, request and version, comparison and its date, `snapshot` (latest, historical or a transient recalculation), suppliers, request line and product, quantity and unit, currency, VAT basis, price basis, line coverage, included and excluded cost parts, missing facts, calculation status (verified, conditional, lower bound), optimality status and scenario constraints (supplier limit, exclusions, quantity overrides).
+
+| Kind | Produced by | Meaning |
+|---|---|---|
+| `unit_price` | getEligibleOffers | price per request unit of one offer line |
+| `line_total` | getEligibleOffers, scenario allocations, compareSnapshots | product subtotal of one request line |
+| `partial_supplier_subtotal` | compareSuppliers | a supplier's sum over the lines it offers, when it does not offer all of them |
+| `supplier_total` | compareSuppliers | a supplier's complete total for every line |
+| `optimized_total` / `conditional_total` | getComparisonSummary, calculateScenarios | the solver's allocation under the stated constraints, verified or depending on unknown facts |
+| `lower_bound` | scenarios without a result, suppliers with unknown parts | unknown non-negative costs counted as 0. **Not an achievable price** |
+| `historical_total` | an older stored comparison | a total that is not current |
+| `cost_component` | both | goods, delivery or fees of a total |
+| `difference` | compareSnapshots | change between two stored comparisons |
+| `absolute_savings`, `percentage_savings` | getComparisonSummary (`savings` of the stored result) | savings against the cheapest complete single-supplier offer |
+
+The model receives these fields next to each fact id. The **displayed text** also states what a value is not: `1 900,00 CZK (jen 1 z 3 položek)`, `11,875.00 CZK (1 of 3 lines only; lower bound, not an achievable price)`, `(podmíněně)`, `(dřívější porovnání k 2026-12-01)`. A partial sum, a lower bound, a conditional or a historical value therefore cannot read like a verified complete total, whatever the model writes around it.
+
+### Question-to-result verification
+
+`copilot/intent.ts` reads clear structured money questions deterministically (Czech and English) into a **target** with **constraints**. Targets: optimized purchase, a supplier's total, a line's price, delivery cost, historical value, historical change, savings, early-payment discount. Constraints: supplier limit (`nejvýše dvěma`, `at most three`, `jen jednoho dodavatele`), named exclusions or an ordinal resolved from the previous answer, a quantity change on a named line (`40 ks jističů místo 20`), and a VAT basis (`včetně DPH`). It also recognizes forecasts and product codes that are not in the request. The resolver runs before the model:
+
+1. **Open interpretations are asked about**, without a model call: a quantity without a line (`když jich objednáme 50`), an exclusion without a supplier (`bez toho dražšího dodavatele`), an old quantity that contradicts the request, or a unit that does not fit the line.
+2. The intent goes to the model as trusted `financialIntent` in the application context.
+3. **After the model, `mismatch(intent, fact)` decides for every displayed money fact** whether it answers the question. A value of the wrong kind, supplier, line, snapshot or VAT basis is rejected as `irrelevant_value`, in every spelling: placeholder, typed-out amount or bare number. The same applies to a scenario value calculated under other constraints or quantities, and to any value when the question is unanswerable. A scenario calculated under *looser* constraints is accepted only when its verified optimal allocation already satisfies the asked ones: the optimum of a larger feasible set is also the optimum of a smaller set that contains it.
+4. Tables from an operation whose values were all rejected are not shown. When no amount may be shown (forecast, unknown product, a VAT basis the comparison does not have), no table is shown.
+5. A total question answered without a complete verified total (only partial, conditional or lower-bound values) is at most `partial`.
+
+Unrecognized questions get `target: null` and the grounding checks of M4, as before. Numeric verification was not loosened anywhere. The resolver decides what may be shown, never what is true: values still come only from tool results. Known limits: a fixed set of phrasings; English product nouns ("cable") do not resolve to Czech request lines, so such questions abstain; the scripted planner uses the same resolver, so a resolver error would affect both (the evaluation's hand-computed expectations catch that).
+
+Rejected text is shown to the user as removed, with its amounts and fact references redacted (`…`), since nothing vouches for them. Only server-written progress (tool names, states, timings) is streamed before verification. Error messages are fixed server texts.
+
+### Conflicting commercial terms
+
+Policy (product decision M5.1.1, implemented in `retrieval/documents.ts findConflicts` and `copilot/conflicts.ts`). Two terms conflict when they are of the same type, for the same supplier and scope, valid at overlapping times, and their structured values differ.
+
+- Approved (or corrected) facts keep their authoritative status. Two contradicting approved facts are a **confirmed conflict**: the engine leaves the value unknown.
+- Unreviewed proposals stay provisional. Two contradicting proposals are a **possible conflict**. Neither becomes a confirmed condition, and neither is used in calculations.
+- A proposal contradicting an approved fact is a **possible conflict** that names the approved value as the one that stays authoritative. The proposal never overrides it.
+- A clause kept as free text, or the same value worded differently, is not a material conflict.
+
+The server writes the warning into `conflicts`, whatever the model said. It quotes both sources verbatim, asks for human review in `nextSteps` and lowers `answered` to `partial`. All source evidence stays citable. Example (ELMAT): *Možný rozpor – Splatnost (ELMAT): neověřené návrhy „Splatnost faktur 14 dní.“ a „Splatnost 30 dní od data dodání.“ si odporují. Žádný z nich není potvrzená podmínka a nepoužívá se ve výpočtech.*
+
 Claim labels distinguish a verified calculation, a verified quote, a citation that resolves but whose wording is unverified (`citation_resolved`), interpretation and recommendation. `numbersInEvidence` records whether a claim's numbers occur in the cited text. It is a deterministic signal, not semantic entailment. No model judges whether a claim is true.
 
-Removed parts are listed under *Removed during verification* with the reason, never as facts. Status follows from the result: `partial` when something was removed, `insufficient_evidence` when nothing material remains. Tables (`copilot/tables.ts`) come from tool results, not from model text: supplier comparison, allocation per scenario, line offers and snapshot delta, each with provenance (comparison, as-of date, currency, net/gross, transient or stored).
+Removed parts are listed under *Removed during verification* with the reason (amounts redacted), never as facts. Status follows from the result: `partial` when something was removed, `insufficient_evidence` when nothing material remains. Tables (`copilot/tables.ts`) come from tool results, not from model text: supplier comparison, allocation per scenario, line offers and snapshot delta, each with provenance (comparison, as-of date, currency, net/gross, transient or stored).
 
 ## Conversations and memory
 
@@ -120,7 +166,7 @@ Memory is not authoritative. It stores only the comparison ids used and the supp
 
 Tested in `src/server/copilot.test.ts` and `e2e/copilot.mjs`: cross-workspace ids and citations, model-supplied tenancy, out-of-project scope, other users in the same workspace, prompt injection inside supplier documents, fabricated amounts and sources, repeated and recursive calls, tool, step, token, cost and time limits, cancellation, oversized questions, cross-origin posts, unauthenticated access and telemetry without text.
 
-Open before any multi-tenant use: an identity provider with memberships and roles, database-level isolation (roles or row-level security), a distributed turn lease, rate limiting across instances, retention and deletion policy for conversations, and a security review of the provider data flow. Production deployment stays blocked.
+Memberships, roles, row-level security, distributed leases and shared rate limits were added in M5.1. In M5.1.1 a member removed during a running turn no longer gets its answer (re-checked before it is stored or sent). Still open: a retention and deletion policy for conversations, and an independent review of the provider data flow ([security-review.md](security-review.md)). Production deployment stays blocked.
 
 ## Telemetry
 

@@ -35,7 +35,7 @@ const LOOSE = { ttlSeconds: 30, perUser: 10, perWorkspace: 10 };
 /** The scripted planner behind a model that takes `ms` per call and counts its calls. */
 function slowRuntime(ms: number, calls = { n: 0 }): Runtime {
   const runtime = conv.copilotFromEnv({ AI_COPILOT_PROVIDER: "scripted" })!;
-  return { ...runtime, client: { provider: runtime.client.provider, chat: async (request) => { calls.n++; await sleep(ms); return runtime.client.chat(request); } } };
+  return { ...runtime, client: { ...runtime.client, chat: async (request) => { calls.n++; await sleep(ms); return runtime.client.chat(request); } } };
 }
 
 const ask = (userId: string, conversationId: string, extra: { requestKey?: string } = {}, runtime = slowRuntime(0), settings = LOOSE) =>

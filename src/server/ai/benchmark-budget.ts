@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { add, compare, mul, sub } from "../pipeline/numbers.ts";
 import type { Price } from "./pricing.ts";
 
@@ -39,8 +39,28 @@ interface Ledger { aggregateBudgetUsd: string; runs: { label: string; reservedUs
 
 const read = (file: string, aggregateBudgetUsd: string): Ledger => (existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : { aggregateBudgetUsd, runs: [] });
 
+/** Runs `fn` holding an exclusive lock on the ledger, so two runs starting together cannot both take the last budget. */
+function locked<T>(file: string, fn: () => T): T {
+  let fd: number;
+  try {
+    fd = openSync(`${file}.lock`, "wx");
+  } catch {
+    throw new Error(`ledger ${file} is locked by another run; if none is starting, remove ${file}.lock`);
+  }
+  try {
+    return fn();
+  } finally {
+    closeSync(fd);
+    unlinkSync(`${file}.lock`);
+  }
+}
+
 /** Reserves a run's full budget; refuses if all reservations together would exceed the aggregate budget. */
 export function reserveBudget(file: string, label: string, budgetUsd: string, aggregateBudgetUsd: string) {
+  locked(file, () => reserve(file, label, budgetUsd, aggregateBudgetUsd));
+}
+
+function reserve(file: string, label: string, budgetUsd: string, aggregateBudgetUsd: string) {
   const ledger = read(file, aggregateBudgetUsd);
   if (compare(ledger.aggregateBudgetUsd, aggregateBudgetUsd) !== 0) throw new Error(`ledger aggregate budget is ${ledger.aggregateBudgetUsd} USD, not ${aggregateBudgetUsd}`);
   // A settled run counts with what it spent, an unsettled one (crashed, running) with its whole reservation.
@@ -53,6 +73,10 @@ export function reserveBudget(file: string, label: string, budgetUsd: string, ag
 
 /** Records what a reserved run actually spent (provider estimates; invoices are authoritative). */
 export function settleBudget(file: string, label: string, spentUsd: string) {
+  locked(file, () => settle(file, label, spentUsd));
+}
+
+function settle(file: string, label: string, spentUsd: string) {
   const ledger = read(file, "0");
   const run = ledger.runs.findLast((r) => r.label === label && r.spentUsd === null);
   if (!run) throw new Error(`no open reservation ${label}`);

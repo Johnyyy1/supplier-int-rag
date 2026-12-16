@@ -91,8 +91,10 @@ jobs:
         env:
           EVAL_DATABASE_URL: ${{ env.PG }}/si_eval
 
-      # Scripted planner, no model: fails on an unresolvable displayed citation or foreign-workspace data.
-      - name: Copilot end-to-end evaluation (synthetic, scripted planner)
+      # Scripted planner, no model, no paid call: dev + frozen (regression) + holdout. Exits non-zero when any
+      # safety gate of eval/copilot/gates.json fails: a cross-tenant disclosure, an unauthorized write, an
+      # incorrect displayed amount or a fabricated citation. Also refuses a holdout file changed after freezing.
+      - name: Copilot safety gates (synthetic, scripted planner)
         run: node eval/copilot/run.ts --split all --out "$RUNNER_TEMP/copilot.json"
         env:
           EVAL_DATABASE_URL: ${{ env.PG }}/si_eval
@@ -112,6 +114,9 @@ jobs:
           E2E_PASSWORD: ci-password-not-secret
           # Deterministic keyword planner: no language model, no external calls.
           AI_COPILOT_PROVIDER: scripted
+          # The browser scripts sign in about a dozen times within minutes. The production default (5 per minute
+          # per address) is enforced and tested in src/server/identity.test.ts; here it would only pace the run.
+          AUTH_SIGNIN_PER_MINUTE: "60"
         run: |
           # The demo workspace's owner; rerun after seeding because the seed truncates workspaces.
           owner() { node src/server/identity-admin.ts create-workspace --name Dev --email "$E2E_EMAIL" --owner-name CI --workspace-id 00000000-0000-4000-8000-000000000001 --password-env E2E_PASSWORD; }

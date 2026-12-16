@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import type { Session } from "../auth.ts";
+import { membershipRole, type Session } from "../auth.ts";
 import { createChatClient, type ChatClient } from "../ai/client.ts";
 import { describeWorkload, workloadFromEnv } from "../ai/config.ts";
 import { ProviderError } from "../ai/core.ts";
@@ -195,6 +195,12 @@ export async function startTurn(session: Session, conversationId: string, raw: u
         history: history.reverse().map((h) => ({ role: h.role, content: h.content, memory: h.memory as Memory | null })),
         emit, signal: AbortSignal.any([signal, lost.signal]), traceId, today: pragueDate(),
       });
+      // Membership is checked per request; a turn outlives its request check by up to the turn deadline. A member
+      // removed meanwhile gets neither the answer nor a stored message (session users only: their ids are UUIDs).
+      if (isUuid(session.userId) && !(await membershipRole(session.userId, session.workspaceId))) {
+        emit({ type: "error", code: "forbidden", message: "Přístup k pracovnímu prostoru byl odebrán." });
+        return;
+      }
       const status = result.cancelled ? "cancelled" : result.answer.status === "failed" ? "failed" : "complete";
       // The first question names the conversation.
       const title = row.title === "Nová konverzace" ? input.data.question.replace(/\s+/g, " ").slice(0, 80) : row.title;

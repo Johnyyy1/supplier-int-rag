@@ -169,6 +169,12 @@ export function createModelClient(config: WorkloadConfig, deps: ClientDeps = {})
 
 export interface ChatClient {
   provider: ModelProvider;
+  maxAttempts: number;
+  /**
+   * Upper bound of one attempt's cost for a request: every prompt byte counted as a token, plus framing, plus
+   * the full output limit. Null when the price is unknown. Used to stop before a call that could cross a ceiling.
+   */
+  worstCaseUsd(request: Pick<ChatRequest, "system" | "messages" | "tools" | "maxOutputTokens">): string | null;
   chat(request: ChatRequest & { traceId: string; promptVersion: string; calls: AiCallRecord[] }): Promise<ChatTurn>;
 }
 
@@ -185,6 +191,11 @@ export function createChatClient(config: WorkloadConfig, deps: ClientDeps = {}):
   const prices = deps.prices ?? DEFAULT_PRICES;
   return {
     provider,
+    maxAttempts: config.maxAttempts,
+    worstCaseUsd(request) {
+      const bytes = Buffer.byteLength(JSON.stringify([request.system, request.messages, request.tools]));
+      return estimateCost(provider.name, provider.model, { inputTokens: bytes + FRAMING_TOKENS, outputTokens: request.maxOutputTokens, cachedInputTokens: 0 }, prices);
+    },
     async chat(request) {
       const record: AiCallRecord = {
         traceId: request.traceId, workload: config.workload, provider: provider.name, model: provider.model, servedModel: null,
@@ -208,6 +219,9 @@ export function createChatClient(config: WorkloadConfig, deps: ClientDeps = {}):
     },
   };
 }
+
+// shortcut: a fixed allowance for the provider's message and tool-use framing; measure it per provider before setting ceilings near one call's cost.
+const FRAMING_TOKENS = 2_000;
 
 /** Totals for run diagnostics and benchmarks. Cost is null if any call's price is unknown. */
 export function summarizeCalls(calls: AiCallRecord[]) {

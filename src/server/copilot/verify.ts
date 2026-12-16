@@ -52,6 +52,10 @@ export interface VerifyInput {
   /** Every tool result of the turn, as returned (numbers in it count as grounded, never as verified facts). */
   toolData: unknown[];
   resolve: (citation: { source: unknown; quote?: string }) => Promise<Resolution>;
+  /** Does a grounded fact answer the question as asked (intent.ts)? Default: every fact does. */
+  relevant?: (fact: Fact) => boolean;
+  /** Summary when nothing material remains because no value answers the question. */
+  notice?: string;
 }
 
 const CURRENCY: Record<string, string> = { "kč": "CZK", kc: "CZK", czk: "CZK", eur: "EUR", "€": "EUR", usd: "USD", "$": "USD" };
@@ -94,9 +98,10 @@ interface Grounding {
   question: Set<string>;
   data: Set<string>;
   dates: Set<string>;
+  relevant?: (fact: Fact) => boolean;
 }
 
-interface Checked { segments: Segment[]; problem: RejectReason | null; numbers: number; grounded: number; factIds: string[]; evidenceHits: number }
+interface Checked { segments: Segment[]; problem: RejectReason | null; numbers: number; grounded: number; factIds: string[]; evidenceHits: number; irrelevant: string[] }
 
 /**
  * Splits text into literal and fact segments and checks every number. A money
@@ -104,9 +109,15 @@ interface Checked { segments: Segment[]; problem: RejectReason | null; numbers: 
  * the UI renders the tool's value rather than the model's transcription.
  */
 export function checkText(text: string, g: Grounding, evidence: Set<string> | null): Checked {
-  const result: Checked = { segments: [], problem: null, numbers: 0, grounded: 0, factIds: [], evidenceHits: 0 };
+  const result: Checked = { segments: [], problem: null, numbers: 0, grounded: 0, factIds: [], evidenceHits: 0, irrelevant: [] };
   const fail = (reason: RejectReason) => (result.problem ??= reason);
   const moneyFacts = [...g.facts.values()].filter((f) => f.kind === "money" || f.kind === "unit_price");
+  const relevant = (f: Fact) => g.relevant?.(f) ?? true;
+  // A correctly grounded value that answers a different question is rejected like an unverified one.
+  const irrelevant = (f: Fact) => {
+    result.irrelevant.push(f.id);
+    fail("irrelevant_value");
+  };
 
   // 1. Placeholders → fact segments; a redundant currency or unit after them must agree and is dropped.
   const parts: Segment[] = [];
@@ -116,6 +127,7 @@ export function checkText(text: string, g: Grounding, evidence: Set<string> | nu
     const fact = g.facts.get(m[1]);
     let end = m.index + m[0].length;
     if (!fact) { fail("unknown_fact"); last = end; continue; }
+    if (!relevant(fact)) irrelevant(fact);
     const rest = text.slice(end);
     const currency = rest.match(AFTER_CURRENCY);
     const unit = rest.match(AFTER_UNIT);
@@ -157,7 +169,9 @@ export function checkText(text: string, g: Grounding, evidence: Set<string> | nu
       if (inEvidence) result.evidenceHits++;
       if (!value) { fail("unsupported_number"); continue; }
       if (currency) {
-        const same = moneyFacts.find((f) => compare(f.value, value) === 0 && f.currency === currency);
+        const equal = moneyFacts.filter((f) => compare(f.value, value) === 0 && f.currency === currency);
+        const same = equal.find(relevant) ?? equal[0];
+        if (same && !relevant(same)) irrelevant(same);
         if (same) {
           // Replace "114 800,00 Kč" with the fact itself.
           const start = currencyBefore ? m.index - currencyBefore[0].length : m.index;
@@ -172,6 +186,9 @@ export function checkText(text: string, g: Grounding, evidence: Set<string> | nu
         continue;
       }
       const small = /^\d{1,2}$/.test(value) && Number(value) <= 12;
+      // A bare number equal to a value that does not answer the question ("ELMAT: 7850") is that value, not a count.
+      const valued = [...g.facts.values()].filter((f) => ["money", "unit_price", "percent"].includes(f.kind) && compare(f.value, value) === 0);
+      if (!small && !g.question.has(value) && valued.length && !valued.some(relevant)) { irrelevant(valued[0]); continue; }
       if (g.question.has(value) || g.data.has(value) || inEvidence || small || [...g.facts.values()].some((f) => compare(f.value, value) === 0)) result.grounded++;
       else fail("unsupported_number");
     }
@@ -181,21 +198,26 @@ export function checkText(text: string, g: Grounding, evidence: Set<string> | nu
   return result;
 }
 
+/** Rejected text is shown to the user as removed: its amounts and fact references are not, since nothing vouches for them. */
+export const redact = (text: string) => text.replace(PLACEHOLDER, "…").replace(/\d(?:[\d\s   .,]*\d)?/g, "…");
+
 const sentences = (text: string) => text.split(/(?<=[.!?…])\s+(?=[\p{Lu}\p{N}{])/u).map((s) => s.trim()).filter(Boolean);
 const EMPTY_SUMMARY = { cs: "Část odpovědi nebylo možné ověřit podle nástrojů a zdrojů, proto byla vynechána.", en: "Parts of the answer could not be verified against tool results or sources and were removed." };
 
-export async function verifyAnswer(input: VerifyInput): Promise<Omit<VerifiedAnswer, "tables" | "ungrounded" | "facts"> & { referencedFacts: string[] }> {
+export async function verifyAnswer(input: VerifyInput): Promise<Omit<VerifiedAnswer, "tables" | "ungrounded" | "facts"> & { referencedFacts: string[]; irrelevantFacts: string[] }> {
   const { answer } = input;
   const data = new Set<string>();
   const dates = new Set<string>();
   collectNumbers(input.toolData, data, dates);
   const question = numbersIn(input.question);
   for (const m of input.question.matchAll(/\d{4}-\d{2}-\d{2}/g)) question.add(m[0]);
-  const g: Grounding = { facts: input.facts, question, data, dates };
+  const g: Grounding = { facts: input.facts, question, data, dates, relevant: input.relevant };
   const rejected: Rejected[] = [];
+  const irrelevant = new Set<string>();
   const checks = { numbers: { checked: 0, grounded: 0, rejected: 0 }, citations: { checked: 0, valid: 0, invalid: 0 }, facts: { referenced: 0, unknown: 0 } };
   const referenced = new Set<string>();
   const tally = (c: Checked) => {
+    c.irrelevant.forEach((id) => irrelevant.add(id));
     checks.numbers.checked += c.numbers;
     checks.numbers.grounded += c.grounded;
     if (c.problem && c.problem !== "unknown_fact") checks.numbers.rejected++;
@@ -273,6 +295,8 @@ export async function verifyAnswer(input: VerifyInput): Promise<Omit<VerifiedAns
   const conflicts = list("conflicts", answer.conflicts);
   const nextSteps = list("nextSteps", answer.nextSteps);
 
+  // Redacted for display, and kept out of history and memory as well.
+  for (const r of rejected) r.text = redact(r.text);
   checks.facts.referenced = referenced.size;
   let status: VerifiedAnswer["status"] = answer.status;
   const clarification = answer.clarification && answer.status === "needs_clarification" ? { question: answer.clarification.question, options: answer.clarification.options } : null;
@@ -281,10 +305,11 @@ export async function verifyAnswer(input: VerifyInput): Promise<Omit<VerifiedAns
   if (!material && (status === "answered" || status === "partial")) status = "insufficient_evidence";
   else if (rejected.length && status === "answered") status = "partial";
   const language: Language = answer.language;
+  const fallback = irrelevant.size && input.notice ? input.notice : EMPTY_SUMMARY[language];
   return {
     status, language,
-    summary: summary.length ? summary : [{ text: clarification?.question ?? EMPTY_SUMMARY[language] }],
+    summary: summary.length ? summary : [{ text: clarification?.question ?? fallback }],
     claims, assumptions, missingInformation, conflicts, nextSteps, clarification, rejected, checks,
-    referencedFacts: [...referenced],
+    referencedFacts: [...referenced], irrelevantFacts: [...irrelevant].filter((id) => !referenced.has(id)),
   };
 }

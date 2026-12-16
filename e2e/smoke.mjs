@@ -41,6 +41,11 @@ const panelClosed = async () => {
   eq(await page.locator("#evidence-title").isVisible(), false, "panel closed");
 };
 
+await t("production CSP: scripts and connections only from this origin (violations fail the console check)", async () => {
+  const csp = (await page.goto(`${B}/`)).headers()["content-security-policy"] ?? "";
+  for (const directive of ["script-src 'self' 'unsafe-inline'", "connect-src 'self'", "frame-ancestors 'none'", "object-src 'none'"]) ok(csp.includes(directive), `CSP lacks ${directive}: ${csp}`);
+});
+
 await t("landing: Vyzkoušet demo opens the app", async () => {
   await page.goto(`${B}/`);
   await page.getByRole("link", { name: "Vyzkoušet demo" }).first().click();

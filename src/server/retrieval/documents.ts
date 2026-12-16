@@ -6,7 +6,7 @@ import { fold, identifiers } from "../documents/representation.ts";
 import { canonicalJson } from "../procurement/comparisons.ts";
 import { understandQuery } from "./query.ts";
 import { loadTerms } from "../commercial/store.ts";
-import { describeRule, isFact, type TermStatus, type TermType } from "../../lib/commercial/terms.ts";
+import { describeRule, isFact, type StoredTerm, type TermStatus, type TermType } from "../../lib/commercial/terms.ts";
 import { fuse, queryEmbedding, type Channel } from "./products.ts";
 
 export interface Filters {
@@ -192,10 +192,48 @@ export async function searchChunks(db: RetrievalReader, q: Search) {
     .map(({ supplierProductId, fused, ranks, scores }) => ({ ...byId.get(supplierProductId)!, fused, ranks, scores }));
 }
 
+export type ConflictKind = "approved" | "provisional" | "approved_vs_provisional";
+type ConflictTerm = Pick<StoredTerm, "id" | "supplierId" | "type" | "documentVersionId" | "scope" | "validity" | "rule" | "status">;
+
+/**
+ * Commercial conflict policy (M5.1.1). Two terms conflict when they are of the
+ * same type, for the same supplier and scope, valid at overlapping times, and
+ * their values differ. Approved (or corrected) facts keep their status: a
+ * contradiction between two of them is a confirmed conflict (`conflicts`, the
+ * engine leaves the value unknown). Unreviewed proposals stay provisional:
+ * contradicting each other or an approved fact they are a *possible* conflict
+ * that is reported for human review and never decides a value. A proposal
+ * whose value is free text is not a material contradiction of anything:
+ * differently worded clauses are not conflicts by themselves.
+ */
+export function findConflicts(terms: ConflictTerm[]) {
+  const conflicts: string[][] = [];
+  const possible: { kind: ConflictKind; ids: [string, string] }[] = [];
+  const live = terms.filter((t) => t.status !== "rejected");
+  live.forEach((a, i) => {
+    for (const b of live.slice(i + 1)) {
+      const overlap = a.supplierId === b.supplierId && a.type === b.type
+        && (a.documentVersionId === b.documentVersionId || a.scope.level === "supplier" || b.scope.level === "supplier")
+        && (a.scope.level === "supplier" || b.scope.level === "supplier" || canonicalJson(a.scope) === canonicalJson(b.scope))
+        && (!a.validity.until || !b.validity.from || a.validity.until >= b.validity.from)
+        && (!b.validity.until || !a.validity.from || b.validity.until >= a.validity.from);
+      if (!overlap || canonicalJson(a.rule) === canonicalJson(b.rule)) continue;
+      const [fa, fb] = [isFact(a.status), isFact(b.status)];
+      if (fa && fb) {
+        conflicts.push([a.id, b.id]);
+        possible.push({ kind: "approved", ids: [a.id, b.id] });
+      } else if (a.rule.kind !== "text" && b.rule.kind !== "text")
+        // Approved first, so a reader sees which value stays authoritative.
+        possible.push({ kind: fa || fb ? "approved_vs_provisional" : "provisional", ids: fb && !fa ? [b.id, a.id] : [a.id, b.id] });
+    }
+  });
+  return { conflicts, possible };
+}
+
 export async function retrieveEvidence(db: RetrievalReader, q: Search) {
   const types = q.termType ? [q.termType] : understandQuery(q.question).termTypes;
   const passages = await searchChunks(db, q);
-  if (!types.length && !passages.length) return { approved: [], unreviewed: [], conflicts: [], passages, missing: types, termLimitReached: false };
+  if (!types.length && !passages.length) return { approved: [], unreviewed: [], conflicts: [], possibleConflicts: [], passages, missing: types, termLimitReached: false };
   const rows = await db.execute<Pick<Passage, "runId" | "documentId" | "documentVersionId" | "supplierId"> & { id: string }>(
     sql`select distinct t.id,c.run_id "runId",c.document_id "documentId",c.document_version_id "documentVersionId",c.supplier_id "supplierId" from ${visibleChunks(q)} cross join lateral (${matchingTerms(q, types)}) t ${types.length ? sql.empty() : sql`where c.id in ${passages.map((p) => p.id)}`} order by t.id limit 101`,
   );
@@ -203,22 +241,8 @@ export async function retrieveEvidence(db: RetrievalReader, q: Search) {
   const terms = await loadTerms(db, q.workspaceId, [...new Map(selected.map((r) => [r.runId, r])).values()], selected.map((r) => r.id));
   const approved = terms.filter((t) => isFact(t.status));
   const unreviewed = terms.filter((t) => t.status === "proposed" || t.status === "changed");
-  const conflicts = approved.flatMap((a, i) =>
-    approved
-      .slice(i + 1)
-      .filter(
-        (b) =>
-          a.supplierId === b.supplierId &&
-          a.type === b.type &&
-          (a.documentVersionId === b.documentVersionId || a.scope.level === "supplier" || b.scope.level === "supplier") &&
-          (a.scope.level === "supplier" || b.scope.level === "supplier" || canonicalJson(a.scope) === canonicalJson(b.scope)) &&
-          (!a.validity.until || !b.validity.from || a.validity.until >= b.validity.from) &&
-          (!b.validity.until || !a.validity.from || b.validity.until >= a.validity.from) &&
-          canonicalJson(a.rule) !== canonicalJson(b.rule),
-      )
-      .map((b) => [a.id, b.id]),
-  );
-  return { approved, unreviewed, conflicts, passages, termLimitReached: rows.length > selected.length, missing: types.filter((type) => !approved.some((t) => t.type === type)) };
+  const { conflicts, possible: possibleConflicts } = findConflicts([...approved, ...unreviewed]);
+  return { approved, unreviewed, conflicts, possibleConflicts, passages, termLimitReached: rows.length > selected.length, missing: types.filter((type) => !approved.some((t) => t.type === type)) };
 }
 
 /** Adjacent chunks in the same section and heading, with the original scope reapplied. */

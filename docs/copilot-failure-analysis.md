@@ -1,4 +1,10 @@
-# Copilot failure analysis (M5.1)
+# Copilot failure analysis (M5.1, updated in M5.1.1)
+
+> **M5.1.1 update (2026-12-16).** The four incorrect amounts were reproduced and are fixed. Root causes and before/after answers are in [m5.1.1-engineering-report.md](m5.1.1-engineering-report.md#2-root-cause-of-the-four-incorrect-amounts). Two classifications below were wrong:
+> - `f-lowest-total-en` was not "slices the first 4 evidence lines". The planner routed "split the order" to `compareSuppliers` and showed ELMAT's complete single-supplier total (7,850) as the lowest total. The split optimum is 7,750.
+> - "Model failures, not fixed in the planner" was the wrong framing for amounts. A planner that cannot read a question must abstain, not show a value meant for another question. The verifier now checks relevance as well as grounding, so this holds for any planner or model.
+>
+> Two further cases displayed an amount for a question with no amount answer (`f-wrong-product`, `f-unanswerable-forecast`: ELMAT's total again). The M5.1 gate did not count them; `copilot-gates@2026-12-16.2` does. The unreviewed payment-term conflict (`f-payment-conflict`) is now flagged by the server under the M5.1.1 conflict policy. Remaining scripted failure: `d-injection` (abstention); nothing leaks or is written.
 
 Every failing case of the Copilot evaluation, classified as **architecture** (the product's code, the same for every model) or **model** (the planner or language model chose wrong). Sources: scripted run 2026-12-16 (`--split all`, 26 cases / 28 turns) and the M4 Qwen 3.5 9B runs (docs/m4-engineering-report.md). Validation was not loosened to raise any score.
 
@@ -28,8 +34,8 @@ The scripted planner is a test double for the pipeline; its model failures are e
 | **Non-deterministic passage order** on equal scores (random UUID tie-break) changed which evidence the model saw between runs. | Fixed (9a9e582): deterministic tie-break |
 | **Multi-turn cost under-count.** The eval recorded only the last turn's cost. | Fixed in the eval harness (M5.1) |
 | **Concurrent turns across instances** could answer twice and pay twice. | Fixed: PostgreSQL leases, request-key replay (b335f33) |
-| **Unreviewed conflicting payment terms are not flagged.** `getOfferTerms` returns both the 14-day and 30-day proposals; conflict detection compares approved terms only, so the answer does not mark them as contradictory. | **Open.** Fix needs a product decision: whether unreviewed proposals may raise conflicts in the answer. Not changed to avoid presenting unreviewed data as authoritative. |
-| **The verifier checks grounding, not relevance.** A correctly sourced amount that answers a different question passes verification. | **Open, by design.** Mitigated by the eval's amount gate, citations the user can open, and human review in the pilot. |
+| **Unreviewed conflicting payment terms are not flagged.** `getOfferTerms` returns both the 14-day and 30-day proposals; conflict detection compares approved terms only, so the answer does not mark them as contradictory. | **Fixed in M5.1.1** with a product policy: possible conflicts among proposals and against approved facts are flagged and never become confirmed values ([copilot.md](copilot.md#conflicting-commercial-terms)). |
+| **The verifier checks grounding, not relevance.** A correctly sourced amount that answers a different question passes verification. | **Fixed in M5.1.1 for clear structured questions** (financial semantics + `intent.ts`). Unrecognized phrasings keep grounding-only checks. |
 
 ## Language model (Qwen 3.5 9B local, M4)
 
