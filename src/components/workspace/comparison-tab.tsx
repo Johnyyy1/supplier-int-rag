@@ -523,7 +523,7 @@ export function ComparisonTab({
   }
   if (scenario === "loading") {
     return (
-      <div role="status" aria-label="Načítám porovnání" className="space-y-2 p-4 md:p-6">
+      <div role="status" aria-label="Načítám porovnání" className="space-y-2 p-5">
         <Skeleton className="h-9 max-w-md" />
         {[0, 1, 2, 3, 4, 5, 6].map((key) => (
           <Skeleton key={key} className="h-11" />
@@ -700,7 +700,7 @@ export function ComparisonTab({
                             aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
                             style={meta?.sticky !== undefined ? { insetInlineStart: meta.sticky } : undefined}
                             className={cn(
-                              "sticky top-0 z-20 h-11 border-e border-b bg-card px-2.5 align-middle font-medium text-muted-foreground last:border-e-0",
+                              "sticky top-0 z-20 h-11 border-e border-b bg-hover px-2.5 align-middle font-medium text-muted-foreground last:border-e-0",
                               meta?.align === "end" ? "text-end" : "text-start",
                               meta?.sticky !== undefined && "z-30",
                               meta?.sticky === 36 && "shadow-[1px_0_0_var(--border)]",

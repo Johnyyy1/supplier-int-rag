@@ -46,8 +46,13 @@ export function WorkspaceMembers() {
   }), []);
   useEffect(() => { void load(); }, [load]);
 
-  if (unavailable) return <p className="text-sm text-muted-foreground">Správa členů je dostupná po přihlášení účtem (ne v lokálním ani náhledovém režimu).</p>;
-  if (!org) return <p className="text-sm text-muted-foreground" aria-live="polite">Načítám členy…</p>;
+  if (unavailable) return (
+    <section aria-labelledby="members-heading" className="card px-5 py-4">
+      <h2 id="members-heading" className="text-[15px] font-semibold">Členové prostoru</h2>
+      <p className="mt-0.5 text-sm text-muted-foreground">Správa členů je dostupná po přihlášení účtem (ne v lokálním ani náhledovém režimu).</p>
+    </section>
+  );
+  if (!org) return <div role="status" aria-label="Načítám členy…" className="space-y-3"><div className="skeleton h-5 w-48 rounded" /><div className="skeleton h-32 rounded-2xl" /></div>;
   const manager = me?.role === "owner" || me?.role === "admin";
   const assignable = (Object.keys(ROLE_LABEL) as Role[]).filter((r) => r !== "owner" || me?.role === "owner");
 
@@ -72,12 +77,12 @@ export function WorkspaceMembers() {
   }
 
   return (
-    <div className="account-sections">
+    <div className="space-y-8">
       <section aria-labelledby="members-heading">
-        <h2 id="members-heading" className="text-base font-medium">Členové prostoru {org.name}</h2>
-        <ul className="mt-3 divide-y rounded-lg border">
+        <h2 id="members-heading" className="text-[15px] font-semibold">Členové prostoru {org.name}</h2>
+        <ul className="card mt-3 divide-y overflow-hidden">
           {org.members.map((m) => (
-            <li key={m.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <li key={m.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{m.user.name}{m.userId === me?.userId && <span className="text-muted-foreground"> (vy)</span>}</p>
                 <p className="truncate text-xs text-muted-foreground">{m.user.email}</p>
@@ -100,8 +105,8 @@ export function WorkspaceMembers() {
 
       {manager && (
         <section aria-labelledby="invite-heading">
-          <h2 id="invite-heading" className="text-base font-medium">Pozvat kolegu</h2>
-          <form onSubmit={invite} className="mt-3 flex flex-wrap items-end gap-3">
+          <h2 id="invite-heading" className="text-[15px] font-semibold">Pozvat kolegu</h2>
+          <form onSubmit={invite} className="card mt-3 flex flex-wrap items-end gap-3 p-5">
             <div className="min-w-56 flex-1 space-y-1.5">
               <Label htmlFor="invite-email">E-mail</Label>
               <Input id="invite-email" name="email" type="email" required />
@@ -117,7 +122,7 @@ export function WorkspaceMembers() {
           </form>
           <p className="mt-2 text-xs text-muted-foreground">{ROLE_HINT[role]}</p>
           {link && (
-            <div className="mt-3 rounded-lg border bg-muted/40 p-3 text-sm" aria-live="polite">
+            <div className="mt-3 rounded-xl bg-primary-subtle/60 p-4 text-sm" aria-live="polite">
               <p>Pošlete kolegovi tento odkaz (platí 7 dní, jen pro zadaný e-mail):</p>
               <div className="mt-2 flex gap-2">
                 <Input readOnly value={link} aria-label="Odkaz pozvánky" onFocus={(e) => e.currentTarget.select()} />
@@ -126,9 +131,9 @@ export function WorkspaceMembers() {
             </div>
           )}
           {org.invitations.some((i) => i.status === "pending") && (
-            <ul className="mt-4 divide-y rounded-lg border">
+            <ul className="card mt-4 divide-y overflow-hidden">
               {org.invitations.filter((i) => i.status === "pending").map((i) => (
-                <li key={i.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+                <li key={i.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
                   <span className="min-w-0 flex-1 truncate">{i.email} · {ROLE_LABEL[i.role]}</span>
                   <span className="text-xs text-muted-foreground">platí do {new Date(i.expiresAt).toLocaleDateString("cs-CZ")}</span>
                   <Button variant="outline" size="sm" onClick={() => act("/organization/cancel-invitation", { invitationId: i.id }, "Pozvánka zrušena.")}>Zrušit</Button>
@@ -140,7 +145,7 @@ export function WorkspaceMembers() {
       )}
 
       <section aria-labelledby="account-heading">
-        <h2 id="account-heading" className="text-base font-medium">Účet</h2>
+        <h2 id="account-heading" className="text-[15px] font-semibold">Účet</h2>
         <Button className="mt-3" variant="outline" onClick={async () => { await authApi("/sign-out", {}); router.replace("/sign-in"); }}>Odhlásit se</Button>
       </section>
     </div>

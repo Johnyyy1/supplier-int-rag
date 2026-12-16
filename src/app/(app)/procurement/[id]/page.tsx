@@ -7,7 +7,7 @@ import { isUuid } from "@/lib/ids";
 export const metadata: Metadata = { title: "Nákupní požadavek" };
 
 export default function Page(props: PageProps<"/procurement/[id]">) {
-  return <Suspense fallback={<div className="p-4 md:p-6" role="status">Načítám požadavek…</div>}><Content {...props} /></Suspense>;
+  return <Suspense fallback={<div className="px-4 pt-3 pb-6 md:px-6" role="status">Načítám požadavek…</div>}><Content {...props} /></Suspense>;
 }
 
 async function Content({ params }: PageProps<"/procurement/[id]">) {

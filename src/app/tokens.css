@@ -1,0 +1,96 @@
+/*
+ * Colour tokens. Light is the default; dark is the same idea at night.
+ * Neutrals, glass and the background mesh come from Maturitni-RAG (app/tokens.css); the accent,
+ * success and spacing of the Glass Workspace concept are tuned for dense financial data.
+ * Semantic money states: success = verified, warning = conditional or missing, muted = lower bound.
+ */
+:root {
+  --background: #f3f4f7;
+  --foreground: #17181d;
+  --panel: #ffffff;
+  --card: var(--panel);
+  --popover: var(--panel);
+  --surface: #fffffff2;
+  --hover: #f1f2f5;
+  --selected: #ecf0fb;
+  --muted-foreground: #5e6270;
+  --border: #e5e7ec;
+  --border-strong: #cfd2db;
+  --input: #8e929d;
+  --primary: #2853d6;
+  --primary-foreground: #ffffff;
+  --primary-subtle: #ecf1fd;
+  --focus: #2853d6;
+  --ink-foreground: #ffffff;
+  --success: #1c7a4f;
+  --success-subtle: #e6f4ec;
+  --warning: #9c5a12;
+  --warning-subtle: #fcf4e9;
+  --destructive: #b53b47;
+  --destructive-subtle: #fbedee;
+  --hairline: #0000000f;
+  --hairline-strong: #00000017;
+  --shadow-a: #0000000a;
+  --grid: #e9ecf2;
+  --axis: #c6cbd6;
+  --glass: #ffffff8c;
+  --glass-thick: #ffffffb8;
+  --glass-sheen: #ffffff8c;
+  --glass-edge-top: #fffffff2;
+  --glass-edge-bottom: #ffffff40;
+  --glass-shine: #ffffffe6;
+  --glass-shadow: #1a2a6017;
+  --glass-shadow-near: #1a2a600f;
+  --bg-a: #edf0f7;
+  --bg-b: #dfe7f8;
+  --bg-c: #e6ecf6;
+  --bg-d: #f3f4f7;
+  --bg-e: #e5f0ec;
+  /* Supplier series: one hue, three steps. Colour never carries meaning alone. */
+  --series-1: var(--primary);
+  --series-2: color-mix(in oklab, var(--primary) 58%, var(--panel));
+  --series-3: color-mix(in oklab, var(--primary) 30%, var(--panel));
+  --series-4: color-mix(in oklab, var(--foreground) 22%, var(--panel));
+}
+
+.dark {
+  --background: #0c0d11;
+  --foreground: #eceef3;
+  --panel: #17181c;
+  --surface: #131418f2;
+  --hover: #1f2026;
+  --selected: #1d2438;
+  --muted-foreground: #a2a6b2;
+  --border: #2a2c33;
+  --border-strong: #414450;
+  --input: #6e7280;
+  --primary: #8eabff;
+  --primary-foreground: #0e1220;
+  --primary-subtle: #1a2135;
+  --focus: #8eabff;
+  --ink-foreground: #101114;
+  --success: #6fd3a5;
+  --success-subtle: #13261d;
+  --warning: #e9b374;
+  --warning-subtle: #2a2116;
+  --destructive: #fa939f;
+  --destructive-subtle: #2a1619;
+  --hairline: #ffffff14;
+  --hairline-strong: #ffffff21;
+  --shadow-a: #00000000;
+  --grid: #23252c;
+  --axis: #3e414c;
+  --glass: #ffffff0f;
+  --glass-thick: #15171ecc;
+  --glass-sheen: #ffffff14;
+  --glass-edge-top: #ffffff33;
+  --glass-edge-bottom: #ffffff08;
+  --glass-shine: #ffffff1f;
+  --glass-shadow: #00000080;
+  --glass-shadow-near: #00000066;
+  --bg-a: #07080b;
+  --bg-b: #101632;
+  --bg-c: #0b1322;
+  --bg-d: #0a0b10;
+  --bg-e: #08130f;
+}

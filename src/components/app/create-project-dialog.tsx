@@ -28,7 +28,7 @@ export function CreateProjectDialog({ open, onOpenChange, trigger }: { open: boo
   const [error, setError] = useState("");
   return <FormDialog open={open} onOpenChange={onOpenChange} trigger={trigger} loading={loading}
     title="Nové porovnání" description="Založte projekt. Nabídky dodavatelů přidáte v dalším kroku."
-    contentProps={{ onOpenAutoFocus: (event) => { event.preventDefault(); submitted.current = false; setLoading(false); nameRef.current?.focus(); } }}
+    contentProps={{ initialFocus: () => { submitted.current = false; setLoading(false); return nameRef.current; } }}
     onSubmit={(event) => {
       event.preventDefault();
       if (submitted.current) return;

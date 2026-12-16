@@ -31,7 +31,7 @@ function MatchCard({
   const { line } = offer;
   const locator = line.evidence.find((item) => item.fieldName === "Popis")?.sourceLocator;
   return (
-    <li className="rounded-xl border bg-card">
+    <li className="card">
       <div className="grid md:grid-cols-[minmax(0,1fr)_32px_minmax(0,1fr)]">
         <div className="p-4">
           <p className="text-xs text-muted-foreground">Požadovaný produkt</p>
@@ -120,7 +120,7 @@ export function MatchingTab({
   const visible = groups[view];
 
   return (
-    <div className="max-w-5xl space-y-4 p-4 md:p-6">
+    <div className="mx-auto max-w-[1600px] space-y-4 px-4 pt-3 pb-6 md:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-medium">Párování produktů</h2>
@@ -147,7 +147,7 @@ export function MatchingTab({
       </div>
 
       {visible.length === 0 ? (
-        <div className="rounded-xl border bg-card">
+        <div className="card">
           {view === "open" ? (
             <StateMessage
               icon={CircleCheck}

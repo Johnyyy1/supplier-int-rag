@@ -92,15 +92,15 @@ export function ProjectWorkspaceView({
     [],
   );
 
-  const TAB_LABEL_CLASS = "h-9 flex-none px-2.5";
+  const TAB_LABEL_CLASS = "flex-none px-3";
   const pending = comparison.counts.pendingMatches;
 
   return (
-    <div className="flex flex-col md:h-full md:min-h-[640px]">
-      <header className="shrink-0 bg-card px-4 pt-4 pb-3 md:px-6">
+    <div className="flex flex-col gap-3 md:h-full md:min-h-[640px]">
+      <header className="shrink-0 px-4 pt-3 md:px-6">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div className="min-w-0 flex-[1_1_24rem]">
-            <h1 className="text-xl leading-tight font-medium tracking-[-0.01em]">{project.name}</h1>
+            <h1 className="text-2xl leading-tight font-semibold tracking-[-0.025em] text-balance">{project.name}</h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-table text-muted-foreground">
               <ProjectStatusLabel status={project.status} />
               <span className="tabular">{countOf(suppliers.length, SUPPLIERS)}</span>
@@ -109,11 +109,11 @@ export function ProjectWorkspaceView({
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="lg" className="px-3" onClick={() => exportRows(comparison.rows)}>
+            <Button variant="outline" onClick={() => exportRows(comparison.rows)}>
               <Download aria-hidden="true" />
               Exportovat CSV
             </Button>
-            <Button size="lg" className="px-3" onClick={() => setAddOffersOpen(true)}>
+            <Button onClick={() => setAddOffersOpen(true)}>
               <Plus aria-hidden="true" />
               Přidat nabídky
             </Button>
@@ -122,8 +122,8 @@ export function ProjectWorkspaceView({
       </header>
 
       <Tabs value={tab} onValueChange={changeTab} className="flex min-h-0 flex-1 flex-col gap-0">
-        <div className="shrink-0 overflow-x-auto border-b bg-card px-2 md:px-4">
-          <TabsList variant="line" aria-label="Části projektu" className="h-10 gap-1 p-0">
+        <div className="shrink-0 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] md:px-6">
+          <TabsList aria-label="Části projektu">
             <TabsTrigger value="overview" className={TAB_LABEL_CLASS}>Přehled</TabsTrigger>
             <TabsTrigger value="comparison" className={TAB_LABEL_CLASS}>Porovnání</TabsTrigger>
             <TabsTrigger value="matching" className={TAB_LABEL_CLASS}>
@@ -145,7 +145,7 @@ export function ProjectWorkspaceView({
         <TabsContent value="overview" className="min-h-0 flex-1 overflow-y-auto">
           <OverviewTab workspace={workspace} comparison={comparison} onOpenTab={changeTab} />
         </TabsContent>
-        <TabsContent value="comparison" className="flex min-h-0 flex-1 flex-col">
+        <TabsContent value="comparison" className="card mx-2.5 flex min-h-0 flex-1 flex-col overflow-hidden max-md:mb-2.5">
           <ComparisonTab
             workspace={workspace}
             insights={insights}

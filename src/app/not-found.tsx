@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-dvh items-center justify-center">
+    <main className="relative flex min-h-dvh items-center justify-center px-4">
+      <div aria-hidden="true" className="mesh-app fixed inset-0 -z-10" />
       <StateMessage icon={FileQuestion} title="Tuto stránku jsme nenašli" description="Odkaz může být neúplný nebo stránka už neexistuje.">
         <Button asChild>
           <Link href="/">Přejít na úvodní stránku</Link>

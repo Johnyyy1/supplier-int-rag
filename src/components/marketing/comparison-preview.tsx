@@ -33,7 +33,7 @@ export function ComparisonPreview({ workspace }: { workspace: ProjectWorkspace }
         })}
       </div>
       <div className="si-hero-workspace">
-        <div className="flex items-center justify-between gap-4 border-b px-4 py-3 sm:px-5">
+        <div className="flex items-center justify-between gap-4 border-b px-5 py-3.5 sm:px-5">
           <p className="flex min-w-0 items-center gap-2 truncate text-sm font-medium"><Layers3 className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{workspace.project.name}</p>
           <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">
             <FlaskConical className="size-3" strokeWidth={1.75} aria-hidden="true" />

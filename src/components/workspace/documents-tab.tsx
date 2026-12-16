@@ -52,7 +52,7 @@ export function DocumentsTab({
   ];
 
   return (
-    <div className="max-w-5xl space-y-4 p-4 md:p-6">
+    <div className="mx-auto max-w-[1600px] space-y-4 px-4 pt-3 pb-6 md:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-medium">Dokumenty</h2>
@@ -67,7 +67,7 @@ export function DocumentsTab({
         <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
         Stavy ukázkových dokumentů jsou předem připravené. Nad smyšlenými soubory neběžela žádná skutečná extrakce.
       </p>
-      <ul className="divide-y rounded-xl border bg-card">
+      <ul className="divide-y card">
         {rows.map((row) => (
           <li key={row.id} className="grid gap-x-4 gap-y-1 p-4 md:grid-cols-[minmax(0,1fr)_7rem_8.5rem] md:items-start">
             <div className="flex min-w-0 gap-2.5">

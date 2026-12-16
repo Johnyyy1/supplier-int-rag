@@ -23,7 +23,7 @@ export function AnalysisTab({
   onOpenEvidence: (requirementId: string) => void;
 }) {
   return (
-    <div className="grid max-w-5xl items-start gap-6 p-4 md:p-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+    <div className="mx-auto grid max-w-[1600px] items-start gap-6 px-4 pt-3 pb-6 md:px-6 lg:grid-cols-[minmax(0,1fr)_280px]">
       <section aria-labelledby="analysis-heading" className="min-w-0 space-y-3">
         <div>
           <h2 id="analysis-heading" className="text-base font-medium">Postřehy k porovnání</h2>
@@ -33,13 +33,13 @@ export function AnalysisTab({
           </p>
         </div>
         {insights.length === 0 ? (
-          <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
+          <p className="card p-4 text-sm text-muted-foreground">
             V tomto projektu teď pravidla nenacházejí nic, co by vyžadovalo pozornost.
           </p>
         ) : (
           <ol className="space-y-3">
             {insights.map((insight) => (
-              <li key={insight.id} className="rounded-xl border bg-card p-4">
+              <li key={insight.id} className="card p-4">
                 <h3 className={cn("text-sm font-medium", insight.tone === "warning" && "text-warning")}>{insight.title}</h3>
                 <p className="mt-1 max-w-[70ch] text-sm leading-relaxed text-muted-foreground">{insight.detail}</p>
                 <div className="mt-3 border-t pt-2.5">

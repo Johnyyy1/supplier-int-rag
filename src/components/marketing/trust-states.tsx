@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { ArrowUpRight, Check, CircleDashed, X } from "lucide-react";
-import { Popover } from "radix-ui";
+import { Popover } from "@base-ui/react/popover";
 
 export function TrustStates() {
   const [open, setOpen] = useState(false);
@@ -19,32 +19,32 @@ export function TrustStates() {
       <div className="si-review-offer">
         <p className="si-review-label"><span>B</span> Dodavatel B</p>
         <p className="si-review-description">Jistič 16 A, 1P, char. B</p>
-        <Popover.Root open={open} onOpenChange={setOpen}>
-          <Popover.Trigger asChild>
-            <button ref={trigger} className="si-review-missing" onFocus={(event) => {
-              if (!restoringFocus.current && event.currentTarget.matches(":focus-visible")) setOpen(true);
-            }}>
-              <CircleDashed size={16} aria-hidden="true" /> Vypínací schopnost neuvedena <ArrowUpRight size={14} aria-hidden="true" />
-            </button>
+        <Popover.Root open={open} onOpenChange={(next) => setOpen(next)}>
+          <Popover.Trigger ref={trigger} className="si-review-missing" onFocus={(event) => {
+            if (!restoringFocus.current && event.currentTarget.matches(":focus-visible")) setOpen(true);
+          }}>
+            <CircleDashed size={16} aria-hidden="true" /> Vypínací schopnost neuvedena <ArrowUpRight size={14} aria-hidden="true" />
           </Popover.Trigger>
           <Popover.Portal>
-            <Popover.Content className="si-review-popover" side="top" align="start" sideOffset={10} collisionPadding={16}
-              aria-labelledby="review-explanation-title" aria-describedby="review-explanation-text"
-              onOpenAutoFocus={(event) => event.preventDefault()}
-              onCloseAutoFocus={(event) => {
-                event.preventDefault();
-                if (document.activeElement === document.body || document.activeElement === trigger.current || document.activeElement?.closest(".si-review-popover")) {
-                  restoringFocus.current = true;
-                  trigger.current?.focus();
-                  restoringFocus.current = false;
-                }
-              }}>
-              <div className="si-review-popoverHead"><span>Chybějící specifikace</span><Popover.Close aria-label="Zavřít vysvětlení"><X size={16} aria-hidden="true" /></Popover.Close></div>
-              <h3 id="review-explanation-title">Je to také 6 kA?</h3>
-              <p id="review-explanation-text">Dodavatel B vypínací schopnost neuvádí. Proud, počet pólů a charakteristika odpovídají, ale bez tohoto údaje nelze potvrdit, že jde o totožný produkt.</p>
-              <p className="si-review-action">Před potvrzením shody ověřte údaj u dodavatele.</p>
-              <Popover.Arrow width={12} height={6} />
-            </Popover.Content>
+            <Popover.Positioner side="top" align="start" sideOffset={10} collisionPadding={16} className="z-60">
+              <Popover.Popup className="si-review-popover"
+                aria-labelledby="review-explanation-title" aria-describedby="review-explanation-text"
+                initialFocus={false}
+                finalFocus={() => {
+                  if (document.activeElement === document.body || document.activeElement === trigger.current || document.activeElement?.closest(".si-review-popover")) {
+                    restoringFocus.current = true;
+                    trigger.current?.focus();
+                    restoringFocus.current = false;
+                  }
+                  return false;
+                }}>
+                <div className="si-review-popoverHead"><span>Chybějící specifikace</span><Popover.Close aria-label="Zavřít vysvětlení"><X size={16} aria-hidden="true" /></Popover.Close></div>
+                <h3 id="review-explanation-title">Je to také 6 kA?</h3>
+                <p id="review-explanation-text">Dodavatel B vypínací schopnost neuvádí. Proud, počet pólů a charakteristika odpovídají, ale bez tohoto údaje nelze potvrdit, že jde o totožný produkt.</p>
+                <p className="si-review-action">Před potvrzením shody ověřte údaj u dodavatele.</p>
+                <Popover.Arrow className="si-review-arrow"><svg width="12" height="6" viewBox="0 0 12 6" aria-hidden="true"><path d="M0 0h12L6 6z" /></svg></Popover.Arrow>
+              </Popover.Popup>
+            </Popover.Positioner>
           </Popover.Portal>
         </Popover.Root>
       </div>

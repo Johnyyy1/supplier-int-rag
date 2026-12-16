@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DocumentStatusLabel } from "@/components/status";
@@ -45,17 +45,21 @@ export function toDocumentRows(documents: RealDocument[]): DocumentRow[] {
 export function DocumentsTable({
   documents,
   records,
+  children,
 }: {
   documents: DocumentRow[];
   records: Records;
+  /** Optional card header, rendered inside the same surface as the table. */
+  children?: ReactNode;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border bg-card">
+    <div className="overflow-hidden card">
+      {children}
       <table className="w-full table-fixed text-left text-sm">
         <caption className="sr-only">Dokumenty dodavatelů</caption>
-        <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
+        <thead className={`border-b bg-hover/60 text-xs text-muted-foreground ${children ? "border-t" : ""}`}>
           <tr>
-            <th className="px-4 py-3 font-medium">Dokument</th>
+            <th className="py-3 ps-4 pe-4 font-medium sm:ps-5">Dokument</th>
             <th className="hidden w-[16%] p-3 font-medium md:table-cell">
               Dodavatel
             </th>
@@ -76,7 +80,7 @@ export function DocumentsTable({
             );
             return (
               <Row key={d.id} href={`/documents/${d.id}`}>
-                <td className="px-4 py-3">
+                <td className="py-3 ps-4 pe-4 sm:ps-5">
                   <div className="flex min-w-0 items-center gap-3">
                     <FormatIcon format={d.format} />
                     <div className="min-w-0">
@@ -264,7 +268,7 @@ export function DocumentsView({ id }: { id?: string }) {
                 )}
               </div>
               <section className="rounded-xl border bg-muted/30 p-4">
-                <h2 className="text-sm font-medium">
+                <h2 className="text-[15px] font-semibold">
                   Originální soubor není k dispozici
                 </h2>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">

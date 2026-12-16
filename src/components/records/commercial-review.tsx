@@ -1,6 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { CircleCheck, CircleDashed, CircleSlash, History, PencilLine, RefreshCw, TriangleAlert } from "lucide-react";
+import { Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
+import { SectionHeader } from "@/components/ui/section-header";
 import { api, type DocumentDetail } from "@/lib/uploads";
 import {
   describeRule,
@@ -16,6 +19,13 @@ import {
   type TermValue,
 } from "@/lib/commercial/terms";
 
+const STATUS_ICON = {
+  proposed: { icon: CircleDashed, tone: "warning" },
+  approved: { icon: CircleCheck, tone: "success" },
+  corrected: { icon: PencilLine, tone: "info" },
+  rejected: { icon: CircleSlash, tone: "neutral" },
+  changed: { icon: RefreshCw, tone: "warning" },
+} as const;
 const actions = { approve: "Schválit", correct: "Opravit", reject: "Zamítnout", reopen: "Znovu otevřít" };
 const kinds: Record<RuleKind, string> = {
   charge: "Poplatek",
@@ -253,34 +263,34 @@ function Proposal({ term: t, data, reload, active }: Props & { term: StoredTerm 
     }
   }
   return (
-    <article className="space-y-2 py-4 text-sm wrap-anywhere" id={"term-" + t.id}>
-      <div className="flex flex-wrap justify-between gap-2">
+    <article className="space-y-2.5 px-4 py-4 text-sm wrap-anywhere sm:px-5" id={"term-" + t.id}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 ref={title} tabIndex={-1} className="font-medium">
           {TYPE_LABEL[t.type]}
         </h3>
-        <span role="status">{STATUS_LABEL[t.status]}</span>
+        <span role="status"><Status icon={STATUS_ICON[t.status].icon} tone={STATUS_ICON[t.status].tone}>{STATUS_LABEL[t.status]}</Status></span>
       </div>
-      <p>{summary(t, t)}</p>
+      <p className="tabular">{summary(t, t)}</p>
       {t.flags.includes("instruction_like") && (
-        <strong className="block rounded-md border border-warning p-3">Pozor! {FLAG_LABEL.instruction_like}</strong>
+        <strong className="flex gap-2 rounded-lg bg-warning-subtle px-3 py-2.5 font-medium"><TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />Pozor! {FLAG_LABEL.instruction_like}</strong>
       )}
-      <blockquote className="border-l-2 pl-3 text-muted-foreground">
+      <blockquote className="rounded-e-lg border-s-2 border-primary/50 bg-hover/60 px-3 py-2 text-table">
         {t.source.excerpt}
-        <footer className="mt-1 text-xs">{t.source.locator ?? t.source.rowIds.join(", ")}</footer>
+        <footer className="mt-1 text-xs text-muted-foreground">{t.source.locator ?? t.source.rowIds.join(", ")}</footer>
       </blockquote>
       {t.flags
         .filter((f) => f !== "instruction_like")
         .map((f) => (
-          <p key={f} className="text-xs">
+          <p key={f} className="text-xs text-muted-foreground">
             {FLAG_LABEL[f]}
           </p>
         ))}
       {history.length > 0 && (
-        <details>
-          <summary className="cursor-pointer py-1">Historie ({history.length})</summary>
-          <p>Původní návrh · {summary(t, t.proposed)}</p>
+        <details className="group text-table">
+          <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-md py-1 font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden"><History className="size-3.5" aria-hidden="true" />Historie ({history.length})</summary>
+          <p className="mt-1 text-muted-foreground">Původní návrh · {summary(t, t.proposed)}</p>
           {history.map((e) => (
-            <p key={e.sequence} className="mt-2">
+            <p key={e.sequence} className="tabular mt-1.5">
               {new Date(e.createdAt).toLocaleString("cs-CZ")} · {e.actor} · {actions[e.action]} {e.value && summary(t, e.value)}{" "}
               {e.note}
             </p>
@@ -295,17 +305,17 @@ function Proposal({ term: t, data, reload, active }: Props & { term: StoredTerm 
       {!edit ? (
         <fieldset disabled={busy || active} className="flex flex-wrap gap-2" aria-label={TYPE_LABEL[t.type]}>
           {t.status === "proposed" || t.status === "changed" ? (
-            <Button onClick={() => decide("approve")}>Schválit</Button>
+            <Button size="sm" onClick={() => decide("approve")}>Schválit</Button>
           ) : (
-            <Button variant="outline" onClick={() => decide("reopen")}>
+            <Button size="sm" variant="outline" onClick={() => decide("reopen")}>
               Znovu otevřít
             </Button>
           )}
-          <Button variant="outline" onClick={() => setEdit("correct")}>
+          <Button size="sm" variant="ghost" onClick={() => setEdit("correct")}>
             Opravit
           </Button>
           {t.status !== "rejected" && (
-            <Button variant="outline" onClick={() => setEdit("reject")}>
+            <Button size="sm" variant="ghost" onClick={() => setEdit("reject")}>
               Zamítnout
             </Button>
           )}
@@ -326,7 +336,7 @@ function Proposal({ term: t, data, reload, active }: Props & { term: StoredTerm 
         >
           <fieldset
             disabled={busy || active}
-            className="grid min-w-0 gap-3 rounded-lg bg-muted/40 p-3 sm:grid-cols-2 lg:grid-cols-3"
+            className="materialize grid min-w-0 gap-3 rounded-xl bg-hover/60 p-3 sm:grid-cols-2 lg:grid-cols-3"
           >
             {edit === "correct" && <RuleEditor term={t} items={data.items} />}
             <label className="col-span-full">
@@ -355,14 +365,14 @@ function Proposal({ term: t, data, reload, active }: Props & { term: StoredTerm 
 export function CommercialReview(props: Props) {
   const terms = props.data.terms;
   return (
-    <section id="commercial" aria-labelledby="terms-heading" className="min-w-0 rounded-xl border bg-card p-4">
-      <h2 id="terms-heading" className="font-medium">
-        Obchodní podmínky ({terms.length})
-      </h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {terms.length ? "Do výpočtu vstupují jen schválené a opravené hodnoty." : "Dokument zatím nemá žádné návrhy podmínek."}
-      </p>
-      <div className="divide-y">
+    <section id="commercial" aria-labelledby="terms-heading" className="min-w-0 card scroll-mt-20 overflow-hidden">
+      <SectionHeader
+        as="h2"
+        id="terms-heading"
+        title={<>Obchodní podmínky <span className="tabular font-normal text-muted-foreground">({terms.length})</span></>}
+        meta={terms.length ? "Do výpočtu vstupují jen schválené a opravené hodnoty." : "Dokument zatím nemá žádné návrhy podmínek."}
+      />
+      <div className="divide-y border-t empty:hidden">
         {terms.map((t) => (
           <Proposal key={t.id} term={t} {...props} />
         ))}

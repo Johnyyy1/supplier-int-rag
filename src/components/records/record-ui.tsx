@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Search, SearchX, MoreHorizontal, ArrowUpRight } from "lucide-react";
+import { Search, SearchX, MoreHorizontal, ArrowLeft, ArrowUpRight } from "lucide-react";
 import type { ReactNode, ComponentProps } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { demoActions, useDemoState } from "@/lib/demo/store";
 
 export const pageClass =
-  "mx-auto w-full max-w-[1440px] space-y-6 p-4 md:p-6 lg:p-8";
+  "mx-auto w-full max-w-[1600px] space-y-6 px-4 pt-3 pb-6 md:px-6";
 export function Header({
   title,
   description,
@@ -35,13 +35,22 @@ export function Header({
   return (
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-2xl font-medium tracking-tight wrap-anywhere">
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] wrap-anywhere">
           {title}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">{description}</p>
       </div>
       {action}
     </header>
+  );
+}
+/** Back link above a detail page title, as on the purchase request. */
+export function BackLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="group inline-flex items-center gap-1 rounded-sm text-table text-muted-foreground transition-colors hover:text-foreground">
+      <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />
+      {children}
+    </Link>
   );
 }
 export function DemoNote() {

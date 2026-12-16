@@ -324,16 +324,16 @@ export function EvidencePanel({
         inert={!open}
         data-open={open}
         className={cn(
-          "fixed end-0 top-0 bottom-0 z-40 flex w-full flex-col overscroll-contain bg-card shadow-panel transition-[translate,visibility,opacity] md:top-13 md:w-[440px]",
+          "fixed inset-x-0 bottom-0 z-40 flex h-[88dvh] w-full flex-col overscroll-contain rounded-t-[28px] bg-panel shadow-floating transition-[translate,visibility,opacity] md:inset-x-auto md:end-2.5 md:top-[calc(72px+var(--safe-t))] md:bottom-2.5 md:h-auto md:w-[440px] md:rounded-[22px]",
           "ease-drawer duration-240 data-[open=false]:duration-180",
-          "starting:translate-x-full data-[open=false]:invisible data-[open=false]:translate-x-full",
-          "motion-reduce:starting:translate-x-0 motion-reduce:starting:opacity-0 motion-reduce:data-[open=false]:translate-x-0 motion-reduce:data-[open=false]:opacity-0",
+          "max-md:starting:translate-y-full max-md:data-[open=false]:translate-y-full md:starting:translate-x-[calc(100%+16px)] data-[open=false]:invisible md:data-[open=false]:translate-x-[calc(100%+16px)]",
+          "motion-reduce:starting:opacity-0 motion-reduce:data-[open=false]:opacity-0 max-md:motion-reduce:starting:translate-y-0 max-md:motion-reduce:data-[open=false]:translate-y-0 md:motion-reduce:starting:translate-x-0 md:motion-reduce:data-[open=false]:translate-x-0",
         )}
       >
-        <div className="flex shrink-0 items-start gap-3 px-4 pt-3.5 pb-3">
+        <div className="flex shrink-0 items-start gap-3 px-5 pt-4 pb-3">
           <div className="min-w-0 flex-1">
             <p className="text-xs text-muted-foreground">Důkazy k položce</p>
-            <h2 id="evidence-title" ref={headingRef} tabIndex={-1} className="text-base leading-snug font-medium outline-none">
+            <h2 id="evidence-title" ref={headingRef} tabIndex={-1} className="text-[17px] leading-snug font-semibold tracking-[-0.015em] outline-none">
               {row.product.canonicalName}
             </h2>
             <p className="mt-0.5 font-mono text-xs text-muted-foreground wrap-anywhere">
@@ -366,12 +366,12 @@ export function EvidencePanel({
                           type="button"
                           aria-current={isActive || undefined}
                           onClick={() => onSelectLine(offer.line.id)}
-                          className="flex min-h-10 w-full flex-wrap items-center justify-between gap-x-3 gap-y-0.5 rounded-md px-2 py-1.5 text-start text-table transition-colors duration-150 hover:bg-muted aria-current:bg-primary-subtle"
+                          className="press flex min-h-10 w-full flex-wrap items-center justify-between gap-x-3 gap-y-0.5 rounded-lg px-2.5 py-1.5 text-start text-table hover:bg-hover aria-current:bg-selected"
                         >
                           <span className="font-medium">{offer.supplier.shortName}</span>
                           <span className="ms-auto flex flex-wrap items-center justify-end gap-x-2.5">
                             <OfferStateLabel state={offer.state} />
-                            <span className={cn("tabular", row.best?.line.id === offer.line.id && "font-medium")}>
+                            <span className={cn("num", row.best?.line.id === offer.line.id && "font-semibold")}>
                               {offer.unitPrice !== null && `${formatPrice(offer.unitPrice)} Kč/${offer.unit}`}
                             </span>
                           </span>

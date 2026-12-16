@@ -15,11 +15,13 @@ try {
   await page.mouse.click(10, 10);
   assert.equal(await dialog.isVisible(), true);
   await page.keyboard.press('Shift+Tab');
-  assert.equal(await page.evaluate(() => !!document.activeElement.closest('[role="dialog"]')), true);
+  // Base UI wraps focus through a focus guard one tick later than Radix did.
+  await page.waitForFunction(() => !!document.activeElement.closest('[role="dialog"]'), null, { timeout: 1000 });
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden' });
   await page.waitForFunction(() => document.activeElement?.textContent === 'Odstranění projektu');
   await page.getByRole('button', { name: 'Odstranění projektu', exact: true }).click();
+  await page.waitForFunction(() => document.activeElement?.textContent === 'Zrušit');
   await page.keyboard.press('Enter');
   await dialog.waitFor({ state: 'hidden' });
   await page.getByRole('button', { name: 'Odstranění projektu', exact: true }).click();

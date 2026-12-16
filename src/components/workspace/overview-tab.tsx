@@ -1,3 +1,4 @@
+import { BasisTag } from "@/components/ui/money";
 import { ChevronRight } from "lucide-react";
 import { Status } from "@/components/status";
 import type { Comparison, SupplierSummary } from "@/lib/domain/comparison";
@@ -49,12 +50,12 @@ export function OverviewTab({
   ].filter((item) => item !== false);
 
   return (
-    <div className="grid max-w-[1280px] items-start gap-6 p-4 md:p-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid mx-auto max-w-[1600px] items-start gap-6 px-4 pt-3 pb-6 md:px-6 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0 space-y-6">
         <p className="max-w-[72ch] text-sm leading-relaxed text-muted-foreground">{workspace.project.description}</p>
-        <section aria-labelledby="supplier-summary" className="overflow-hidden rounded-xl border bg-card">
-          <div className="border-b px-4 py-3">
-            <h2 id="supplier-summary" className="text-sm font-medium">Nákup od jednoho dodavatele</h2>
+        <section aria-labelledby="supplier-summary" className="overflow-hidden card">
+          <div className="border-b px-5 py-3.5">
+            <h2 id="supplier-summary" className="text-[15px] font-semibold">Nákup od jednoho dodavatele</h2>
             <p className="mt-0.5 text-table text-muted-foreground">
               Součet zahrnuje jen položky, které lze spočítat. Neúplná nabídka se neoznačuje jako konečná cena.
             </p>
@@ -97,12 +98,12 @@ export function OverviewTab({
         </section>
       </div>
       <div className="space-y-6">
-        <section aria-labelledby="best-mix" className="rounded-xl border bg-card p-4">
-          <h2 id="best-mix" className="text-sm font-medium">Nejnižší ceny po položkách</h2>
+        <section aria-labelledby="best-mix" className="card p-4">
+          <h2 id="best-mix" className="text-[15px] font-semibold">Nejnižší ceny po položkách</h2>
           <BestMix comparison={comparison} />
         </section>
-        <section aria-labelledby="todo" className="overflow-hidden rounded-xl border bg-card">
-          <h2 id="todo" className="border-b px-4 py-3 text-sm font-medium">K vyřešení</h2>
+        <section aria-labelledby="todo" className="overflow-hidden card">
+          <h2 id="todo" className="border-b px-5 py-3.5 text-[15px] font-semibold">K vyřešení</h2>
           {todo.length === 0 ? (
             <p className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
               <CircleCheck className="size-4 text-success" aria-hidden="true" />
@@ -144,11 +145,11 @@ export function BestMix({ comparison }: { comparison: Comparison }) {
   if (!withBest) return <p className="mt-2 text-sm text-muted-foreground">Zatím bez ověřených cen.</p>;
   return (
     <>
-          <p className="tabular mt-2 text-2xl leading-tight font-medium tracking-[-0.01em]">
-            {!isExact && <span className="text-base font-normal text-muted-foreground">alespoň </span>}
-            {formatWholeCzk(bestTotal)}
+          <p className="tabular mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-2xl leading-tight font-semibold tracking-[-0.02em]">
+            <span>{!isExact && <span className="text-base font-normal text-muted-foreground">alespoň </span>}{formatWholeCzk(bestTotal)}</span>
+            {!isExact && <BasisTag basis="lower_bound" className="text-xs font-medium tracking-normal" />}
           </p>
-          <p className="mt-1.5 text-table leading-normal text-muted-foreground">
+          <p className="mt-1.5 text-table leading-normal text-pretty text-muted-foreground">
             Bez DPH a bez dopravy, pro {withBest} z {rows.length} položek s ověřenou cenou.
             {shippingUnknown > 0 && ` U ${shippingUnknown} z vybraných dodavatelů není známa doprava.`}
             {missingBest > 0 && ` ${countOf(missingBest, ITEMS)} zatím nejde vyčíslit.`}

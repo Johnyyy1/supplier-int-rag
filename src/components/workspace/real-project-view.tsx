@@ -26,7 +26,7 @@ export function RealProjectView({ id }: { id: string }) {
   );
   const [addOpen, setAddOpen] = useState(false);
 
-  if (loading) return <div className="p-4 md:p-6" role="status">Načítám projekt…</div>;
+  if (loading) return <div className="px-4 pt-3 pb-6 md:px-6" role="status">Načítám projekt…</div>;
   if (!data)
     return (
       <StateMessage
@@ -45,10 +45,10 @@ export function RealProjectView({ id }: { id: string }) {
   const requested = project.requestedItems.split("\n").map((line) => line.trim()).filter(Boolean);
 
   return (
-    <div className="max-w-5xl space-y-6 p-4 md:p-6">
+    <div className="mx-auto max-w-[1600px] space-y-6 px-4 pt-3 pb-6 md:px-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl leading-tight font-medium tracking-[-0.01em] wrap-anywhere">{project.name}</h1>
+          <h1 className="text-xl leading-tight font-semibold tracking-[-0.02em] wrap-anywhere">{project.name}</h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-table text-muted-foreground">
             <span>Vlastní data</span>
             <span>{project.baseCurrency}</span>
@@ -78,8 +78,8 @@ export function RealProjectView({ id }: { id: string }) {
 
       <ProcurementSection projectId={id} />
 
-      <section aria-labelledby="offers-heading" className="overflow-hidden rounded-xl border bg-card">
-        <h2 id="offers-heading" className="border-b px-4 py-3 text-sm font-medium">Extrahované nabídky</h2>
+      <section aria-labelledby="offers-heading" className="overflow-hidden card">
+        <h2 id="offers-heading" className="border-b px-5 py-3.5 text-[15px] font-semibold">Extrahované nabídky</h2>
         {offers.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">
             {documents.length ? "Zatím žádná dokončená extrakce." : "Zatím žádné soubory. Přidejte první nabídku."}
@@ -108,8 +108,8 @@ export function RealProjectView({ id }: { id: string }) {
         )}
       </section>
 
-      <section aria-labelledby="documents-heading" className="overflow-hidden rounded-xl border bg-card">
-        <h2 id="documents-heading" className="border-b px-4 py-3 text-sm font-medium">Dokumenty</h2>
+      <section aria-labelledby="documents-heading" className="overflow-hidden card">
+        <h2 id="documents-heading" className="border-b px-5 py-3.5 text-[15px] font-semibold">Dokumenty</h2>
         {documents.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">Zatím žádné soubory.</p>
         ) : (
@@ -143,15 +143,15 @@ export function RealProjectView({ id }: { id: string }) {
       </section>
 
       {project.description && (
-        <section className="rounded-xl border bg-card p-4">
-          <h2 className="text-sm font-medium">Popis projektu</h2>
+        <section className="card p-4">
+          <h2 className="text-[15px] font-semibold">Popis projektu</h2>
           <p className="mt-2 whitespace-pre-wrap text-sm wrap-anywhere">{project.description}</p>
         </section>
       )}
 
       {requested.length > 0 && (
-        <section aria-labelledby="requested-heading" className="overflow-hidden rounded-xl border bg-card">
-          <h2 id="requested-heading" className="border-b px-4 py-3 text-sm font-medium">Požadované produkty</h2>
+        <section aria-labelledby="requested-heading" className="overflow-hidden card">
+          <h2 id="requested-heading" className="border-b px-5 py-3.5 text-[15px] font-semibold">Požadované produkty</h2>
           <ul className="divide-y text-sm">
             {requested.map((item, index) => (
               <li key={`${item}-${index}`} className="px-4 py-2.5 wrap-anywhere">{item}</li>

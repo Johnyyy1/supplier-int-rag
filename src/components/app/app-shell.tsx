@@ -1,27 +1,31 @@
 "use client";
 
 import {
-  ChevronsUpDown,
   ChevronDown,
-  Plus,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Moon,
-  Sun,
   ChevronRight,
+  ChevronsUpDown,
   FlaskConical,
   LogOut,
-  Menu,
+  Moon,
+  MoreHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
   RotateCcw,
   Settings,
+  Sun,
+  UserRound,
 } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import { useTheme } from "next-themes";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { authApi } from "@/components/auth/auth-api";
-import { createContext, useContext, useEffect, Suspense, useId, useState, useSyncExternalStore } from "react";
+import { createContext, Suspense, useContext, useEffect, useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import { toast } from "sonner";
+import { authApi } from "@/components/auth/auth-api";
 import { LogoMark } from "@/components/logo";
-import { Button } from "@/components/ui/button";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { CopilotAvatar } from "@/components/ui/copilot-avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,63 +39,65 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { CreateProjectDialog } from "./create-project-dialog";
-import { CommandMenu } from "./command-menu";
-import { NAVIGATION } from "./shell-navigation";
-import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { CopilotDock } from "@/components/copilot/copilot-dock";
 import { demoActions, useDemoState, type DemoScenario } from "@/lib/demo/store";
+import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { CommandMenu } from "./command-menu";
+import { CreateProjectDialog } from "./create-project-dialog";
+import { isActive, nav, NAVIGATION, type NavItem } from "./shell-navigation";
+import { ShellProvider, useShell } from "./shell-context";
 
-function NavLink({
-  item,
-  active,
-  collapsed,
-  onNavigate,
-}: {
-  item: (typeof NAVIGATION)[number];
-  active: boolean;
-  collapsed?: boolean;
-  onNavigate?: () => void;
-}) {
+type Workspace = { id: string; name: string };
+type AccountInfo = { name: string; workspace?: Workspace; spaces: Workspace[] };
+const Account = createContext<AccountInfo | null>(null);
+
+/* ── Theme ─────────────────────────────────────────────────────────────────────────────── */
+
+/** Theme switch with a cross-fade view transition where supported (reduced motion: instant). */
+function useThemeToggle() {
+  const { resolvedTheme, setTheme } = useTheme();
+  return () => {
+    const next = resolvedTheme === "dark" ? "light" : "dark";
+    // Switch at once (menus and tests read the class immediately); next-themes persists the choice.
+    document.documentElement.classList.remove("light", "dark");
+    document.documentElement.classList.add(next);
+    setTheme(next);
+  };
+}
+
+/* ── Sidebar ───────────────────────────────────────────────────────────────────────────── */
+
+function NavLink({ item, active, collapsed, onNavigate, pillId }: { item: NavItem; active: boolean; collapsed?: boolean; onNavigate?: () => void; pillId?: string }) {
   const pathname = usePathname();
+  const reduce = useReducedMotion();
   const Icon = item.icon;
   const link = (
     <Link
       href={item.href}
-      aria-current={active ? pathname === item.href ? "page" : "location" : undefined}
+      aria-current={active ? (pathname === item.href ? "page" : "location") : undefined}
       aria-label={collapsed ? item.label : undefined}
       onClick={onNavigate}
       className={cn(
-        "shell-nav relative flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-[13px]",
-        active
-          ? "shell-nav-selected font-medium text-foreground"
-          : "text-muted-foreground hover:bg-accent hover:text-foreground",
-        collapsed && "shell-nav-collapsed",
+        "row relative isolate flex h-9 items-center gap-2.5 rounded-xl px-2.5 text-[13.5px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        active ? "font-semibold text-foreground" : "font-medium text-foreground/85 hover:bg-hover hover:text-foreground",
       )}
     >
-      <Icon className="size-4 shrink-0" strokeWidth={active ? 2 : 1.75} aria-hidden="true" />
-      <span className="sidebar-label whitespace-nowrap">{item.label}</span>
+      {active && pillId && <motion.span layoutId={pillId} transition={reduce ? { duration: 0 } : spring} className="raised absolute inset-0 -z-10 rounded-xl" />}
+      {active && !pillId && <span className="raised absolute inset-0 -z-10 rounded-xl" />}
+      <Icon className={cn("size-[18px] shrink-0", active ? "text-primary" : "text-muted-foreground")} strokeWidth={active ? 2 : 1.75} aria-hidden="true" />
+      <span className="sidebar-label truncate">{item.label}</span>
     </Link>
   );
   if (!collapsed) return link;
   return (
     <Tooltip>
       <TooltipTrigger asChild>{link}</TooltipTrigger>
-      <TooltipContent side="right">
-        {item.label}
-      </TooltipContent>
+      <TooltipContent side="right">{item.label}</TooltipContent>
     </Tooltip>
   );
 }
-
-function isActive(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
-
-type Workspace = { id: string; name: string };
-type AccountInfo = { name: string; workspace?: Workspace; spaces: Workspace[] };
-const Account = createContext<AccountInfo | null>(null);
 
 function WorkspaceHeader({ collapsed = false }: { collapsed?: boolean }) {
   const account = useContext(Account);
@@ -104,97 +110,121 @@ function WorkspaceHeader({ collapsed = false }: { collapsed?: boolean }) {
     } catch { /* Show the same recovery message on network failure. */ }
     toast.error("Prostor se nepodařilo přepnout. Zkuste to znovu.");
   }
-  return <DropdownMenu>
-    <DropdownMenuTrigger asChild>
-      <button type="button" aria-label={`Supplier Intelligence — ${label}`} className={cn("workspace-trigger flex min-h-14 w-full items-center gap-2.5 rounded-lg px-2 text-start hover:bg-accent", collapsed && "justify-center px-0")}>
-        <LogoMark className="size-8 shrink-0" />
-        {!collapsed && <><span className="min-w-0 flex-1"><span className="block whitespace-nowrap text-[13px] font-semibold tracking-[-0.025em]">Supplier Intelligence</span><span className="block truncate text-xs text-muted-foreground">{label}</span></span><ChevronsUpDown className="size-3.5 text-muted-foreground" aria-hidden="true" /></>}
-      </button>
-    </DropdownMenuTrigger>
-    <DropdownMenuContent className="w-64" sideOffset={6}>
-      <DropdownMenuLabel>Pracovní prostor</DropdownMenuLabel>
-      <DropdownMenuItem asChild><Link href="/dashboard"><LogoMark className="size-5" />{label}</Link></DropdownMenuItem>
-      {account?.spaces.filter(space => space.id !== account.workspace?.id).map(space => (
-        <DropdownMenuItem key={space.id} onSelect={() => void switchWorkspace(space.id)}>{space.name}</DropdownMenuItem>
-      ))}
-      <DropdownMenuSeparator />
-      <DropdownMenuItem asChild><Link href="/settings"><Settings aria-hidden="true" />Nastavení prostoru</Link></DropdownMenuItem>
-    </DropdownMenuContent>
-  </DropdownMenu>;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" aria-label={`Supplier Intelligence — ${label}`} className={cn("press workspace-trigger flex h-12 w-full items-center gap-2.5 rounded-2xl px-1.5 text-start outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring", collapsed && "justify-center px-0")}>
+          <LogoMark className="size-8 shrink-0" />
+          <span className="sidebar-label min-w-0 flex-1">
+            <span className="block truncate text-[13.5px] font-semibold tracking-[-0.02em]">Supplier Intelligence</span>
+            <span className="block truncate text-xs text-muted-foreground">{label}</span>
+          </span>
+          <ChevronsUpDown className="sidebar-label size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-64">
+        <DropdownMenuLabel>Pracovní prostor</DropdownMenuLabel>
+        <DropdownMenuItem asChild><Link href="/dashboard"><LogoMark className="size-5" />{label}</Link></DropdownMenuItem>
+        {account?.spaces.filter((space) => space.id !== account.workspace?.id).map((space) => (
+          <DropdownMenuItem key={space.id} onSelect={() => void switchWorkspace(space.id)}>{space.name}</DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild><Link href="/settings"><Settings aria-hidden="true" />Nastavení prostoru</Link></DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 
-function SidebarNavigation({ projectNames, collapsed = false, onNavigate }: { projectNames: Record<string, string>; collapsed?: boolean; onNavigate?: () => void }) {
+function SidebarNavigation({ projectNames, collapsed = false, onNavigate, pillId }: { projectNames: Record<string, string>; collapsed?: boolean; onNavigate?: () => void; pillId?: string }) {
   const pathname = usePathname();
   const { drafts, scenario } = useDemoState();
   const [expanded, setExpanded] = useState(true);
   const [creating, setCreating] = useState(false);
   const projectsId = useId();
-  const projects = scenario === "normal" ? Object.entries({ ...Object.fromEntries(drafts.map(draft => [draft.id, draft.name])), ...projectNames }) : [];
+  const projects = scenario === "normal" ? Object.entries({ ...Object.fromEntries(drafts.map((draft) => [draft.id, draft.name])), ...projectNames }) : [];
   const current = pathname.match(/^\/projects\/([^/]+)/)?.[1];
   const visibleProjects = [...projects.filter(([id]) => id === current), ...projects.filter(([id]) => id !== current)].slice(0, 3);
-  return <nav aria-label="Hlavní navigace" className="sidebar-navigation min-h-0 flex-1 overflow-y-auto overscroll-contain">
-
-    <NavLink item={NAVIGATION[0]} active={isActive(pathname, "/dashboard")} collapsed={collapsed} onNavigate={onNavigate} />
-    <div className="project-nav-row relative mt-1">
-      <NavLink item={NAVIGATION[1]} active={isActive(pathname, "/projects")} collapsed={collapsed} onNavigate={onNavigate} />
-      {!collapsed && <div className="absolute end-1 top-1 flex items-center gap-0.5">
-        <Tooltip><TooltipTrigger asChild><button type="button" className="sidebar-action project-create" aria-label="Přidat projekt" onClick={() => setCreating(true)}><Plus className="size-3.5" aria-hidden="true" /></button></TooltipTrigger><TooltipContent side="right">Nové porovnání</TooltipContent></Tooltip>
-        {visibleProjects.length > 0 && <button type="button" className="sidebar-action" aria-label={expanded ? "Skrýt projekty" : "Zobrazit projekty"} aria-expanded={expanded} aria-controls={projectsId} onClick={() => setExpanded(value => !value)}><ChevronDown className="project-chevron size-3.5" data-expanded={expanded} aria-hidden="true" /></button>}
-      </div>}
-    </div>
-    <div id={projectsId} className="sidebar-projects" data-open={expanded && !collapsed && visibleProjects.length > 0} inert={!expanded || collapsed}>
-      <div className="min-h-0 overflow-hidden">
-        <div className="project-rail">
-          <div className="px-3 pb-1 pt-2 text-[11px] text-muted-foreground">Projekty v prostoru</div>
-          {visibleProjects.map(([id, name]) => <Tooltip key={id}><TooltipTrigger asChild><Link href={`/projects/${id}`} onClick={onNavigate} aria-current={id === current ? "page" : undefined} className="project-branch relative flex min-h-9 items-center rounded-md px-3 text-xs text-muted-foreground"><span className="truncate">{name}</span></Link></TooltipTrigger><TooltipContent side="right" className="max-w-72">{name}</TooltipContent></Tooltip>)}
+  const link = (href: NavItem["href"]) => <NavLink item={nav(href)} active={isActive(pathname, href)} collapsed={collapsed} onNavigate={onNavigate} pillId={pillId} />;
+  const open = expanded && !collapsed && visibleProjects.length > 0;
+  return (
+    <nav aria-label="Hlavní navigace" className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none]">
+      {link("/dashboard")}
+      <div className="relative">
+        {link("/projects")}
+        {!collapsed && (
+          <div className="sidebar-label absolute end-1 top-1 flex items-center gap-0.5">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button type="button" className="press grid size-7 place-items-center rounded-lg text-muted-foreground outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring" aria-label="Přidat projekt" onClick={() => setCreating(true)}>
+                  <Plus className="size-3.5" aria-hidden="true" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right">Nové porovnání</TooltipContent>
+            </Tooltip>
+            {visibleProjects.length > 0 && (
+              <button type="button" className="press grid size-7 place-items-center rounded-lg text-muted-foreground outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring" aria-label={expanded ? "Skrýt projekty" : "Zobrazit projekty"} aria-expanded={expanded} aria-controls={projectsId} onClick={() => setExpanded((value) => !value)}>
+                <ChevronDown className={cn("size-3.5 transition-transform duration-(--dur-hover)", !expanded && "-rotate-90")} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      <div id={projectsId} className="sidebar-projects grid transition-[grid-template-rows,opacity] duration-(--dur-panel) ease-(--ease-drawer) data-[open=false]:grid-rows-[0fr] data-[open=false]:opacity-0 data-[open=true]:grid-rows-[1fr] motion-reduce:transition-none" data-open={open} inert={!open}>
+        <div className="min-h-0 overflow-hidden">
+          <ul className="ms-[21px] border-s border-border py-0.5 ps-2">
+            {visibleProjects.map(([id, name]) => (
+              <li key={id}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Link href={`/projects/${id}`} onClick={onNavigate} aria-current={id === current ? "page" : undefined} className="project-branch row flex h-8 items-center rounded-lg px-2 text-[13px] text-muted-foreground outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:font-semibold aria-[current=page]:text-foreground">
+                      <span className="truncate">{name}</span>
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="max-w-72">{name}</TooltipContent>
+                </Tooltip>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
-    </div>
-    <div className="mt-1"><NavLink item={NAVIGATION[6]} active={isActive(pathname, "/procurement")} collapsed={collapsed} onNavigate={onNavigate} /></div>
-    <div className="mt-1"><NavLink item={NAVIGATION[5]} active={isActive(pathname, "/copilot")} collapsed={collapsed} onNavigate={onNavigate} /></div>
-    <div className="sidebar-group-label mt-6">Podklady</div>
-    <div className="space-y-1">{NAVIGATION.slice(2, 4).map(item => <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} collapsed={collapsed} onNavigate={onNavigate} />)}</div>
-    <CreateProjectDialog open={creating} onOpenChange={setCreating} />
-  </nav>;
+      {link("/procurement")}
+      <div className="sidebar-label px-2.5 pt-4 pb-1 text-xs font-medium text-muted-foreground" aria-hidden={collapsed}>Záznamy</div>
+      {collapsed && <div className="mx-auto my-2 h-px w-6 bg-border" aria-hidden="true" />}
+      {link("/documents")}
+      {link("/suppliers")}
+      <div className="sidebar-label px-2.5 pt-4 pb-1 text-xs font-medium text-muted-foreground" aria-hidden={collapsed}>Asistent</div>
+      {collapsed && <div className="mx-auto my-2 h-px w-6 bg-border" aria-hidden="true" />}
+      {link("/copilot")}
+      <CreateProjectDialog open={creating} onOpenChange={setCreating} />
+    </nav>
+  );
 }
 
 function Sidebar({ collapsed, onToggle, projectNames }: { collapsed: boolean; onToggle: () => void; projectNames: Record<string, string> }) {
   const pathname = usePathname();
-  return <aside id="desktop-sidebar" aria-label="Postranní panel" data-collapsed={collapsed} className="premium-sidebar hidden shrink-0 flex-col px-2.5 pb-3 pt-3 lg:flex">
-    <div className="mb-4">
+  return (
+    <aside id="desktop-sidebar" aria-label="Postranní panel" data-collapsed={collapsed} className="app-sidebar glass-thick relative z-40 my-2.5 ms-2.5 hidden shrink-0 flex-col gap-3 rounded-[22px] p-2.5 lg:flex">
       <WorkspaceHeader collapsed={collapsed} />
-      <div className="mt-2 flex h-7 items-center justify-between px-2">
-        <span className="sidebar-label whitespace-nowrap text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">Navigace</span>
-        <Tooltip><TooltipTrigger asChild><button type="button" onClick={onToggle} aria-expanded={!collapsed} aria-controls="desktop-sidebar" aria-label={collapsed ? "Rozbalit postranní panel" : "Sbalit postranní panel"} className="sidebar-action shrink-0">{collapsed ? <PanelLeftOpen className="size-4" aria-hidden="true" /> : <PanelLeftClose className="size-4" aria-hidden="true" />}</button></TooltipTrigger><TooltipContent side="right">{collapsed ? "Rozbalit panel" : "Sbalit panel"}</TooltipContent></Tooltip>
+      <SidebarNavigation projectNames={projectNames} collapsed={collapsed} pillId="sidebar-pill" />
+      <div className="flex flex-col gap-1.5">
+        <NavLink item={nav("/settings")} active={isActive(pathname, "/settings")} collapsed={collapsed} pillId="sidebar-pill" />
+        <ProfileMenu panel collapsed={collapsed} />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button type="button" onClick={onToggle} aria-expanded={!collapsed} aria-controls="desktop-sidebar" aria-label={collapsed ? "Rozbalit postranní panel" : "Sbalit postranní panel"} aria-keyshortcuts="Meta+b Control+b"
+              className="press flex h-8 items-center gap-2.5 rounded-xl px-2.5 text-xs text-muted-foreground outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+              {collapsed ? <PanelLeftOpen className="size-[18px] shrink-0" aria-hidden="true" /> : <PanelLeftClose className="size-[18px] shrink-0" aria-hidden="true" />}
+              <span className="sidebar-label flex flex-1 items-center justify-between">Sbalit panel<kbd className="font-sans text-[11px]">⌘B</kbd></span>
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right">{collapsed ? "Rozbalit panel" : "Sbalit panel"} · ⌘B</TooltipContent>
+        </Tooltip>
       </div>
-    </div>
-    <SidebarNavigation projectNames={projectNames} collapsed={collapsed} />
-    <div className="sidebar-bottom mt-auto space-y-3 pt-4">
-      <NavLink item={NAVIGATION[4]} active={isActive(pathname, "/settings")} collapsed={collapsed} />
-      <ProfileMenu panel collapsed={collapsed} />
-    </div>
-  </aside>;
+    </aside>
+  );
 }
 
-function MobileNavigation({ projectNames }: { projectNames: Record<string, string> }) {
-  const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-  const [lastPathname, setLastPathname] = useState(pathname);
-  if (lastPathname !== pathname) {
-    setLastPathname(pathname);
-    setOpen(false);
-  }
-  return <Sheet open={open} onOpenChange={setOpen}>
-    <SheetTrigger asChild><Button variant="ghost" size="icon" className="-ms-1 size-10 lg:hidden" aria-label="Otevřít navigaci"><Menu className="size-5" strokeWidth={1.75} aria-hidden="true" /></Button></SheetTrigger>
-    <SheetContent side="left" className="mobile-navigation w-72 gap-0 bg-sidebar p-3 pt-12">
-      <SheetTitle className="sr-only">Supplier Intelligence</SheetTitle>
-      <SheetDescription className="sr-only">Hlavní navigace aplikace</SheetDescription>
-      <div className="mb-5"><WorkspaceHeader /></div>
-      <SidebarNavigation projectNames={projectNames} onNavigate={() => setOpen(false)} />
-      <div className="space-y-3 pt-4"><NavLink item={NAVIGATION[4]} active={isActive(pathname, "/settings")} onNavigate={() => setOpen(false)} /><ProfileMenu panel /></div>
-    </SheetContent>
-  </Sheet>;
-}
+/* ── Topbar ────────────────────────────────────────────────────────────────────────────── */
 
 function useBreadcrumbs(pathname: string, projectNames: Record<string, string>) {
   const { drafts } = useDemoState();
@@ -217,19 +247,15 @@ function Breadcrumbs({ projectNames }: { projectNames: Record<string, string> })
   const crumbs = useBreadcrumbs(pathname, projectNames);
   return (
     <nav aria-label="Drobečková navigace" className="min-w-0 flex-1">
-      <ol className="flex min-w-0 items-center gap-1 text-sm">
+      <ol className="flex min-w-0 items-center gap-1 text-[13px]">
         {crumbs.map((crumb, index) =>
           "href" in crumb && crumb.href ? (
             <li key={crumb.label} className="hidden shrink-0 items-center gap-1 sm:flex">
-              <Link href={crumb.href} className="text-muted-foreground transition-colors duration-150 hover:text-foreground">
-                {crumb.label}
-              </Link>
-              <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              <Link href={crumb.href} className="rounded-md px-1 text-muted-foreground outline-none transition-colors duration-(--dur-hover) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">{crumb.label}</Link>
+              <ChevronRight className="size-3.5 text-muted-foreground/70" aria-hidden="true" />
             </li>
           ) : (
-            <li key={index} aria-current="page" title={crumb.label} className="min-w-0 truncate font-medium">
-              {crumb.label}
-            </li>
+            <li key={index} aria-current="page" title={crumb.label} className="min-w-0 truncate px-1 font-semibold">{crumb.label}</li>
           ),
         )}
       </ol>
@@ -237,86 +263,19 @@ function Breadcrumbs({ projectNames }: { projectNames: Record<string, string> })
   );
 }
 
-const SCENARIOS: { value: DemoScenario; label: string }[] = [
-  { value: "normal", label: "Běžná data" },
-  { value: "empty", label: "Prázdný prostor" },
-  { value: "loading", label: "Načítání" },
-  { value: "error", label: "Chyba načtení" },
-];
-
-function ProfileMenu({ panel = false, collapsed = false }: { panel?: boolean; collapsed?: boolean }) {
-  const { scenario } = useDemoState();
-  const account = useContext(Account);
-  const name = account?.name || "Ukázkový účet";
-  const subtitle = account?.workspace?.name ?? "Supplier Intelligence";
-  const initials = name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+function CopilotToggle() {
+  const { copilotOpen, toggleCopilot } = useShell();
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          aria-label={`Uživatelská nabídka: ${name}`}
-          title={collapsed ? name : undefined}
-          className={panel ? "sidebar-account flex min-h-14 w-full items-center gap-2.5 rounded-xl border border-border bg-control p-2 text-start shadow-control" : "relative grid size-8 shrink-0 place-items-center rounded-full bg-ink text-[0.6875rem] font-medium text-ink-foreground"}
-        >
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-ink text-[11px] font-medium text-ink-foreground">{initials}</span>
-          {panel && !collapsed && <><span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium">{name}</span><span className="block truncate text-[11px] text-muted-foreground">{subtitle}</span></span><ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /></>}
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button type="button" onClick={toggleCopilot} aria-pressed={copilotOpen} aria-controls="copilot-dock" aria-keyshortcuts="Meta+j Control+j"
+          className={cn("press flex h-9 shrink-0 items-center gap-2 rounded-full pe-3.5 ps-1.5 text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:pe-1.5", copilotOpen ? "bg-foreground text-background" : "solid hover:bg-hover")}>
+          <CopilotAvatar size={26} state={copilotOpen ? "working" : "default"} interactive={false} />
+          <span className="max-sm:sr-only">Copilot</span>
         </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" side={panel ? "top" : "bottom"} sideOffset={8} className="w-60 overscroll-contain">
-        <DropdownMenuLabel className="font-normal">
-          <span className="block text-sm font-medium text-foreground">{name}</span>
-          <span className="block text-xs text-muted-foreground">{subtitle}</span>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link href="/settings">
-            <Settings aria-hidden="true" />
-            Nastavení
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => {
-          const dark = document.documentElement.classList.toggle("dark");
-          try { localStorage.setItem("si.theme", dark ? "dark" : "light"); } catch { /* Session only. */ }
-        }}>
-          <Sun className="hidden dark:block" aria-hidden="true" /><Moon className="dark:hidden" aria-hidden="true" />Přepnout světlý / tmavý vzhled
-        </DropdownMenuItem>
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            <FlaskConical aria-hidden="true" className="size-4 text-muted-foreground" />
-            Ukázkový stav
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
-            <DropdownMenuRadioGroup
-              value={scenario}
-              onValueChange={(value) => demoActions.setScenario(value as DemoScenario)}
-            >
-              {SCENARIOS.map((item) => (
-                <DropdownMenuRadioItem key={item.value} value={item.value}>
-                  {item.label}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-        <DropdownMenuItem
-          onSelect={() => {
-            demoActions.reset();
-            toast("Ukázková data obnovena");
-          }}
-        >
-          <RotateCcw aria-hidden="true" />
-          Obnovit ukázková data
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link href={account ? "/settings#account-heading" : "/"}>
-            <LogOut aria-hidden="true" />
-            {account ? "Správa účtu" : "Ukončit demo"}
-          </Link>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </TooltipTrigger>
+      <TooltipContent>{copilotOpen ? "Skrýt Copilota" : "Zeptat se Copilota"} · ⌘J</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -326,21 +285,142 @@ function DemoIndicator() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span
-          tabIndex={0}
-          className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-muted px-2 text-xs font-medium text-muted-foreground"
-        >
+        <span tabIndex={0} className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-hover px-2.5 text-xs font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:hidden">
           <FlaskConical className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-          <span className="max-sm:hidden">Ukázkový prostor</span>
-          <span className="sm:hidden">Demo</span>
+          Ukázkový prostor
         </span>
       </TooltipTrigger>
-      <TooltipContent className="max-w-64 text-balance">
-        Ukázková data se ukládají v tomto prohlížeči. Vlastní nahrané soubory se ukládají na serveru.
-      </TooltipContent>
+      <TooltipContent className="max-w-64 text-balance">Ukázková data se ukládají v tomto prohlížeči. Vlastní nahrané soubory se ukládají na serveru.</TooltipContent>
     </Tooltip>
   );
 }
+
+/* ── Profile ───────────────────────────────────────────────────────────────────────────── */
+
+const SCENARIOS: { value: DemoScenario; label: string }[] = [
+  { value: "normal", label: "Běžná data" },
+  { value: "empty", label: "Prázdný prostor" },
+  { value: "loading", label: "Načítání" },
+  { value: "error", label: "Chyba načtení" },
+];
+
+function useIdentity() {
+  const account = useContext(Account);
+  const name = account?.name || "Jana Nováková";
+  const subtitle = account ? (account.workspace?.name ?? "Supplier Intelligence") : "Ukázkový účet";
+  const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+  return { account, name, subtitle, initials };
+}
+
+function Initials({ initials, className }: { initials: string; className?: string }) {
+  return <span className={cn("grid size-8 shrink-0 place-items-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground shadow-[inset_0_1px_0_#ffffff40]", className)}>{initials}</span>;
+}
+
+function ProfileMenu({ panel = false, collapsed = false }: { panel?: boolean; collapsed?: boolean }) {
+  const { scenario } = useDemoState();
+  const { account, name, subtitle, initials } = useIdentity();
+  const toggleTheme = useThemeToggle();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" aria-label={`Uživatelská nabídka: ${name}`}
+          className={cn("press outline-none focus-visible:ring-2 focus-visible:ring-ring", panel ? "sidebar-account flex h-12 w-full items-center gap-2.5 rounded-2xl px-1.5 text-start hover:bg-hover" : "grid size-9 shrink-0 place-items-center rounded-full")}>
+          <Initials initials={initials} />
+          {panel && <span className="sidebar-label min-w-0 flex-1"><span className="block truncate text-[13px] font-semibold">{name}</span><span className="block truncate text-xs text-muted-foreground">{subtitle}</span></span>}
+          {panel && <ChevronsUpDown className="sidebar-label size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={collapsed ? "start" : "end"} side={panel ? (collapsed ? "right" : "top") : "bottom"} sideOffset={8} className="w-64">
+        <DropdownMenuLabel className="font-normal">
+          <span className="block text-sm font-semibold text-foreground">{name}</span>
+          <span className="block text-xs text-muted-foreground">{account ? subtitle : "Ukázkový účet, data jsou smyšlená"}</span>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild><Link href="/settings"><Settings aria-hidden="true" />Nastavení</Link></DropdownMenuItem>
+        <DropdownMenuItem onSelect={toggleTheme}>
+          <Sun className="hidden dark:block" aria-hidden="true" /><Moon className="dark:hidden" aria-hidden="true" />Přepnout světlý / tmavý vzhled
+        </DropdownMenuItem>
+        {!account && (
+          <>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger><FlaskConical aria-hidden="true" className="size-4 text-muted-foreground" />Ukázkový stav</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuRadioGroup value={scenario} onValueChange={(value) => demoActions.setScenario(value as DemoScenario)}>
+                  {SCENARIOS.map((item) => <DropdownMenuRadioItem key={item.value} value={item.value}>{item.label}</DropdownMenuRadioItem>)}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuItem onSelect={() => { demoActions.reset(); toast("Ukázková data obnovena"); }}><RotateCcw aria-hidden="true" />Obnovit ukázková data</DropdownMenuItem>
+          </>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href={account ? "/settings#account-heading" : "/"}>
+            {account ? <UserRound aria-hidden="true" /> : <LogOut aria-hidden="true" />}
+            {account ? "Správa účtu" : "Ukončit demo"}
+          </Link>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/* ── Mobile: floating tab bar + "Více" sheet ───────────────────────────────────────────── */
+
+const TABS = ["/dashboard", "/projects", "/procurement", "/documents"] as const;
+
+function MobileTabBar({ projectNames }: { projectNames: Record<string, string> }) {
+  const pathname = usePathname();
+  const reduce = useReducedMotion();
+  const [open, setOpen] = useState(false);
+  const [lastPathname, setLastPathname] = useState(pathname);
+  const { name, subtitle, initials } = useIdentity();
+  const toggleTheme = useThemeToggle();
+  if (lastPathname !== pathname) {
+    setLastPathname(pathname);
+    setOpen(false);
+  }
+  const inTabs = TABS.some((href) => isActive(pathname, href));
+  return (
+    <>
+      <nav aria-label="Hlavní navigace" className="mobile-tabbar glass fixed inset-x-3 bottom-chrome z-40 mx-auto flex h-16 max-w-md items-stretch gap-0.5 rounded-[26px] p-1.5 lg:hidden">
+        {TABS.map((href) => {
+          const item = nav(href);
+          const active = isActive(pathname, href);
+          return (
+            <Link key={href} href={href} aria-current={active ? "page" : undefined}
+              className={cn("press relative isolate flex flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[11px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", active ? "text-foreground" : "text-muted-foreground")}>
+              {active && <motion.span layoutId="tab-pill" transition={reduce ? { duration: 0 } : spring} className="raised absolute inset-0 -z-10 rounded-[20px]" />}
+              <item.icon className={cn("size-5", active && "text-primary")} strokeWidth={active ? 2 : 1.75} aria-hidden="true" />
+              {item.label}
+            </Link>
+          );
+        })}
+        <button type="button" aria-label="Otevřít navigaci" aria-expanded={open} onClick={() => setOpen(true)}
+          className={cn("press relative isolate flex flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[11px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", !inTabs ? "text-foreground" : "text-muted-foreground")}>
+          {!inTabs && <motion.span layoutId="tab-pill" transition={reduce ? { duration: 0 } : spring} className="raised absolute inset-0 -z-10 rounded-[20px]" />}
+          <MoreHorizontal className={cn("size-5", !inTabs && "text-primary")} aria-hidden="true" />
+          Více
+        </button>
+      </nav>
+      <BottomSheet open={open} onOpenChange={setOpen} label="Navigace" description="Všechny části aplikace">
+        <div className="flex flex-col gap-1 px-3 pb-2">
+          <SidebarNavigation projectNames={projectNames} onNavigate={() => setOpen(false)} />
+          <NavLink item={nav("/settings")} active={isActive(pathname, "/settings")} onNavigate={() => setOpen(false)} />
+          <div className="mt-2 flex items-center gap-3 rounded-2xl bg-hover/70 p-2.5">
+            <Initials initials={initials} />
+            <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{name}</span><span className="block truncate text-xs text-muted-foreground">{subtitle}</span></span>
+            <button type="button" onClick={toggleTheme} aria-label="Přepnout světlý / tmavý vzhled" className="press solid grid size-10 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Sun className="hidden size-4 dark:block" aria-hidden="true" /><Moon className="size-4 dark:hidden" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </BottomSheet>
+    </>
+  );
+}
+
+/* ── Sidebar preference ────────────────────────────────────────────────────────────────── */
 
 let sidebarCollapsed = false;
 let sidebarStorageAvailable = true;
@@ -354,55 +434,58 @@ function getSidebarSnapshot() {
   try { sidebarCollapsed = localStorage.getItem("supplier-intelligence.sidebar") === "true"; } catch { /* Use the session preference. */ }
   return sidebarCollapsed;
 }
+function setSidebar(collapsed: boolean) {
+  sidebarCollapsed = collapsed;
+  try { localStorage.setItem("supplier-intelligence.sidebar", String(collapsed)); } catch { sidebarStorageAvailable = false; }
+  window.dispatchEvent(new Event("sidebar-preference"));
+}
 
-export function AppShell({
-  account,
-  projectNames,
-  children,
-}: {
-  projectNames: Record<string, string>;
-  children: React.ReactNode;
-  account: AccountInfo | null;
-}) {
-  useEffect(() => {
-    try { document.documentElement.classList.toggle("dark", localStorage.getItem("si.theme") === "dark"); } catch { /* Storage is optional. */ }
-  }, []);
+/* ── Shell ─────────────────────────────────────────────────────────────────────────────── */
+
+export function AppShell({ projectNames, account = null, children }: { projectNames: Record<string, string>; account?: AccountInfo | null; children: ReactNode }) {
   const collapsed = useSyncExternalStore(subscribeSidebar, getSidebarSnapshot, () => false);
-  function toggleSidebar() {
-    sidebarCollapsed = !collapsed;
-    try { localStorage.setItem("supplier-intelligence.sidebar", String(sidebarCollapsed)); } catch { sidebarStorageAvailable = false; }
-    window.dispatchEvent(new Event("sidebar-preference"));
-  }
   return (
     <Account.Provider value={account}>
-    <div id="app-shell" className="flex h-dvh bg-background">
-      <a
-        href="#main"
-        className="fixed start-3 top-3 z-50 -translate-y-16 rounded-md bg-ink px-3 py-2 text-sm text-ink-foreground focus-visible:translate-y-0"
-      >
-        Přejít na obsah
-      </a>
-      <Suspense><Sidebar collapsed={collapsed} onToggle={toggleSidebar} projectNames={projectNames} /></Suspense>
-      <div id="shell-content" className="shell-content flex min-w-0 flex-1 flex-col md:overflow-hidden md:border-s md:bg-background">
-        <header className="shell-topbar flex min-h-13 shrink-0 items-center gap-2 border-b bg-card px-3 sm:gap-3 md:px-6">
-          {/* Each pathname reader gets its own boundary so the shell itself stays static (Next 16). */}
-          <Suspense>
-            <MobileNavigation projectNames={projectNames} />
-          </Suspense>
-          <Suspense fallback={<div className="min-w-0 flex-1" />}>
-            <Breadcrumbs projectNames={projectNames} />
-          </Suspense>
-          <Suspense>
-            <CommandMenu projectNames={projectNames} />
-          </Suspense>
-          <DemoIndicator />
-          <ProfileMenu />
-        </header>
-        <main id="main" tabIndex={-1} className="shell-main min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none focus-visible:outline-offset-[-3px]">
-          {children}
-        </main>
-      </div>
-    </div>
+      <Suspense>
+        <ShellProvider>
+          <SidebarShortcut collapsed={collapsed} />
+          <div aria-hidden className="mesh-app fixed inset-0 -z-10" />
+          <div id="app-shell" className="shell-scope flex h-dvh overflow-hidden">
+            <a href="#main" className="fixed start-3 top-3 z-50 -translate-y-20 rounded-full bg-foreground px-4 py-2 text-sm text-background focus-visible:translate-y-0">Přejít na obsah</a>
+            <Sidebar collapsed={collapsed} onToggle={() => setSidebar(!collapsed)} projectNames={projectNames} />
+            <div id="shell-content" className="relative min-w-0 flex-1">
+              <header className="app-topbar glass scroll-lift absolute inset-x-2.5 top-chrome z-30 flex h-[52px] items-center gap-2 rounded-full ps-2 pe-1.5 lg:ps-4">
+                <Link href="/dashboard" aria-label="Supplier Intelligence — přehled" className="shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"><LogoMark className="size-9" /></Link>
+                <Breadcrumbs projectNames={projectNames} />
+                <DemoIndicator />
+                <CommandMenu projectNames={projectNames} />
+                <CopilotToggle />
+                <div className="lg:hidden"><ProfileMenu /></div>
+              </header>
+              <main id="main" tabIndex={-1} className="main-scroller absolute inset-0 overflow-y-auto overscroll-contain pt-[calc(72px+var(--safe-t))] pb-[calc(96px+var(--safe-b))] outline-none lg:pb-8">
+                {children}
+              </main>
+            </div>
+            <CopilotDock />
+            <MobileTabBar projectNames={projectNames} />
+          </div>
+        </ShellProvider>
+      </Suspense>
     </Account.Provider>
   );
+}
+
+/** ⌘B / Ctrl+B collapses the sidebar, as in Linear. */
+function SidebarShortcut({ collapsed }: { collapsed: boolean }) {
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== "b" || event.isComposing) return;
+      if ((event.target as HTMLElement | null)?.closest("input, textarea, [contenteditable=true]")) return;
+      event.preventDefault();
+      setSidebar(!collapsed);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [collapsed]);
+  return null;
 }

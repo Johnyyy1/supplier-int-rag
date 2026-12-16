@@ -39,10 +39,10 @@ export function DraftProjectView({ id }: { id: string }) {
   const items = draft.requestedItems.split("\n").map((line) => line.trim()).filter(Boolean);
 
   return (
-    <div className="max-w-4xl space-y-6 p-4 md:p-6">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 pt-3 pb-6 md:px-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl leading-tight font-medium tracking-[-0.01em] wrap-anywhere">{draft.name}</h1>
+          <h1 className="text-xl leading-tight font-semibold tracking-[-0.02em] wrap-anywhere">{draft.name}</h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-table text-muted-foreground">
             <ProjectStatusLabel status="draft" />
             <span>{draft.baseCurrency}</span>
@@ -68,8 +68,8 @@ export function DraftProjectView({ id }: { id: string }) {
         </span>
       </p>
 
-      <section aria-labelledby="draft-files" className="overflow-hidden rounded-xl border bg-card">
-        <h2 id="draft-files" className="border-b px-4 py-3 text-sm font-medium">Nabídky dodavatelů</h2>
+      <section aria-labelledby="draft-files" className="overflow-hidden card">
+        <h2 id="draft-files" className="border-b px-5 py-3.5 text-[15px] font-semibold">Nabídky dodavatelů</h2>
         {files.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">Zatím žádné soubory. Přidejte první nabídku.</p>
         ) : (
@@ -92,10 +92,10 @@ export function DraftProjectView({ id }: { id: string }) {
         )}
       </section>
 
-      {draft.description && <section className="rounded-xl border bg-card p-4"><h2 className="text-sm font-medium">Popis projektu</h2><p className="mt-2 whitespace-pre-wrap text-sm wrap-anywhere">{draft.description}</p></section>}
+      {draft.description && <section className="card p-4"><h2 className="text-[15px] font-semibold">Popis projektu</h2><p className="mt-2 whitespace-pre-wrap text-sm wrap-anywhere">{draft.description}</p></section>}
 
-      <section aria-labelledby="draft-items" className="overflow-hidden rounded-xl border bg-card">
-        <h2 id="draft-items" className="border-b px-4 py-3 text-sm font-medium">Požadované produkty</h2>
+      <section aria-labelledby="draft-items" className="overflow-hidden card">
+        <h2 id="draft-items" className="border-b px-5 py-3.5 text-[15px] font-semibold">Požadované produkty</h2>
         {items.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">Seznam není vyplněný. Lze ho sestavit později z položek v nabídkách.</p>
         ) : (

@@ -16,15 +16,15 @@ export function PlaceholderScreen({
   cta: { href: string; label: string };
 }) {
   return (
-    <div className="max-w-[1280px] space-y-6 p-4 md:p-6">
+    <div className="mx-auto max-w-[1600px] space-y-6 px-4 pt-3 pb-6 md:px-6">
       <div>
-        <h1 className="text-2xl leading-tight font-medium tracking-[-0.015em]">{title}</h1>
+        <h1 className="text-2xl leading-tight font-semibold tracking-[-0.025em]">{title}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{description}</p>
       </div>
-      <section className="max-w-2xl rounded-xl border bg-card p-5">
+      <section className="max-w-2xl card p-5">
         <div className="flex items-center gap-2.5">
           <Icon className="size-4 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
-          <h2 className="text-sm font-medium">Tato část ještě není součástí ukázky</h2>
+          <h2 className="text-[15px] font-semibold">Tato část ještě není součástí ukázky</h2>
         </div>
         <p className="mt-3 text-table text-muted-foreground">Připravujeme:</p>
         <ul className="mt-1.5 list-disc space-y-1 ps-5 text-sm marker:text-muted-foreground">

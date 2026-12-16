@@ -1,11 +1,12 @@
 "use client";
 
-import { CircleAlert, CircleCheck, CircleDashed, History, PencilLine, RefreshCw } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, CircleDashed, History, PencilLine, Quote, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Status } from "@/components/status";
 import { AppDialog, AppDialogBody, AppDialogFooter } from "@/components/ui/app-dialog";
 import { Button } from "@/components/ui/button";
+import { SectionHeader } from "@/components/ui/section-header";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -135,35 +136,38 @@ export function ReviewQueue({ id, data, reload }: { id: string; data: DocumentDe
 
   if (!reviewed.length) return null;
   return (
-    <section aria-labelledby="review-heading" className="rounded-xl border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-        <div>
-          <h2 id="review-heading" className="text-base font-medium">Kontrola extrakce</h2>
-          <p className="tabular text-table text-muted-foreground" aria-live="polite">
+    <section id="review" aria-labelledby="review-heading" className="card scroll-mt-20 overflow-hidden">
+      <SectionHeader
+        as="h2"
+        id="review-heading"
+        title="Kontrola extrakce"
+        meta={
+          <span aria-live="polite" className="tabular flex items-center gap-2.5">
             {approvedCount} z {reviewed.length} záznamů schváleno
-            <progress aria-label="Průběh kontroly" max={reviewed.length} value={approvedCount} className="mt-2 block h-1.5 w-full" />
-          </p>
-        </div>
+            <progress aria-label="Průběh kontroly" max={reviewed.length} value={approvedCount} className="meter w-24" />
+          </span>
+        }
+      >
         <div className="flex flex-wrap gap-2">
-          <Button variant="ghost" aria-pressed={onlyOpen} onClick={() => setOnlyOpen((v) => !v)}>
+          <Button size="sm" variant="ghost" aria-pressed={onlyOpen} onClick={() => setOnlyOpen((v) => !v)}>
             {onlyOpen ? "Zobrazit i schválené" : "Jen neschválené"}
           </Button>
-          <Button variant="outline" disabled={busy || locked || !bulkCount} onClick={() => submit("bulk")}>
+          <Button size="sm" variant="outline" disabled={busy || locked || !bulkCount} onClick={() => submit("bulk")}>
             Schválit bez nálezů ({bulkCount})
           </Button>
         </div>
-      </div>
-      <p className="px-4 pt-3 text-table text-muted-foreground">
+      </SectionHeader>
+      <p className="border-t px-4 pt-3 pb-1 text-table text-muted-foreground sm:px-5">
         Hromadně se schvalují jen záznamy bez nálezů, s hodnotami přímo z dokumentu nebo s potvrzenými předpoklady. Po novém zpracování
         zůstává schválení platné jen u hodnot, jejichž zdroj se nezměnil.
       </p>
       {assumptions.length > 0 && (
-        <div className="mx-4 mt-3 rounded-lg border p-3">
+        <div className="mx-4 mt-3 rounded-xl bg-warning-subtle p-3 sm:mx-5">
           <h3 className="text-sm font-medium">Odvozené předpoklady ke schválení</h3>
           <p className="mt-0.5 text-table text-muted-foreground">
             Tyto hodnoty dokument u řádků přímo neuvádí. Ovlivňují cenu, proto se hromadně neschvalují, dokud je výslovně nepotvrdíte.
           </p>
-          <ul className="mt-2 divide-y">
+          <ul className="mt-2 divide-y divide-hairline-strong">
             {assumptions.map((a) => (
               <li key={`${a.evidence}:${a.value}`} className="grid gap-2 py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                 <p className="text-sm wrap-anywhere">
@@ -172,7 +176,7 @@ export function ReviewQueue({ id, data, reload }: { id: string; data: DocumentDe
                     {a.targets.includes("offer") ? "Údaje nabídky" : `${a.targets.length} ${a.targets.length === 1 ? "řádek" : a.targets.length < 5 ? "řádky" : "řádků"}`}
                   </span>
                 </p>
-                <Button variant="outline" disabled={busy || locked} onClick={() => submit("confirm_assumption", undefined, a.fields[0], a.value)}>
+                <Button size="sm" variant="outline" disabled={busy || locked} onClick={() => submit("confirm_assumption", undefined, a.fields[0], a.value)}>
                   Potvrdit předpoklad<span className="sr-only">: {assumptionText(a.evidence, a.value)}</span>
                 </Button>
               </li>
@@ -180,18 +184,18 @@ export function ReviewQueue({ id, data, reload }: { id: string; data: DocumentDe
           </ul>
         </div>
       )}
-      {error && !record && <p role="alert" className="px-4 pt-2 text-sm text-destructive">{error}</p>}
+      {error && !record && <p role="alert" className="px-4 pt-2 text-sm text-destructive sm:px-5">{error}</p>}
       {shown.length === 0 ? (
-        <p className="p-4 text-sm text-muted-foreground">Všechny záznamy jsou schválené.</p>
+        <p className="materialize flex items-center gap-2 px-4 py-4 text-sm text-muted-foreground sm:px-5"><CircleCheck className="size-4 text-success" aria-hidden="true" />Všechny záznamy jsou schválené.</p>
       ) : (
-        <ul className="divide-y">
+        <ul className="mt-3 divide-y border-t">
           {shown.map((r) => (
-            <li key={r.target} className="grid gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+            <li key={r.target} className="row grid gap-x-4 gap-y-2 px-4 py-3 hover:bg-hover/50 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-5">
               <div className="min-w-0">
-                <p className="text-sm wrap-anywhere">{title(r)}</p>
+                <p className="text-sm font-medium wrap-anywhere">{title(r)}</p>
                 <div className="mt-0.5">{recordSummary(r)}</div>
               </div>
-              <Button variant="outline" disabled={locked} onClick={() => { setTarget(r.target); setEdit(null); setError(""); }}>
+              <Button size="sm" variant="outline" className="justify-self-start" disabled={locked} onClick={() => { setTarget(r.target); setEdit(null); setError(""); }}>
                 Zkontrolovat<span className="sr-only">: {title(r)}</span>
               </Button>
             </li>
@@ -199,11 +203,12 @@ export function ReviewQueue({ id, data, reload }: { id: string; data: DocumentDe
         </ul>
       )}
       {reviewHistory.length > 0 && (
-        <details className="border-t px-4 py-3">
-          <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-medium">
-            <History className="size-4" aria-hidden="true" /> Historie kontroly ({reviewHistory.length})
+        <details className="group border-t">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium hover:bg-hover/50 sm:px-5 [&::-webkit-details-marker]:hidden">
+            <History className="size-4 text-muted-foreground" aria-hidden="true" /> Historie kontroly <span className="tabular font-normal text-muted-foreground">({reviewHistory.length})</span>
+            <ChevronRight className="ms-auto size-4 text-muted-foreground transition-transform duration-(--dur-hover) group-open:rotate-90" aria-hidden="true" />
           </summary>
-          <ol className="mt-2 max-h-72 divide-y [&>li]:py-2 overflow-y-auto text-table">
+          <ol className="max-h-72 divide-y overflow-y-auto border-t px-4 text-table sm:px-5 [&>li]:py-2">
             {[...reviewHistory].reverse().slice(0, 100).map((e) => (
               <li key={e.id} className="wrap-anywhere">
                 <span className="tabular text-muted-foreground">{dateTime.format(new Date(e.createdAt))}</span> · {e.actor} {ACTION[e.action] ?? e.action}{" "}
@@ -230,9 +235,9 @@ export function ReviewQueue({ id, data, reload }: { id: string; data: DocumentDe
             <AppDialogBody>
               {error && <p role="alert" className="mb-2 text-sm text-destructive">{error}</p>}
               {position >= 0 && <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b bg-popover py-2">
-                <Button size="sm" variant="outline" disabled={busy || !!edit || position === 0} onClick={() => move(-1)}>Předchozí</Button>
-                <span role="status" className="tabular text-table">{position + 1} z {shown.length}</span>
-                <Button size="sm" variant="outline" disabled={busy || !!edit || position === shown.length - 1} onClick={() => move(1)}>Další</Button>
+                <Button size="sm" variant="ghost" disabled={busy || !!edit || position === 0} onClick={() => move(-1)}><ChevronLeft aria-hidden="true" />Předchozí</Button>
+                <span role="status" className="tabular text-table text-muted-foreground">{position + 1} z {shown.length}</span>
+                <Button size="sm" variant="ghost" disabled={busy || !!edit || position === shown.length - 1} onClick={() => move(1)}>Další<ChevronRight aria-hidden="true" /></Button>
               </div>}
               <dl className="divide-y">
                 {Object.entries(record.fields).map(([field, f]) => {
@@ -243,7 +248,7 @@ export function ReviewQueue({ id, data, reload }: { id: string; data: DocumentDe
                       <div className="min-w-0">
                         <dt className="text-table text-muted-foreground">
                           {LABEL[field] ?? field}
-                          {blocking && <span className="ml-1.5 text-destructive">· nutné opravit</span>}
+                          {blocking && <span className="ml-1.5 font-medium text-destructive">· nutné opravit</span>}
                         </dt>
                         <dd className="mt-0.5 space-y-1">
                           <p className="tabular text-sm font-medium wrap-anywhere">{f.value ?? <span className="text-muted-foreground">Neuvedeno</span>}</p>
@@ -254,9 +259,10 @@ export function ReviewQueue({ id, data, reload }: { id: string; data: DocumentDe
                             {f.actor && f.reviewedAt && ` · ${f.actor}, ${dateTime.format(new Date(f.reviewedAt))}`}
                           </p>
                           {evidence && (evidence.original || evidence.locator || evidence.note) && (
-                            <p className="border-s-2 border-primary/50 bg-muted px-3 py-2 text-table wrap-anywhere">
-                              {evidence.original ? <q>{evidence.original}</q> : "Bez původního textu"}
-                              <span className="text-muted-foreground"> · {evidence.locator ? formatLocator(evidence.locator) : evidence.note}</span>
+                            <p className="flex gap-2 rounded-e-lg border-s-2 border-primary/50 bg-hover/60 px-3 py-2 text-table wrap-anywhere">
+                              <Quote className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                              <span>{evidence.original ? <q>{evidence.original}</q> : "Bez původního textu"}
+                              <span className="text-muted-foreground"> · {evidence.locator ? formatLocator(evidence.locator) : evidence.note}</span></span>
                             </p>
                           )}
                         </dd>
@@ -271,7 +277,7 @@ export function ReviewQueue({ id, data, reload }: { id: string; data: DocumentDe
                       </div>
                       {edit?.field === field && (
                         <form
-                          className="flex flex-wrap items-end gap-2 sm:col-span-2"
+                          className="materialize flex flex-wrap items-end gap-2 rounded-xl bg-hover/60 p-3 sm:col-span-2"
                           onSubmit={(e) => { e.preventDefault(); submit("correct", record, field, edit.value.trim() || null); }}
                         >
                           <div className="min-w-48 flex-1 space-y-1">

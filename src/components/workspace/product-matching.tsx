@@ -121,10 +121,10 @@ export function ProductMatching({ projectId }: { projectId: string }) {
     }
   }
 
-  if (loading) return <section className="rounded-xl border bg-card p-4 text-sm" role="status">Načítám párování produktů…</section>;
+  if (loading) return <section className="card p-4 text-sm" role="status">Načítám párování produktů…</section>;
   if (!data)
     return (
-      <section className="rounded-xl border bg-card p-4 text-sm">
+      <section className="card p-4 text-sm">
         <p className="text-destructive">{error?.message ?? "Párování se nepodařilo načíst."}</p>
         <Button className="mt-2" variant="outline" onClick={reload}>Zkusit znovu</Button>
       </section>
@@ -140,10 +140,10 @@ export function ProductMatching({ projectId }: { projectId: string }) {
   const channels = data.lastResult?.channels;
 
   return (
-    <section aria-labelledby="matching-heading" className="overflow-hidden rounded-xl border bg-card">
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b px-4 py-3">
+    <section aria-labelledby="matching-heading" className="overflow-hidden card">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b px-5 py-3.5">
         <div className="min-w-0">
-          <h2 id="matching-heading" className="text-sm font-medium">Párování produktů</h2>
+          <h2 id="matching-heading" className="text-[15px] font-semibold">Párování produktů</h2>
           <p className="tabular mt-0.5 text-table text-muted-foreground">
             {summary.products} produktů z {summary.offerLines} řádků nabídek
             {data.run?.finishedAt && ` · naposledy ${dateTime.format(new Date(data.run.finishedAt))}`}

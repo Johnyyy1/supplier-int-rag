@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, CircleCheck, CircleDashed, CircleHelp, Plus } from "lucide-react";
+import { Archive, ChevronRight, CircleCheck, CircleDashed, CircleHelp, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -49,17 +49,18 @@ export function ProcurementSection({ projectId }: { projectId: string }) {
   const editingOffer = data?.offers.find((o) => o.versionId === editing);
   return (
     <>
-      <section aria-labelledby="requests-heading" className="overflow-hidden rounded-xl border bg-card">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
-          <h2 id="requests-heading" className="text-sm font-medium">Nákupní požadavky</h2>
+      <section aria-labelledby="requests-heading" className="overflow-hidden card">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3">
+          <h2 id="requests-heading" className="text-[15px] font-semibold">Nákupní požadavky</h2>
           <Button size="sm" variant="outline" onClick={() => { setName(""); setCreateError(null); setCreating(true); }} disabled={!data}>
             <Plus aria-hidden="true" />Nový požadavek
           </Button>
         </div>
         {!data ? (
-          <p className="p-4 text-sm text-muted-foreground" role={error ? "alert" : "status"}>{error ? error.message : "Načítám…"}</p>
+          (error ? <p className="px-5 py-4 text-sm text-muted-foreground" role="alert">{error.message}</p>
+          : <div role="status" aria-label="Načítám…" className="space-y-2 p-5"><div className="skeleton h-5 w-2/3 rounded" /><div className="skeleton h-5 w-1/2 rounded" /></div>)
         ) : data.requests.length === 0 ? (
-          <p className="p-4 text-sm text-muted-foreground">
+          <p className="px-5 py-4 text-sm text-pretty text-muted-foreground">
             Zatím žádný požadavek. Požadavek určuje produkty a množství, které chcete nakoupit; porovnání pak počítá jen se schválenými řádky a potvrzenými shodami produktů.
           </p>
         ) : (
@@ -67,12 +68,12 @@ export function ProcurementSection({ projectId }: { projectId: string }) {
             {data.requests.map((r) => {
               const s = REQUEST_STATUS[r.status];
               return (
-                <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
+                <li key={r.id} className="group relative flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3 transition-colors hover:bg-hover/50">
                   <div className="min-w-0">
-                    <Link href={`/procurement/${r.id}`} className="text-sm font-medium wrap-anywhere hover:underline">{r.name}</Link>
+                    <Link href={`/procurement/${r.id}`} className="text-sm font-medium wrap-anywhere outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">{r.name}</Link>
                     <p className="tabular mt-0.5 text-xs text-muted-foreground">verze {r.currentVersion} · upraveno {formatDate(String(r.updatedAt))} · {r.createdBy}</p>
                   </div>
-                  <Status icon={s.icon} tone={s.tone}>{s.label}</Status>
+                  <span className="flex items-center gap-2"><Status icon={s.icon} tone={s.tone}>{s.label}</Status><ChevronRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span>
                 </li>
               );
             })}
@@ -81,15 +82,15 @@ export function ProcurementSection({ projectId }: { projectId: string }) {
       </section>
 
       {data && data.offers.length > 0 && (
-        <section aria-labelledby="terms-heading" className="overflow-hidden rounded-xl border bg-card">
-          <h2 id="terms-heading" className="border-b px-4 py-3 text-sm font-medium">Obchodní podmínky nabídek</h2>
+        <section aria-labelledby="terms-heading" className="overflow-hidden card">
+          <h2 id="terms-heading" className="border-b px-5 py-3.5 text-[15px] font-semibold">Obchodní podmínky nabídek</h2>
           <ul className="divide-y">
             {data.offers.map((o) => {
               const t = o.terms?.terms;
               const parts = t ? [["Doprava", charge(t.deliveryFee)], ["Poplatek", charge(t.orderFee)], ["Minimum", charge(t.minimumOrderValue)]] as const : [];
               const unknown = !t || parts.some(([, v]) => v === null);
               return (
-                <li key={o.versionId} className="grid gap-x-4 gap-y-1 px-4 py-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+                <li key={o.versionId} className="grid gap-x-4 gap-y-2 px-5 py-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
                   <div className="min-w-0">
                     <p className="text-sm font-medium wrap-anywhere">{o.supplierName} <span className="font-normal text-muted-foreground">· {o.filename}</span></p>
                     <p className="tabular mt-0.5 text-xs text-muted-foreground">

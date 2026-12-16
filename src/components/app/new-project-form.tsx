@@ -93,15 +93,15 @@ export function NewProjectForm({ supplierOptions }: { supplierOptions: string[] 
   }
 
   return (
-    <div className="max-w-3xl space-y-6 p-4 md:p-6">
+    <div className="mx-auto max-w-3xl space-y-6 px-4 pt-3 pb-6 md:px-6">
       <div>
-        <h1 className="text-2xl leading-tight font-medium tracking-[-0.015em]">Nové porovnání</h1>
+        <h1 className="text-2xl leading-tight font-semibold tracking-[-0.025em]">Nové porovnání</h1>
         <p className="mt-1 text-sm text-muted-foreground">Založte nákupní projekt a přiřaďte k němu nabídky dodavatelů.</p>
       </div>
 
       <form ref={formRef} onSubmit={submit} noValidate className="space-y-6">
-        <section aria-labelledby="project-details" className="space-y-4 rounded-xl border bg-card p-5">
-          <h2 id="project-details" className="text-sm font-medium">Projekt</h2>
+        <section aria-labelledby="project-details" className="space-y-4 card p-5">
+          <h2 id="project-details" className="text-[15px] font-semibold">Projekt</h2>
           <Field label="Název projektu" htmlFor="project-name">
             <Input
               ref={nameRef}
@@ -162,8 +162,8 @@ export function NewProjectForm({ supplierOptions }: { supplierOptions: string[] 
           </Field>
         </section>
 
-        <section aria-labelledby="offer-files" className="space-y-4 rounded-xl border bg-card p-5">
-          <h2 id="offer-files" className="text-sm font-medium">Nabídky dodavatelů (nepovinné)</h2>
+        <section aria-labelledby="offer-files" className="space-y-4 card p-5">
+          <h2 id="offer-files" className="text-[15px] font-semibold">Nabídky dodavatelů (nepovinné)</h2>
           <OfferFileFields files={files} onChange={setFiles} supplierOptions={supplierOptions} />
           <p className="flex gap-2 rounded-lg bg-muted p-3 text-table leading-normal text-muted-foreground">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />

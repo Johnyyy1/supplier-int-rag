@@ -10,10 +10,62 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { demoActions, useDemoState } from "@/lib/demo/store";
 import { buildComparison, type Comparison } from "@/lib/domain/comparison";
 import type { ProjectWorkspace } from "@/lib/domain/types";
-import { plural } from "@/lib/format";
-import { useApi, type RealProject } from "@/lib/uploads";
+import { ITEMS, countOf, plural } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { BestMix } from "@/components/workspace/overview-tab";
+import { useApi, type RealProject } from "@/lib/uploads";
 import { ProjectList, toProjectListItems } from "./project-list";
+
+function Summary({ items }: { items: { label: string; value: number; context: string; meter?: { value: number; max: number; label: string } }[] }) {
+  return (
+    <dl className="card grid grid-cols-2 overflow-hidden lg:grid-cols-4">
+      {items.map((item, index) => (
+        <div
+          key={item.label}
+          className={cn("px-5 py-4", index % 2 === 1 && "border-s", index >= 2 && "border-t lg:border-t-0", index === 2 && "lg:border-s")}
+        >
+          <dt className="text-table text-muted-foreground">{item.label}</dt>
+          <dd className="tabular mt-1.5 text-[28px] leading-none font-semibold tracking-[-0.03em]">{item.value}</dd>
+          <dd className="mt-1.5 text-xs text-muted-foreground">{item.context}</dd>
+          {item.meter && <dd><progress aria-label={item.meter.label} className="meter mt-2.5 block w-full max-w-40" value={item.meter.value} max={item.meter.max || 1} /></dd>}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Concept 3 readiness: how much of each active project is decided, and the lowest priced mix so far. */
+function Readiness({ entries }: { entries: { workspace: ProjectWorkspace; comparison: Comparison }[] }) {
+  return (
+    <section aria-labelledby="readiness" className="card overflow-hidden">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-5 py-3.5">
+        <h2 id="readiness" className="text-[15px] font-semibold">Připravenost k nákupu</h2>
+        <span className="text-xs text-muted-foreground">Ukázkové projekty · bez DPH a bez dopravy</span>
+      </div>
+      <ul className="grid divide-y md:grid-cols-2 md:divide-y-0">
+        {entries.map(({ workspace, comparison }, index) => {
+          const total = comparison.rows.length;
+          const done = comparison.counts.verified;
+          return (
+            <li key={workspace.project.id} className={cn("group relative min-w-0 p-5 transition-colors hover:bg-hover/40", index % 2 === 1 && "md:border-s", index >= 2 && "md:border-t")}>
+              <div className="flex items-start justify-between gap-3">
+                <Link href={`/projects/${workspace.project.id}?tab=overview`} className="min-w-0 text-sm font-medium wrap-anywhere outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">
+                  {workspace.project.name}
+                </Link>
+                <ChevronRight className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </div>
+              <div className="mt-3 flex items-center gap-3">
+                <progress aria-label={`Ověřené položky · ${workspace.project.name}`} className="meter block flex-1" value={done} max={total || 1} />
+                <span className="tabular shrink-0 text-xs text-muted-foreground">{done} z {total} ověřeno</span>
+              </div>
+              <BestMix comparison={comparison} />
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 interface QueueItem {
   label: string;
@@ -58,7 +110,7 @@ function GettingStarted() {
     { icon: GitCompareArrows, title: "Porovnejte dodavatele", text: "Ceny na stejnou jednotku a ke každé hodnotě její zdroj." },
   ];
   return (
-    <section aria-labelledby="getting-started" className="rounded-xl border bg-card">
+    <section aria-labelledby="getting-started" className="card">
       <div className="px-6 pt-10 text-center">
         <h2 id="getting-started" className="text-lg font-medium tracking-[-0.01em]">
           Zatím tu nejsou žádné projekty
@@ -95,15 +147,15 @@ function GettingStarted() {
 export function DashboardSkeleton() {
   return (
     <div role="status" aria-label="Načítám přehled" className="space-y-6">
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-3 rounded-xl border bg-card p-4">
+      <Skeleton className="h-[122px] rounded-2xl lg:h-[106px]" />
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="space-y-3 card p-4">
           <Skeleton className="h-4 w-40" />
           {[0, 1, 2].map((key) => (
             <Skeleton key={key} className="h-10" />
           ))}
         </div>
-        <div className="space-y-3 rounded-xl border bg-card p-4">
+        <div className="space-y-3 card p-4">
           <Skeleton className="h-4 w-28" />
           <Skeleton className="h-24" />
         </div>
@@ -121,6 +173,8 @@ export function DashboardView({ workspaces }: { workspaces: ProjectWorkspace[] }
   );
 
   const active = comparisons.filter(({ workspace }) => workspace.project.status !== "completed");
+  const supplierIds = new Set(workspaces.flatMap(({ suppliers }) => suppliers.map((supplier) => supplier.id)));
+  const offerCount = workspaces.reduce((sum, { offers }) => sum + offers.length, 0);
   const toReview = active.reduce((sum, { comparison }) => sum + comparison.counts.rowsToReview, 0);
   const activeItems = active.reduce((sum, { comparison }) => sum + comparison.rows.length, 0);
 
@@ -136,13 +190,13 @@ export function DashboardView({ workspaces }: { workspaces: ProjectWorkspace[] }
     .filter((entry) => entry.items.length > 0);
 
   return (
-    <div className="max-w-[1280px] space-y-6 p-4 md:p-6">
+    <div className="mx-auto max-w-[1600px] space-y-6 px-4 pt-3 pb-6 md:px-6">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <h1 className="text-2xl leading-tight font-medium tracking-[-0.015em]">Přehled</h1>
+          <h1 className="text-2xl leading-tight font-semibold tracking-[-0.025em]">Přehled</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {scenario === "normal" && toReview > 0
-              ? `Otevřete projekt pro kontrolu nabídek nebo sestavení nákupního požadavku.`
+              ? `U ${countOf(toReview, { one: "položky", few: "položek", other: "položek" })} v aktivních projektech čeká rozhodnutí nebo chybí údaje.`
               : "Nákupní projekty a nabídky dodavatelů v jednom místě."}
           </p>
         </div>
@@ -151,7 +205,7 @@ export function DashboardView({ workspaces }: { workspaces: ProjectWorkspace[] }
 
       {scenario === "loading" && <DashboardSkeleton />}
       {scenario === "error" && (
-        <div className="rounded-xl border bg-card">
+        <div className="card">
           <StateMessage
             role="alert"
             icon={CloudOff}
@@ -168,43 +222,46 @@ export function DashboardView({ workspaces }: { workspaces: ProjectWorkspace[] }
 
       {scenario === "normal" && (
         <>
-          <div className="grid items-start gap-5 min-[1380px]:grid-cols-[minmax(0,1fr)_316px]">
+          <Summary
+            items={[
+              { label: "Aktivní projekty", value: active.length, context: `z ${workspaces.length} celkem` },
+              { label: "Nabídky dodavatelů", value: offerCount, context: `od ${supplierIds.size} dodavatelů` },
+              {
+                label: "Položky ke kontrole",
+                value: toReview,
+                context: `z ${countOf(activeItems, ITEMS)} v aktivních`,
+                meter: { value: activeItems - toReview, max: activeItems, label: "Ověřené položky v aktivních projektech" },
+              },
+              {
+                label: "Dokončená porovnání",
+                value: workspaces.filter(({ project }) => project.status === "completed").length,
+                context: "připravena k rozhodnutí",
+              },
+            ]}
+          />
+          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
             <div className="min-w-0 space-y-5">
-            <section aria-labelledby="recent-projects" className="overflow-hidden rounded-xl border bg-card">
-              <div className="flex items-center justify-between border-b px-4 py-3">
-                <h2 id="recent-projects" className="text-sm font-medium">Poslední projekty</h2>
-                <Link href="/projects" className="text-table text-muted-foreground underline-offset-2 transition-colors duration-150 hover:text-foreground hover:underline">
-                  Všechny projekty
-                </Link>
-              </div>
-              {real.error && <p role="alert" className="p-3 text-sm text-warning">Vlastní projekty se nepodařilo načíst. <button className="underline" onClick={real.reload}>Zkusit znovu</button></p>}
-              {real.loading && <Skeleton className="m-4 h-10" />}
-              <ProjectList projects={projects} />
-            </section>
-            {active.length > 0 && (
-              <section aria-labelledby="price-context">
-                <h2 id="price-context" className="mb-3 text-sm">Nejnižší ceny po položkách · ukázkové projekty</h2>
-                <div className="grid divide-y rounded-xl border bg-card sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-                  {active.map(({ workspace, comparison }) => (
-                    <div className="min-w-0 p-4" key={workspace.project.id}>
-                      <Link className="text-table font-medium text-primary hover:underline" href={`/projects/${workspace.project.id}?tab=overview`}>
-                        {workspace.project.name}
-                      </Link>
-                      <BestMix comparison={comparison} />
-                    </div>
-                  ))}
+              {active.length > 0 && <Readiness entries={active} />}
+              <section aria-labelledby="recent-projects" className="card overflow-hidden">
+                <div className="flex items-center justify-between border-b px-5 py-3.5">
+                  <h2 id="recent-projects" className="text-[15px] font-semibold">Poslední projekty</h2>
+                  <Link href="/projects" className="text-table text-muted-foreground underline-offset-2 transition-colors duration-150 hover:text-foreground hover:underline">
+                    Všechny projekty
+                  </Link>
                 </div>
+                {real.error && real.error.status !== 503 && real.error.status !== 401 && (
+                  <p role="alert" className="flex flex-wrap items-center gap-x-2 border-b bg-warning-subtle/60 px-5 py-2.5 text-sm">
+                    Vlastní projekty se nepodařilo načíst.
+                    <button type="button" className="font-medium underline underline-offset-2" onClick={real.reload}>Zkusit znovu</button>
+                  </p>
+                )}
+                <ProjectList projects={projects} />
               </section>
-            )}
             </div>
-            <section aria-labelledby="review-queue" className="overflow-hidden rounded-xl border bg-card">
-              <h2 id="review-queue" className="border-b px-4 py-3 text-sm font-medium">Fronta ke kontrole</h2>
-              <div className="bg-primary-subtle px-4 py-3">
-                <p className="text-table font-medium text-primary">Ukázkové projekty · zbývá {toReview} z {activeItems}</p>
-                <progress aria-label="Položky k prověření" value={toReview} max={activeItems || 1} className="mt-2 block h-1.5 w-full" />
-              </div>
+            <section aria-labelledby="review-queue" className="card overflow-hidden xl:sticky xl:top-[calc(72px+var(--safe-t))]">
+              <h2 id="review-queue" className="border-b px-5 py-3.5 text-[15px] font-semibold">Fronta ke kontrole</h2>
               {queue.length === 0 ? (
-                <p className="p-4 text-sm text-muted-foreground">Vše je zkontrolováno. Nic teď nečeká na vaše rozhodnutí.</p>
+                <p className="px-5 py-4 text-sm text-muted-foreground">Vše je zkontrolováno. Nic teď nečeká na vaše rozhodnutí.</p>
               ) : (
                 <div className="divide-y">
                   {queue.map((entry) => (
@@ -215,7 +272,7 @@ export function DashboardView({ workspaces }: { workspaces: ProjectWorkspace[] }
                           <li key={item.href}>
                             <Link
                               href={item.href}
-                              className="group flex min-h-8 items-center justify-between gap-3 rounded-md px-2 py-1 text-table text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
+                              className="group flex min-h-8 items-center justify-between gap-3 rounded-md px-2 py-1 text-table text-muted-foreground transition-colors duration-150 hover:bg-hover hover:text-foreground"
                             >
                               <span className="tabular">{item.label}</span>
                               <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />

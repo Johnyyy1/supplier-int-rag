@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, CircleDashed } from "lucide-react";
+import { ChevronRight, CircleAlert, CircleCheck, CircleDashed } from "lucide-react";
 import { Status } from "@/components/status";
 import { formatLocator } from "@/lib/format";
 import type { ReviewedRecord } from "@/lib/review";
@@ -83,11 +83,14 @@ export function EvidenceList({ evidence }: { evidence: Record<string, FieldEvide
   const entries = Object.entries(evidence);
   if (!entries.length) return null;
   return (
-    <details className="mt-3">
-      <summary className="w-fit cursor-pointer text-sm font-medium">Zdrojové reference ({entries.length})</summary>
+    <details className="group/evidence mt-3">
+      <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-md text-table font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <ChevronRight className="size-3.5 transition-transform duration-(--dur-hover) group-open/evidence:rotate-90" aria-hidden="true" />
+        Zdrojové reference <span className="tabular font-normal">({entries.length})</span>
+      </summary>
       <dl className="mt-3 grid gap-2">
         {entries.map(([field, item]) => (
-          <div key={field} className="grid gap-1 rounded-lg bg-muted/50 p-3 text-xs sm:grid-cols-[12rem_minmax(0,1fr)]">
+          <div key={field} className="grid gap-1 rounded-lg bg-hover/60 p-3 text-xs sm:grid-cols-[12rem_minmax(0,1fr)]">
             <dt>
               <span className="font-medium">{FIELD_LABEL[field] ?? field}</span>
               <span className="block text-muted-foreground">{KIND_LABEL[item.kind]}</span>
@@ -126,7 +129,7 @@ export function LineItemCard({ item, record, offerCurrency }: { item: LineItem; 
     item.deliveryTimeText && `Dodání: ${item.deliveryTimeText}`,
   ].filter(Boolean);
   return (
-    <article id={`item-${item.id}`} className="scroll-mt-20 rounded-xl border bg-card p-4">
+    <article id={`item-${item.id}`} className="scroll-mt-20 card p-4">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-medium wrap-anywhere">{item.description ?? "Položka bez popisu"}</h3>

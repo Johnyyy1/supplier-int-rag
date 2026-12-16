@@ -225,13 +225,13 @@
 .si-review-verdict > svg { flex: none; width: 18px; height: 18px; margin-top: 2px; color: #8e692f; }
 .si-review-verdict strong { font-size: .875rem; font-weight: 550; }
 .si-review-verdict p { font-size: .875rem; color: var(--si-body); margin-top: 4px; line-height: 1.5; }
-.si-review-popover { z-index: 60; width: min(340px, calc(100vw - 32px)); padding: 18px 20px 20px; border-radius: 12px; color: #202c3b; background: #fff; box-shadow: 0 0 0 1px #202c3b0c, 0 4px 8px -4px #202c3b1a, 0 16px 32px -12px #202c3b33, 0 32px 64px -24px #202c3b26; font-family: var(--font-sans); transform-origin: var(--radix-popover-content-transform-origin); }
+.si-review-popover { z-index: 60; width: min(340px, calc(100vw - 32px)); padding: 18px 20px 20px; border-radius: 12px; color: #202c3b; background: #fff; box-shadow: 0 0 0 1px #202c3b0c, 0 4px 8px -4px #202c3b1a, 0 16px 32px -12px #202c3b33, 0 32px 64px -24px #202c3b26; font-family: var(--font-sans); transform-origin: var(--transform-origin); }
 .si-review-popoverHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .75rem; color: #78551f; }
 .si-review-popoverHead button { display: grid; place-items: center; width: 32px; height: 32px; margin: -8px -8px -8px 0; border-radius: 5px; cursor: pointer; color: #526173; }
 .si-review-popover h3 { margin: 14px 0 8px; font-weight: 600; font-size: 1rem; letter-spacing: -.015em; }
 .si-review-popover p { font-size: .875rem; line-height: 1.6; color: #4c5b6d; text-wrap: pretty; }
 .si-review-popover .si-review-action { margin-top: 14px; padding-top: 14px; border-top: 1px solid #202c3b16; color: #202c3b; font-weight: 500; }
-.si-review-popover > svg { fill: #fff; }
+.si-review-arrow { bottom: -6px; display: flex; } .si-review-arrow svg { fill: #fff; }
 
 /* An editorial process graphic, readable in full without a staged simulation. */
 .si-l-how { padding-block: 64px 72px; }
