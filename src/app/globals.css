@@ -724,5 +724,7 @@ progress.meter::-moz-progress-bar { background: var(--primary); border-radius: 9
   .purchase [aria-labelledby="lines-heading"] td :is(input, button[role=combobox]) { width: 100%; min-width: 0; }
   .purchase [aria-labelledby="lines-heading"] td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: .75rem; color: var(--muted-foreground); }
 }
-/* Fragment targets clear the floating top bar. */
-.main-scroller [id] { scroll-margin-top: calc(76px + var(--safe-t)); }
+/* Scroll targets clear the floating top bar. Matches main's pt, so Next's route-change
+   scrollIntoView keeps a new page at its resting position instead of under the bar. */
+.main-scroller { scroll-padding-top: calc(72px + var(--safe-t)); }
+.main-scroller [id] { scroll-margin-top: 4px; }
