@@ -80,7 +80,7 @@ function NavLink({ item, active, collapsed, onNavigate, pillId }: { item: NavIte
       aria-label={collapsed ? item.label : undefined}
       onClick={onNavigate}
       className={cn(
-        "row relative isolate flex h-9 items-center gap-2.5 rounded-xl px-2.5 text-[13.5px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "sidebar-item row relative isolate flex h-9 items-center gap-2.5 rounded-xl px-2.5 text-[13.5px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
         active ? "font-semibold text-foreground" : "font-medium text-foreground/85 hover:bg-hover hover:text-foreground",
       )}
     >
@@ -138,21 +138,27 @@ function WorkspaceHeader({ collapsed = false }: { collapsed?: boolean }) {
 function SidebarNavigation({ projectNames, collapsed = false, onNavigate, pillId }: { projectNames: Record<string, string>; collapsed?: boolean; onNavigate?: () => void; pillId?: string }) {
   const pathname = usePathname();
   const { drafts, scenario } = useDemoState();
+  const reduce = useReducedMotion();
   const [expanded, setExpanded] = useState(true);
   const [creating, setCreating] = useState(false);
   const projectsId = useId();
   const projects = scenario === "normal" ? Object.entries({ ...Object.fromEntries(drafts.map((draft) => [draft.id, draft.name])), ...projectNames }) : [];
   const current = pathname.match(/^\/projects\/([^/]+)/)?.[1];
-  const visibleProjects = [...projects.filter(([id]) => id === current), ...projects.filter(([id]) => id !== current)].slice(0, 3);
-  const link = (href: NavItem["href"]) => <NavLink item={nav(href)} active={isActive(pathname, href)} collapsed={collapsed} onNavigate={onNavigate} pillId={pillId} />;
+  // Keep the list order stable on navigation; the open project takes the last slot when it is not among the first three.
+  const visibleProjects = projects.slice(0, 3);
+  const currentProject = projects.find(([id]) => id === current);
+  if (currentProject && !visibleProjects.includes(currentProject)) visibleProjects[2] = currentProject;
+  const link = (href: NavItem["href"], active = isActive(pathname, href)) => <NavLink item={nav(href)} active={active} collapsed={collapsed} onNavigate={onNavigate} pillId={pillId} />;
   const open = expanded && !collapsed && visibleProjects.length > 0;
+  // The selection pill sits on the open project row, not on its parent as well.
+  const projectShown = open && Boolean(currentProject);
   return (
     <nav aria-label="Hlavní navigace" className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none]">
       {link("/dashboard")}
-      <div className="relative">
-        {link("/projects")}
+      <div className="group/projects relative">
+        {link("/projects", isActive(pathname, "/projects") && !projectShown)}
         {!collapsed && (
-          <div className="sidebar-label absolute end-1 top-1 flex items-center gap-0.5">
+          <div className="sidebar-label absolute end-1 top-1 flex items-center gap-0.5 transition-opacity duration-(--dur-hover) pointer-fine:opacity-0 pointer-fine:group-hover/projects:opacity-100 pointer-fine:group-focus-within/projects:opacity-100">
             <Tooltip>
               <TooltipTrigger asChild>
                 <button type="button" className="press grid size-7 place-items-center rounded-lg text-muted-foreground outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring" aria-label="Přidat projekt" onClick={() => setCreating(true)}>
@@ -176,7 +182,8 @@ function SidebarNavigation({ projectNames, collapsed = false, onNavigate, pillId
               <li key={id}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Link href={`/projects/${id}`} onClick={onNavigate} aria-current={id === current ? "page" : undefined} className="project-branch row flex h-8 items-center rounded-lg px-2 text-[13px] text-muted-foreground outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:font-semibold aria-[current=page]:text-foreground">
+                    <Link href={`/projects/${id}`} onClick={onNavigate} aria-current={id === current ? "page" : undefined} className="project-branch row relative isolate flex h-8 items-center rounded-lg px-2 text-[13px] text-muted-foreground outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:font-semibold aria-[current=page]:text-foreground aria-[current=page]:hover:bg-transparent">
+                      {id === current && (pillId ? <motion.span layoutId={pillId} transition={reduce ? { duration: 0 } : spring} className="raised absolute inset-0 -z-10 rounded-lg" /> : <span className="raised absolute inset-0 -z-10 rounded-lg" />)}
                       <span className="truncate">{name}</span>
                     </Link>
                   </TooltipTrigger>
@@ -188,13 +195,10 @@ function SidebarNavigation({ projectNames, collapsed = false, onNavigate, pillId
         </div>
       </div>
       {link("/procurement")}
-      <div className="sidebar-label px-2.5 pt-4 pb-1 text-xs font-medium text-muted-foreground" aria-hidden={collapsed}>Záznamy</div>
-      {collapsed && <div className="mx-auto my-2 h-px w-6 bg-border" aria-hidden="true" />}
+      {link("/copilot")}
+      {collapsed ? <div className="mx-auto my-2 h-px w-5 shrink-0 bg-border" aria-hidden="true" /> : <div className="px-2.5 pt-4 pb-1 text-xs font-medium text-muted-foreground">Záznamy</div>}
       {link("/documents")}
       {link("/suppliers")}
-      <div className="sidebar-label px-2.5 pt-4 pb-1 text-xs font-medium text-muted-foreground" aria-hidden={collapsed}>Asistent</div>
-      {collapsed && <div className="mx-auto my-2 h-px w-6 bg-border" aria-hidden="true" />}
-      {link("/copilot")}
       <CreateProjectDialog open={creating} onOpenChange={setCreating} />
     </nav>
   );
@@ -208,17 +212,18 @@ function Sidebar({ collapsed, onToggle, projectNames }: { collapsed: boolean; on
       <SidebarNavigation projectNames={projectNames} collapsed={collapsed} pillId="sidebar-pill" />
       <div className="flex flex-col gap-1.5">
         <NavLink item={nav("/settings")} active={isActive(pathname, "/settings")} collapsed={collapsed} pillId="sidebar-pill" />
-        <ProfileMenu panel collapsed={collapsed} />
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button type="button" onClick={onToggle} aria-expanded={!collapsed} aria-controls="desktop-sidebar" aria-label={collapsed ? "Rozbalit postranní panel" : "Sbalit postranní panel"} aria-keyshortcuts="Meta+b Control+b"
-              className="press flex h-8 items-center gap-2.5 rounded-xl px-2.5 text-xs text-muted-foreground outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-              {collapsed ? <PanelLeftOpen className="size-[18px] shrink-0" aria-hidden="true" /> : <PanelLeftClose className="size-[18px] shrink-0" aria-hidden="true" />}
-              <span className="sidebar-label flex flex-1 items-center justify-between">Sbalit panel<kbd className="font-sans text-[11px]">⌘B</kbd></span>
-            </button>
-          </TooltipTrigger>
-          <TooltipContent side="right">{collapsed ? "Rozbalit panel" : "Sbalit panel"} · ⌘B</TooltipContent>
-        </Tooltip>
+        <div className={cn("flex items-center gap-1", collapsed && "flex-col gap-1.5")}>
+          <ProfileMenu panel collapsed={collapsed} />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button type="button" onClick={onToggle} aria-expanded={!collapsed} aria-controls="desktop-sidebar" aria-label={collapsed ? "Rozbalit postranní panel" : "Sbalit postranní panel"} aria-keyshortcuts="Meta+b Control+b"
+                className="press grid size-10 shrink-0 place-items-center rounded-xl text-muted-foreground outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                {collapsed ? <PanelLeftOpen className="size-[18px]" aria-hidden="true" /> : <PanelLeftClose className="size-[18px]" aria-hidden="true" />}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="right">{collapsed ? "Rozbalit panel" : "Sbalit panel"} · ⌘B</TooltipContent>
+          </Tooltip>
+        </div>
       </div>
     </aside>
   );
@@ -324,10 +329,9 @@ function ProfileMenu({ panel = false, collapsed = false }: { panel?: boolean; co
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button type="button" aria-label={`Uživatelská nabídka: ${name}`}
-          className={cn("press outline-none focus-visible:ring-2 focus-visible:ring-ring", panel ? "sidebar-account flex h-12 w-full items-center gap-2.5 rounded-2xl px-1.5 text-start hover:bg-hover" : "grid size-9 shrink-0 place-items-center rounded-full")}>
+          className={cn("press outline-none focus-visible:ring-2 focus-visible:ring-ring", panel ? "sidebar-account flex h-12 w-full min-w-0 flex-1 items-center gap-2.5 rounded-2xl px-1.5 text-start hover:bg-hover" : "grid size-9 shrink-0 place-items-center rounded-full")}>
           <Initials initials={initials} />
           {panel && <span className="sidebar-label min-w-0 flex-1"><span className="block truncate text-[13px] font-semibold">{name}</span><span className="block truncate text-xs text-muted-foreground">{subtitle}</span></span>}
-          {panel && <ChevronsUpDown className="sidebar-label size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align={collapsed ? "start" : "end"} side={panel ? (collapsed ? "right" : "top") : "bottom"} sideOffset={8} className="w-64">

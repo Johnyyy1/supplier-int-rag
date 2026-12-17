@@ -564,7 +564,7 @@
 
 /* Sidebar: thick glass, collapses to a 64px icon rail; labels fade, the rail keeps its icons. */
 .app-sidebar {
-  width: 236px;
+  width: 248px;
   transition: width var(--dur-panel) var(--ease-drawer);
 }
 .app-sidebar[data-collapsed="true"] {
@@ -579,9 +579,15 @@
   width: 0;
   overflow: hidden;
 }
-.app-sidebar[data-collapsed="true"] :is(.workspace-trigger, .sidebar-account) {
+/* Collapsed rail: every row becomes the same centred 40px square; labels are 0px wide, so the gap goes too. */
+.app-sidebar[data-collapsed="true"] :is(.workspace-trigger, .sidebar-account, .sidebar-item) {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  margin-inline: auto;
+  padding: 0;
+  gap: 0;
   justify-content: center;
-  padding-inline: 0;
 }
 
 /* Copilot dock: pushes the content instead of covering it, so evidence and tables stay visible. */

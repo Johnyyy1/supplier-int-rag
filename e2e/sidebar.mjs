@@ -47,7 +47,8 @@ try {
       await page.getByRole('button', { name: 'Otevřít navigaci' }).click();
       await page.keyboard.press('Escape');
       await drawer.waitFor({ state: 'hidden' });
-      assert.equal(await page.getByRole('button', { name: 'Otevřít navigaci' }).evaluate(el => el === document.activeElement), true);
+      // Base UI restores focus after the sheet's exit animation, so wait for it rather than sampling once.
+      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Otevřít navigaci');
     }
   }
   await page.setViewportSize({ width: 1440, height: 900 });
